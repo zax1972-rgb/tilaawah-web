@@ -4111,6 +4111,10 @@ function schEnsure(S, kids) {
     .finally(() => { S._busy = false; if (S.k === 'kid') { const L = store.get('lgCache', null); if (L && L.S && L.S.sid === S.sid) { L.S = S; store.set('lgCache', L); } } if (LG.again) LG.again(); });
 }
 function schView(S, myCid, mySid) {
+  // only your own class shows its pupils; every other class shows just its class total
+  const own = (id) => !!id && (id === myCid || (LG.ed && LG.ed.own && LG.ed.own.has(id)) || ((TC && TC.cls) || []).some((c) => c.id === id && c.owner === TC.uid));
+  if (LG.cl && !own(LG.cl)) LG.cl = '';
+  LG.sv = 'c';
   const wait = (t) => `<p class="note" style="text-align:center;margin:12vh 0">${S.err ? clsEsc(S.err) : t}</p>`;
   if (!S.cls || Date.now() - (S.at || 0) > LG_CLS_TTL) { schEnsure(S, false); if (!S.cls) return wait('Loading the madrasah league…'); }
   if (!S.sch) { schEnsure(S, false); return wait('Loading the madrasah…'); }
@@ -4130,12 +4134,12 @@ function schView(S, myCid, mySid) {
   const when = new Date(S.at || Date.now()).toLocaleString(undefined, { weekday: 'long', month: 'long', day: '2-digit', hour: 'numeric', minute: '2-digit' });
   return `<div class="lgTitle"><h2>${S.sch.logo ? `<img class="lgLogo" src="${clsEsc(S.sch.logo)}" alt="">` : ''}${clsEsc(S.sch.name || 'Whole school')}</h2><span class="cnt"><svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="3"/><circle cx="5" cy="18" r="3"/><circle cx="19" cy="18" r="3"/><path d="M12 9v4M12 13l-6 4M12 13l6 4" stroke="currentColor" stroke-width="2" fill="none"/></svg>${pupils}</span></div>
     <p class="lgUpd"><b>Last updated:</b> ${clsEsc(when)} <span>(local time)</span> · ${S.cls.length} classes · ${monName(m)}, starts again on ${nextMon(m)}</p>
-    <div class="lgTabs"><button data-sv="c" class="${byC ? 'on' : ''}">Classes</button><button data-sv="p" class="${byC ? '' : 'on'}">Pupils</button></div>
+    
     <div class="lgTabs sm"><button data-lt="t" class="${LG.tab === 't' ? 'on' : ''}">Reading time</button><button data-lt="m" class="${LG.tab === 'm' ? 'on' : ''}">Memorised</button></div>
     <table class="lgT"><thead><tr><th>Pos</th><th>${byC ? 'Class' : 'Name'}</th><th>${byC ? (LG.tab === 't' ? 'Class total' : 'Class total') : LG.tab === 't' ? 'Time' : 'Āyāt'}</th></tr></thead><tbody>
-    ${rows.map((r, i) => `<tr class="${r.me ? 'me' : ''}${r.id ? ' clk' : ''}"${r.id ? ` data-cl="${clsEsc(r.id)}" title="See the pupils"` : ''}><td class="pos">${i < 3 && r.v ? medal(i + 1) : i + 1}</td><td class="who">${fruitImg(r.f) || `<span class="av" style="background:${col(r.n)}">${clsEsc(ini(r.n))}</span>`}<span class="nm">${clsEsc(r.n)}${r.me ? ` <span class="you">(${byC ? 'your class' : 'you'})</span>` : ''}<small class="sub">${clsEsc(r.sub || '')}</small></span>${r.own ? lgDelB('dc', r.id + '|' + r.n, 'Delete the class ' + r.n) : ''}${r.dk ? lgDelB('dk', r.dk, 'Delete ' + r.n) : ''}${r.id ? '<span class="chev">›</span>' : ''}</td>
+    ${rows.map((r, i) => `<tr class="${r.me ? 'me' : ''}${r.id && own(r.id) ? ' clk' : ''}"${r.id && own(r.id) ? ` data-cl="${clsEsc(r.id)}" title="See the pupils"` : ''}><td class="pos">${i < 3 && r.v ? medal(i + 1) : i + 1}</td><td class="who">${fruitImg(r.f) || `<span class="av" style="background:${col(r.n)}">${clsEsc(ini(r.n))}</span>`}<span class="nm">${clsEsc(r.n)}${r.me ? ` <span class="you">(${byC ? 'your class' : 'you'})</span>` : ''}<small class="sub">${clsEsc(r.sub || '')}</small></span>${r.own ? lgDelB('dc', r.id + '|' + r.n, 'Delete the class ' + r.n) : ''}${r.dk ? lgDelB('dk', r.dk, 'Delete ' + r.n) : ''}${r.id ? '<span class="chev">›</span>' : ''}</td>
       <td class="v">${LG.tab === 't' ? fmtRd(r.v) : `${r.v} <small>āyāt</small>`}</td></tr>`).join('') || '<tr><td colspan="3" class="note">Nobody yet this month.</td></tr>'}</tbody></table>
-    ${byC ? '<p class="note">Classes are ranked by their total for the month — everyone in the class added together. Under each class is the average for each pupil. Tap a class to see its pupils.</p>' : ''}`;
+    ${byC ? '<p class="note">Classes are ranked by their total for the month — everyone in the class added together. Under each class is the average for each pupil. Tap your own class to see its pupils.</p>' : ''}`;
 }
 function lgAny(L, me) {
   const sc = L.S ? `<div class="lgTabs lgScope"><button data-sc="c" class="${LG.sc !== 's' ? 'on' : ''}">My class</button><button data-sc="s" class="${LG.sc === 's' ? 'on' : ''}">Whole school</button></div>` : '';
