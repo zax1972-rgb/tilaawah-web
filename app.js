@@ -4113,6 +4113,7 @@ function schEnsure(S, kids) {
 function schView(S, myCid, mySid) {
   const wait = (t) => `<p class="note" style="text-align:center;margin:12vh 0">${S.err ? clsEsc(S.err) : t}</p>`;
   if (!S.cls || Date.now() - (S.at || 0) > LG_CLS_TTL) { schEnsure(S, false); if (!S.cls) return wait('Loading the madrasah league…'); }
+  if (!S.sch) { schEnsure(S, false); return wait('Loading the madrasah…'); }
   if ((LG.cl || LG.sv === 'p') && (S.cls.some((c) => !c.kids) || Date.now() - (S.kat || 0) > LG_KIDS_TTL)) { schEnsure(S, true); if (S.cls.some((c) => !c.kids)) return wait('Loading the pupils…'); }
   if (LG.cl) {   // one class of the madrasah, pupil by pupil
     const c = S.cls.find((x) => x.id === LG.cl);
@@ -4183,8 +4184,10 @@ function schoolScreen() {          // tapping the madrasah's logo: the whole-mad
   let ov = $('#lgOv'); if (!ov) { ov = document.createElement('div'); ov.id = 'lgOv'; document.body.appendChild(ov); }
   ov.innerHTML = `<div class="lgBar"><button class="lgBack" aria-label="Back">‹</button><h1>League</h1></div><div class="lgv" id="lgOvBody"><p class="note" style="text-align:center;margin-top:30vh">Loading the league…</p></div>`;
   ov.classList.add('open'); ov.querySelector('.lgBack').onclick = () => ov.classList.remove('open');
-  const body = $('#lgOvBody'), mine = tchIn(), draw = (S) => { const me = mine.find((t) => S.cls.some((c) => c.id === t.cid && LG.cl === c.id)); body.innerHTML = schView(S, me ? me.cid : '', me ? me.sid : ''); lgWire(body, () => draw(S)); };
-  const S = (schoolScreen.S && schoolScreen.S.sid === L.id) ? schoolScreen.S : (schoolScreen.S = { k: 'tch', sid: L.id }); draw(S);
+  const body = $('#lgOvBody'), mine = tchIn(), sid = store.get('tchSch', '') || L.id;   // the madrasah the Teacher page found (it may have been made again)
+  const draw = (S) => { try { const me = (Array.isArray(mine) ? mine : []).find((t) => (S.cls || []).some((c) => c.id === t.cid && LG.cl === c.id)); body.innerHTML = schView(S, me ? me.cid : '', me ? me.sid : ''); lgWire(body, () => draw(S)); }
+    catch (e) { body.innerHTML = `<p class="note" style="text-align:center;margin-top:20vh">The madrasah league couldn't be shown: ${clsEsc(e.message || String(e))}</p><div class="row" style="justify-content:center"><button class="btn" id="lgRetry">Try again</button></div>`; $('#lgRetry').onclick = () => { schoolScreen.S = null; schoolScreen(); }; } };
+  const S = (schoolScreen.S && schoolScreen.S.sid === sid) ? schoolScreen.S : (schoolScreen.S = { k: 'tch', sid }); draw(S);
 }
 function leagueScreen(school) {          // full screen, straight after the report card (or the whole madrasah, from its logo)
   if (!school) { LG.sc = 'c'; LG.cl = ''; }
