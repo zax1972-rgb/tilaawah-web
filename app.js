@@ -4026,10 +4026,13 @@ const AVC = ['#e8f59a', '#ffe08a', '#d9f99d', '#f9a8d4', '#bbf7a0', '#a7f3c0', '
 const medal = (n) => { const c = [['#f6c445', '#c98a14'], ['#d9dde3', '#8d949e'], ['#e0915a', '#a35a2a']][n - 1];
   return `<svg class="medal" viewBox="0 0 40 52" aria-label="${['Gold', 'Silver', 'Bronze'][n - 1]}"><path d="M9 1h8l5 16h-8z" fill="#3b5bdb"/><path d="M23 1h8l-5 16h-8z" fill="#e03131"/><path d="M14 1h3l5 16h-3zM26 1h-3l-5 16h3z" fill="#fff" opacity=".85"/>
     <circle cx="20" cy="33" r="15" fill="${c[1]}"/><circle cx="20" cy="33" r="12" fill="${c[0]}"/><text x="20" y="38.5" text-anchor="middle" font-size="15" font-weight="800" fill="${c[1]}">${n}</text></svg>`; };
-const LG = { tab: 't', sv: 'c', sc: 'c', cl: '' };   // … and the class opened from the school league   // metric, school view (classes / pupils), scope (my class / whole school)
+const fruitImg = (k) => (k && /^[a-z]+$/.test(k) ? `<img class="av fr" src="img/fruit/${k}.png" alt="">` : '');   // a pupil's fruit from Fruitful Deeds
+const lgDelB = (a, v, t) => `<button class="lgDel" data-${a}="${clsEsc(v)}" title="${clsEsc(t)}" aria-label="${clsEsc(t)}"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+const LG = { tab: 't', sv: 'c', sc: 'c', cl: '', ed: null };   // ed: set while a teacher's own league is drawn (their classes can be deleted from it)   // … and the class opened from the school league   // metric, school view (classes / pupils), scope (my class / whole school)
 function lgView(c, kids, me, at) {
   const m = monKey(), key = LG.tab === 't' ? 'rd' : 'mem', joined = kids.filter((k) => k.dev);
-  const rows = kids.map((k) => ({ n: k.name, v: k.m === m ? (k[key] || 0) : 0, me: k.id === me, on: !!k.dev, t: !!k.teacher })).filter((r) => r.on || r.v).sort((a, b) => b.v - a.v || a.n.localeCompare(b.n));
+  const ed = LG.ed && c.id && LG.ed.own.has(c.id);
+  const rows = kids.map((k) => ({ n: k.name, v: k.m === m ? (k[key] || 0) : 0, me: k.id === me, on: !!k.dev || !!ed, t: !!k.teacher, f: k.fruit, kid: k.id })).filter((r) => r.on || r.v).sort((a, b) => b.v - a.v || a.n.localeCompare(b.n));
   const ini = (n) => n.split(/\s+/).map((w) => w[0] || '').join('').slice(0, 2).toUpperCase(), col = (n) => AVC[[...n].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % AVC.length];
   const when = new Date(at || Date.now()).toLocaleString(undefined, { weekday: 'long', month: 'long', day: '2-digit', hour: 'numeric', minute: '2-digit' });
   return `${c.msg ? `<div class="lgMsg"><p>${clsEsc(c.msg).replace(/\n/g, '<br>')}</p>${c.teacher ? `<p class="by">${clsEsc(c.teacher)}</p>` : ''}<p class="dt">${new Date(c.msgT || Date.now()).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</p></div><hr class="lgHr">` : ''}
@@ -4038,10 +4041,39 @@ function lgView(c, kids, me, at) {
     <div class="lgTot"><span>Class total this month</span><b>${fmtRd(kids.reduce((a, k) => a + (k.m === m ? k.rd || 0 : 0), 0))}</b><b>${kids.reduce((a, k) => a + (k.m === m ? k.mem || 0 : 0), 0)} <small>āyāt memorised</small></b></div>
     <div class="lgTabs"><button data-lt="t" class="${LG.tab === 't' ? 'on' : ''}">Reading time</button><button data-lt="m" class="${LG.tab === 'm' ? 'on' : ''}">Memorised</button></div>
     <table class="lgT"><thead><tr><th>Pos</th><th>Name</th><th>${LG.tab === 't' ? 'Time' : 'Āyāt'}</th></tr></thead><tbody>
-    ${rows.map((r, i) => `<tr class="${r.me ? 'me' : ''}"><td class="pos">${i < 3 && r.v ? medal(i + 1) : i + 1}</td><td class="who"><span class="av" style="background:${col(r.n)}">${clsEsc(ini(r.n))}</span><span class="nm">${clsEsc(r.n)}${r.me ? ' <span class="you">(you)</span>' : ''}${r.t ? ' <span class="tBadge">teacher</span>' : ''}</span></td>
+    ${rows.map((r, i) => `<tr class="${r.me ? 'me' : ''}"><td class="pos">${i < 3 && r.v ? medal(i + 1) : i + 1}</td><td class="who">${fruitImg(r.f) || `<span class="av" style="background:${col(r.n)}">${clsEsc(ini(r.n))}</span>`}<span class="nm">${clsEsc(r.n)}${r.me ? ' <span class="you">(you)</span>' : ''}${r.t ? ' <span class="tBadge">teacher</span>' : ''}</span>${ed && !r.t ? lgDelB('dk', c.id + '|' + r.kid + '|' + r.n, 'Delete ' + r.n) : ''}</td>
       <td class="v">${LG.tab === 't' ? fmtRd(r.v) : `${r.v} <small>āyāt</small>`}</td></tr>`).join('') || '<tr><td colspan="3" class="note">Nobody yet this month.</td></tr>'}</tbody></table>`;
 }
-function lgWire(el, again) { LG.again = again; el.querySelectorAll('[data-lt],[data-sv],[data-sc],[data-cl],[data-clx]').forEach((b) => b.onclick = () => { if (b.dataset.lt) LG.tab = b.dataset.lt; if (b.dataset.sv) { LG.sv = b.dataset.sv; LG.cl = ''; } if (b.dataset.sc) { LG.sc = b.dataset.sc; LG.cl = ''; } if (b.dataset.cl) LG.cl = b.dataset.cl; if (b.dataset.clx) LG.cl = ''; again(); if (b.dataset.cl || b.dataset.clx) { const t = el.closest('#lgOv') || el; t.scrollTop = 0; } }); }
+function lgWire(el, again) { LG.again = again;
+  el.querySelectorAll('[data-dk],[data-dc]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); const ED = LG.edW; if (!ED) return; if (b.dataset.dk) { const [cid, kid, ...n] = b.dataset.dk.split('|'); lgDelKid(ED, cid, kid, n.join('|')); } else { const [cid, ...n] = b.dataset.dc.split('|'); lgDelCls(ED, cid, n.join('|')); } }); el.querySelectorAll('[data-lt],[data-sv],[data-sc],[data-cl],[data-clx]').forEach((b) => b.onclick = () => { if (b.dataset.lt) LG.tab = b.dataset.lt; if (b.dataset.sv) { LG.sv = b.dataset.sv; LG.cl = ''; } if (b.dataset.sc) { LG.sc = b.dataset.sc; LG.cl = ''; } if (b.dataset.cl) LG.cl = b.dataset.cl; if (b.dataset.clx) LG.cl = ''; again(); if (b.dataset.cl || b.dataset.clx) { const t = el.closest('#lgOv') || el; t.scrollTop = 0; } }); }
+// (teacher) delete a pupil or a whole class from the league, after confirming
+function lgSure(title, msg, yes, go) {
+  clsDlg(`<h3>${clsEsc(title)}</h3><p class="note">${msg}</p><p class="note err" id="lgSErr"></p><div class="row"><button class="btn danger" id="lgSYes">${clsEsc(yes)}</button><button class="btn alt" data-dlgx>Cancel</button></div>`, (d) => {
+    d.querySelector('#lgSYes').onclick = async () => { const b = d.querySelector('#lgSYes'); b.disabled = true; b.textContent = 'Deleting…'; try { await go(); clsDlgClose(); } catch (e) { b.disabled = false; b.textContent = yes; d.querySelector('#lgSErr').textContent = e.message; } };
+  });
+}
+function lgDelKid(ED, cid, kid, name) {
+  const c = (TC.cls || []).find((x) => x.id === cid) || {};
+  lgSure(`Delete ${name}?`, `${clsEsc(name)} will be removed from <b>${clsEsc(c.name || 'the class')}</b> and from the league. Their phone leaves the class. This cannot be undone.`, 'Delete', async () => {
+    await fsReq('tch', 'DELETE', `/classes/${cid}/students/${kid}`).catch((e) => { if (e.code !== 404) throw e; });
+    if (TC.cur && TC.cur.id === cid) TC.kids = (TC.kids || []).filter((k) => k.id !== kid);
+    if (ED.S) for (const x of ED.S.cls || []) if (x.id === cid && x.kids) x.kids = x.kids.filter((k) => k.id !== kid);
+    toast(`${name} deleted.`); ED.redraw();
+  });
+}
+function lgDelCls(ED, cid, name) {
+  lgSure(`Delete the class ${name}?`, `This deletes <b>${clsEsc(name)}</b>, every pupil in it, its QR code and its league, for everyone. This cannot be undone.`, 'Delete the class', async () => {
+    const del = (p) => fsReq('tch', 'DELETE', p).catch((e) => { if (e.code !== 404) throw e; });
+    for (const k of await fsList('tch', `/classes/${cid}/students`)) await del(`/classes/${cid}/students/${k.id}`);
+    const c = (TC.cls || []).find((x) => x.id === cid) || {}; if (c.school || TC.sid) await del(`/schools/${c.school || TC.sid}/classes/${cid}`);
+    await del(`/classes/${cid}`);
+    TC.cls = (TC.cls || []).filter((x) => x.id !== cid); ED.own.delete(cid);
+    if (ED.S && ED.S.cls) ED.S.cls = ED.S.cls.filter((x) => x.id !== cid);
+    if (LG.cl === cid) LG.cl = '';
+    toast(`${name} deleted.`);
+    if (TC.cur && TC.cur.id === cid) { TC.cur = null; tchRender(); } else ED.redraw();
+  });
+}
 // --- the whole-school league: every class linked to the school (yours and other teachers') ---
 // To stay inside Firestore's free daily reads, the whole-madrasah league is built from totals per class (Firestore
 // adds them up: one read per class, however many pupils) and kept for 30 minutes; every pupil's own line is only
@@ -4088,8 +4120,8 @@ function schView(S, myCid, mySid) {
   }
   const m = monKey(), key = LG.tab === 't' ? 'rd' : 'mem', val = (k) => (k.m === m ? (k[key] || 0) : 0), byC = LG.sv === 'c';
   const rows = byC
-    ? S.cls.map((c) => { const j = c.kids ? c.kids.filter((k) => k.dev) : { length: (c.agg && c.agg.n) || 0 }, tot = c.kids ? c.kids.reduce((a, k) => a + val(k), 0) : ((c.agg && c.agg[key]) || 0), avg = j.length ? Math.round(tot / j.length) : 0; return { id: c.id, n: c.name, sub: `${c.teacher ? c.teacher + ' · ' : ''}${j.length} pupil${j.length === 1 ? '' : 's'}${j.length ? ' · ' + (LG.tab === 't' ? fmtRd(avg).replace(/<[^>]+>/g, '') : avg + ' āyāt') + ' each' : ''}`, v: tot, me: c.id === myCid }; })
-    : S.cls.flatMap((c) => c.kids.filter((k) => k.dev || val(k)).map((k) => ({ n: k.name, sub: c.name, v: val(k), me: c.id === myCid && k.id === mySid })));
+    ? S.cls.map((c) => { const j = c.kids ? c.kids.filter((k) => k.dev) : { length: (c.agg && c.agg.n) || 0 }, tot = c.kids ? c.kids.reduce((a, k) => a + val(k), 0) : ((c.agg && c.agg[key]) || 0), avg = j.length ? Math.round(tot / j.length) : 0; return { id: c.id, own: !!(LG.ed && LG.ed.own.has(c.id)), n: c.name, sub: `${c.teacher ? c.teacher + ' · ' : ''}${j.length} pupil${j.length === 1 ? '' : 's'}${j.length ? ' · ' + (LG.tab === 't' ? fmtRd(avg).replace(/<[^>]+>/g, '') : avg + ' āyāt') + ' each' : ''}`, v: tot, me: c.id === myCid }; })
+    : S.cls.flatMap((c) => c.kids.filter((k) => k.dev || val(k) || (LG.ed && LG.ed.own.has(c.id))).map((k) => ({ n: k.name, sub: c.name, v: val(k), me: c.id === myCid && k.id === mySid, f: k.fruit, dk: LG.ed && LG.ed.own.has(c.id) && !k.teacher ? c.id + '|' + k.id + '|' + k.name : '' })));
   rows.sort((a, b) => b.v - a.v || a.n.localeCompare(b.n));
   const pupils = S.cls.reduce((a, c) => a + (c.kids ? c.kids.filter((k) => k.dev).length : (c.agg && c.agg.n) || 0), 0);
   const ini = (n) => n.split(/\s+/).map((w) => w[0] || '').join('').slice(0, 2).toUpperCase(), col = (n) => AVC[[...n].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % AVC.length];
@@ -4099,7 +4131,7 @@ function schView(S, myCid, mySid) {
     <div class="lgTabs"><button data-sv="c" class="${byC ? 'on' : ''}">Classes</button><button data-sv="p" class="${byC ? '' : 'on'}">Pupils</button></div>
     <div class="lgTabs sm"><button data-lt="t" class="${LG.tab === 't' ? 'on' : ''}">Reading time</button><button data-lt="m" class="${LG.tab === 'm' ? 'on' : ''}">Memorised</button></div>
     <table class="lgT"><thead><tr><th>Pos</th><th>${byC ? 'Class' : 'Name'}</th><th>${byC ? (LG.tab === 't' ? 'Class total' : 'Class total') : LG.tab === 't' ? 'Time' : 'Āyāt'}</th></tr></thead><tbody>
-    ${rows.map((r, i) => `<tr class="${r.me ? 'me' : ''}${r.id ? ' clk' : ''}"${r.id ? ` data-cl="${clsEsc(r.id)}" title="See the pupils"` : ''}><td class="pos">${i < 3 && r.v ? medal(i + 1) : i + 1}</td><td class="who"><span class="av" style="background:${col(r.n)}">${clsEsc(ini(r.n))}</span><span class="nm">${clsEsc(r.n)}${r.me ? ` <span class="you">(${byC ? 'your class' : 'you'})</span>` : ''}<small class="sub">${clsEsc(r.sub || '')}</small></span>${r.id ? '<span class="chev">›</span>' : ''}</td>
+    ${rows.map((r, i) => `<tr class="${r.me ? 'me' : ''}${r.id ? ' clk' : ''}"${r.id ? ` data-cl="${clsEsc(r.id)}" title="See the pupils"` : ''}><td class="pos">${i < 3 && r.v ? medal(i + 1) : i + 1}</td><td class="who">${fruitImg(r.f) || `<span class="av" style="background:${col(r.n)}">${clsEsc(ini(r.n))}</span>`}<span class="nm">${clsEsc(r.n)}${r.me ? ` <span class="you">(${byC ? 'your class' : 'you'})</span>` : ''}<small class="sub">${clsEsc(r.sub || '')}</small></span>${r.own ? lgDelB('dc', r.id + '|' + r.n, 'Delete the class ' + r.n) : ''}${r.dk ? lgDelB('dk', r.dk, 'Delete ' + r.n) : ''}${r.id ? '<span class="chev">›</span>' : ''}</td>
       <td class="v">${LG.tab === 't' ? fmtRd(r.v) : `${r.v} <small>āyāt</small>`}</td></tr>`).join('') || '<tr><td colspan="3" class="note">Nobody yet this month.</td></tr>'}</tbody></table>
     ${byC ? '<p class="note">Classes are ranked by their total for the month — everyone in the class added together. Under each class is the average for each pupil. Tap a class to see its pupils.</p>' : ''}`;
 }
@@ -4288,6 +4320,8 @@ async function tchRender() {
     <div class="row"><label for="tName">Your name for students</label><input type="text" id="tName" placeholder="e.g. Ustaadh Ishaaq" value="${clsEsc(store.get('tchName', ''))}"></div>
     <h3>Classes</h3><div id="tList" class="nameList">${cls.map((c) => `<button class="nm" data-id="${clsEsc(c.id)}">${clsEsc(c.name)}<small>${cidShow(c.id)}</small></button>`).join('') || '<p class="note">No classes yet — make your first one below.</p>'}</div>
     <div class="row"><input type="text" id="tCls" placeholder="New class name, e.g. Year 4 Hifdth"><button class="btn" id="tMake">Make class</button></div><p class="note err" id="tErr"></p>
+    <div class="row"><label class="btn alt" id="tImpB">Import classes from Fruitful Deeds<input type="file" id="tImp" accept=".json,application/json" hidden></label></div>
+    <p class="note">Choose the master export (backup) file from Fruitful Deeds. Each class and its children are added with their fruit, as first name and the initial of the second name. Importing the file again only adds the new children.</p>
     ${loose.length ? `<h3>Classes not yet in ${clsEsc(S.name)}</h3><div class="nameList">${loose.map((c) => `<button class="nm" data-mv="${clsEsc(c.id)}">${clsEsc(c.name)}<small>Tap to move into ${clsEsc(S.name)}</small></button>`).join('')}</div>` : ''}
     <h3>Whole-madrasah league</h3><p class="note">Every class in ${clsEsc(S.name)} — yours and other teachers'. Teachers are taken here automatically when they sign in.</p><p class="note">Madrasah code (only needed if the app cannot find ${clsEsc(S.name)}): <b>${cidShow(sid)}</b></p>
     <div class="row"><button class="btn" id="sShow">Show the whole-madrasah league</button></div><p class="note err" id="sErr"></p><div id="sLg"></div>`;
@@ -4296,6 +4330,7 @@ async function tchRender() {
   $('#tName').onchange = () => store.set('tchName', $('#tName').value.trim());
   b.querySelectorAll('#tList .nm').forEach((x) => x.onclick = () => { TC.cur = TC.cls.find((c) => c.id === x.dataset.id); tchClass(); });
   b.querySelectorAll('[data-mv]').forEach((x) => x.onclick = async () => { try { await linkCls(sid, TC.cls.find((c) => c.id === x.dataset.mv)); tchRender(); } catch (e) { $('#tErr').textContent = e.message; } });
+  $('#tImp').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) fdImport(f, sid); };
   $('#tMake').onclick = async () => {
     const n = $('#tCls').value.trim(); if (!n) return ($('#tErr').textContent = 'Type a name for the class.');
     try { const s = await fbTok('tch'), id = newCid(), c = { id, name: n, teacher: store.get('tchName', ''), school: sid };
@@ -4303,7 +4338,7 @@ async function tchRender() {
       await fsReq('tch', 'PATCH', `/schools/${sid}/classes/${id}`, fsF({ name: n, teacher: c.teacher }));
       TC.cur = c; tchClass(); } catch (e) { $('#tErr').textContent = e.message; }
   };
-  $('#sShow').onclick = async () => { $('#sLg').innerHTML = '<p class="note">Loading…</p>'; try { const SS = await schFetch('tch', sid); const draw = () => { $('#sLg').innerHTML = `<div class="lgv">${schView(SS, '', '')}</div>`; lgWire($('#sLg'), draw); }; draw(); } catch (e) { $('#sLg').innerHTML = `<p class="note err">${clsEsc(e.message)}</p>`; } };
+  $('#sShow').onclick = async () => { $('#sLg').innerHTML = '<p class="note">Loading…</p>'; try { const SS = await schFetch('tch', sid); const draw = () => { if (!$('#sLg')) return; LG.ed = LG.edW = { own: new Set(TC.cls.map((x) => x.id)), S: SS, redraw: () => draw() }; $('#sLg').innerHTML = `<div class="lgv">${schView(SS, '', '')}</div>`; LG.ed = null; lgWire($('#sLg'), draw); }; draw(); } catch (e) { $('#sLg').innerHTML = `<p class="note err">${clsEsc(e.message)}</p>`; } };
 }
 // Delete account (App Store rule): checks the password, removes the teacher's madrasahs, classes and pupils' entries, then the login itself
 document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#tDel')) tchDelAsk(); });
@@ -4400,6 +4435,49 @@ function schForm(S) {
   if ($('#sJoin')) $('#sJoin').onclick = async () => { const id = cidOf($('#sCode').value); if (!id) return err('That code is not complete — it has 12 letters and numbers.');
     try { await fsReq('tch', 'GET', `/schools/${id}`); TC.sid = id; store.set('tchSch', id); TC.mode = ''; tchRender(); } catch (e) { err(e.code === 404 || e.code === 403 ? 'No madrasah with that code — check it with the teacher who made it.' : e.message); } };
 }
+// Fruitful Deeds master export → classes and children (first name + initial, with their fruit). Already-imported children are skipped.
+const fdNm = (p) => { const f = String(p.first || '').trim().split(/\s+/)[0] || '', l = String(p.last || '').trim(); return (f + (l ? ' ' + l[0].toUpperCase() + '.' : '')).slice(0, 40); };
+const fdKey = (n) => String(n || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const fdId = (pid) => ('F' + String(pid).replace(/[^A-Za-z0-9_-]/g, '')).slice(0, 60);
+async function fdImport(file, sid) {
+  let d; try { d = JSON.parse(await file.text()); if (!d || d.app !== 'noor-tracker' || !d.classes || !d.pupils) throw 0; }
+  catch (e) { return clsDlg('<h3>Not a Fruitful Deeds file</h3><p class="note">Choose the master export (backup) file from Fruitful Deeds: Admin → Master export. It ends in .json.</p><div class="row"><button class="btn alt" data-dlgx>Close</button></div>'); }
+  const kids = {}; for (const [id, p] of Object.entries(d.pupils)) { if (!p || !p.cid || !(p.first || p.last)) continue; (kids[p.cid] ||= []).push({ id, ...p }); }
+  const cls = Object.entries(d.classes).map(([id, c]) => ({ id, name: String((c && c.name) || 'Class').trim().slice(0, 80), kids: (kids[id] || []).sort((a, b) => fdNm(a).localeCompare(fdNm(b))) })).filter((c) => c.kids.length).sort((a, b) => a.name.localeCompare(b.name));
+  if (!cls.length) return clsDlg('<h3>No classes in this file</h3><p class="note">The file has no classes with children in them.</p><div class="row"><button class="btn alt" data-dlgx>Close</button></div>');
+  const mineOf = (c) => TC.cls.find((x) => x.fd === c.id) || TC.cls.find((x) => x.school === sid && fdKey(x.name) === fdKey(c.name));
+  clsDlg(`<h3>Import from Fruitful Deeds</h3><p class="note">Tick the classes to add. Classes you already have get only their new children.</p>
+    <div class="fdList">${cls.map((c, i) => `<label class="tg"><input type="checkbox" data-fi="${i}" checked> <b>${clsEsc(c.name)}</b> · ${c.kids.length} children${mineOf(c) ? ' <span class="note">(already here: new children only)</span>' : ''}</label>`).join('')}</div>
+    <p class="note" id="fdMsg"></p><div class="row"><button class="btn" id="fdGo">Import</button><button class="btn alt" data-dlgx>Cancel</button></div>`, (dl) => {
+    dl.querySelector('#fdGo').onclick = async () => {
+      const go = dl.querySelector('#fdGo'), msg = (t) => { const m = dl.querySelector('#fdMsg'); if (m) m.textContent = t; };
+      const pick = [...dl.querySelectorAll('[data-fi]')].filter((x) => x.checked).map((x) => cls[+x.dataset.fi]); if (!pick.length) return msg('Tick at least one class.');
+      go.disabled = true; let nc = 0, nk = 0, skip = 0;
+      try {
+        const s = await fbTok('tch');
+        for (const c of pick) {
+          let mc = mineOf(c);
+          if (!mc) {
+            const id = newCid(); msg(`Making ${c.name}…`);
+            await fsReq('tch', 'POST', '/classes', fsF({ owner: s.uid, name: c.name, teacher: store.get('tchName', ''), school: sid, made: Date.now(), fd: c.id }), '?documentId=' + id);
+            await fsReq('tch', 'PATCH', `/schools/${sid}/classes/${id}`, fsF({ name: c.name, teacher: store.get('tchName', '') }));
+            mc = { id, name: c.name, school: sid, fd: c.id }; TC.cls.push(mc); nc++;
+          }
+          const have = await fsList('tch', `/classes/${mc.id}/students`), ids = new Set(have.map((k) => k.id)), fds = new Set(have.map((k) => k.fd).filter(Boolean)), names = new Set(have.map((k) => fdKey(k.name)));
+          for (const p of c.kids) {
+            const n = fdNm(p), did = fdId(p.id);
+            if (ids.has(did) || fds.has(p.id) || names.has(fdKey(n))) { skip++; continue; }
+            msg(`${c.name}: adding ${n}…`);
+            try { await fsReq('tch', 'POST', `/classes/${mc.id}/students`, fsF({ name: n, dev: '', m: '', mem: 0, rd: 0, up: 0, fruit: String(p.fruit || ''), fd: String(p.id) }), '?documentId=' + did); nk++; names.add(fdKey(n)); }
+            catch (e) { if (e.code === 409) skip++; else throw e; }
+          }
+        }
+        clsDlg(`<h3>Imported ✓</h3><p class="note">${nc ? `${nc} new class${nc === 1 ? '' : 'es'}, ` : ''}${nk} child${nk === 1 ? '' : 'ren'} added${skip ? `, ${skip} already here (not added again)` : ''}.</p><div class="row"><button class="btn" data-dlgx>OK</button></div>`);
+        tchRender();
+      } catch (e) { go.disabled = false; msg(e.message + (nk ? ` (${nk} children were added before this)` : '')); tchRender(); }
+    };
+  });
+}
 async function linkCls(sid, c) {
   await fsReq('tch', 'PATCH', `/schools/${sid}/classes/${c.id}`, fsF({ name: c.name, teacher: c.teacher || store.get('tchName', '') }));
   await fsPatch('tch', `/classes/${c.id}`, { school: sid }, 1); c.school = sid;
@@ -4431,7 +4509,7 @@ async function tchClass() {
   };
   const postMsg = async (msg) => { try { await fsPatch('tch', `/classes/${c.id}`, { msg, msgT: Date.now() }, 1); c.msg = msg; c.msgT = Date.now(); $('#tMsgOk').textContent = msg ? 'Posted ✓' : 'Removed'; if (!msg) $('#tMsg').value = ''; drawLg(); } catch (e) { $('#tMsgOk').textContent = e.message; } };
   $('#tMsgGo').onclick = () => postMsg($('#tMsg').value.trim().slice(0, 400)); $('#tMsgDel').onclick = () => postMsg('');
-  const drawLg = () => { const el = $('#tLg'); if (!el) return; el.innerHTML = `<div class="lgv">${lgView(c, TC.kids || [], ((tchIn().find((t) => t.cid === c.id)) || {}).sid || '', Date.now())}</div>`; lgWire(el, drawLg); };
+  const drawLg = () => { const el = $('#tLg'); if (!el) return; LG.ed = LG.edW = { own: new Set([c.id]), redraw: () => { loadKids(); } }; el.innerHTML = `<div class="lgv">${lgView(c, TC.kids || [], ((tchIn().find((t) => t.cid === c.id)) || {}).sid || '', Date.now())}</div>`; LG.ed = null; lgWire(el, drawLg); };
   const link = 'QURANHUB-CLASS:' + c.id;
   qrSvg(link).then((svg) => { $('#tQr').innerHTML = svg; }).catch(() => { $('#tQr').textContent = 'QR code could not be drawn.'; });
   $('#tBig').onclick = () => qrSvg(link).then((svg) => clsDlg(`<div class="qrBig">${svg}</div><h3 style="text-align:center">${clsEsc(c.name)}</h3><div class="code" style="text-align:center">${cidShow(c.id)}</div><div class="row" style="justify-content:center"><button class="btn alt" data-dlgx>Close</button></div>`));
@@ -4449,7 +4527,7 @@ async function tchClass() {
     try {
       TC.kids = (await fsList('tch', `/classes/${c.id}/students`)).sort((a, b) => a.name.localeCompare(b.name));
       const m = monKey();
-      $('#tKids').innerHTML = TC.kids.length ? `<table class="tKids"><thead><tr><th>Name</th><th>Joined</th><th>Memorised</th><th>Reading</th><th></th></tr></thead><tbody>${TC.kids.map((k) => `<tr><td>${clsEsc(k.name)}${k.teacher ? ' <span class="tBadge">teacher</span>' : ''}</td><td>${k.dev ? '✓' : '<span class="note">not yet</span>'}</td><td>${k.m === m ? k.mem || 0 : 0}</td><td>${fmtRd(k.m === m ? k.rd || 0 : 0)}</td>
+      $('#tKids').innerHTML = TC.kids.length ? `<table class="tKids"><thead><tr><th>Name</th><th>Joined</th><th>Memorised</th><th>Reading</th><th></th></tr></thead><tbody>${TC.kids.map((k) => `<tr><td>${k.fruit ? `<img class="frS" src="img/fruit/${clsEsc(k.fruit)}.png" alt="">` : ''}${clsEsc(k.name)}${k.teacher ? ' <span class="tBadge">teacher</span>' : ''}</td><td>${k.dev ? '✓' : '<span class="note">not yet</span>'}</td><td>${k.m === m ? k.mem || 0 : 0}</td><td>${fmtRd(k.m === m ? k.rd || 0 : 0)}</td>
         <td class="acts">${k.dev && !k.teacher ? `<button class="btn alt sm" data-un="${clsEsc(k.id)}">Unlink</button>` : ''}<button class="btn alt sm" data-rm="${clsEsc(k.id)}">Remove</button></td></tr>`).join('')}</tbody></table><p class="note">Memorised is this month's āyāt, Reading is this month's reading time. "Unlink" frees a name so the right child can join with it (e.g. a new phone).</p>` : '<p class="note">No names yet.</p>';
       $('#tKids').querySelectorAll('[data-un]').forEach((x) => x.onclick = async () => { try { await fsPatch('tch', `/classes/${c.id}/students/${x.dataset.un}`, { dev: '' }, 1); loadKids(); } catch (e) { toast(e.message); } });
       $('#tKids').querySelectorAll('[data-rm]').forEach((x) => x.onclick = async () => {
