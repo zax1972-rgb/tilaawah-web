@@ -2652,7 +2652,18 @@ async function startListening() {
   markStart();
   listening = true; $('#mic').classList.add('on'); showAcc(); $('#mic').setAttribute('aria-label', 'Stop reciting');
   if ((!WATCH && (opt.engine === 'web' || opt.engine === 'native')) || modelState === 'ready') status(WATCH ? 'Listening to your watch…' : 'Listening…');
-  tick = setInterval(() => { if (!document.hidden) { day().t++; timerTick(); if (day().t % 10 === 0) { saveLog(); renderRail(); } } }, 1000);
+  idleP = ptr; idleT = performance.now();
+  tick = setInterval(() => { if (!document.hidden) { day().t++; timerTick(); if (day().t % 10 === 0) { saveLog(); renderRail(); } } idleCheck(); }, 1000);
+}
+// (school) the microphone switches itself off after 20 seconds with no recitation; those idle seconds don't count as reading time
+let idleP = -1, idleT = 0;
+function idleCheck() {
+  if (EDITION !== 'school' || !listening) return;
+  const now = performance.now();
+  if (ptr !== idleP || (opt.engine === 'model' && modelState !== 'ready' && !WATCH)) { idleP = ptr; idleT = now; return; }
+  if (now - idleT < 20000) return;
+  const d = day(); d.t = Math.max(0, d.t - 20); stopListening(); saveLog(); renderRail();
+  toast('Microphone switched off: no recitation for 20 seconds. Tap the microphone to carry on.', 4500);
 }
 function stopListening() {
   if (!listening) return;
