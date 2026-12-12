@@ -18,6 +18,7 @@ const store = {
 let Q, W = [], E = [], eOf, pageRange = [], VC, VOFF = [], JUZ, juzStartG = [], lastEofVerse, verseOfW;
 const IN_APP = navigator.userAgent.includes('QuraanReciteApp');
 const IS_IOS = navigator.userAgent.includes('QuranHubiOS');   // the iPhone/iPad app
+const WEB_IOS = !IS_IOS && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));   // Safari etc. on an iPhone/iPad
 const IS_PC = navigator.userAgent.includes('QuraanRecitePC');   // Windows desktop version
 const EDITION = 'school';            // 'school' in the school build
 const PRINT15 = true;             // 'Tilaawah Mushaf' build: its 15-line mushaf is the printed pages (scan/), not the font pages
@@ -2443,6 +2444,8 @@ async function startMic() {
   await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'application/javascript' })));
   node = new AudioWorkletNode(ctx, 'cap');
   ctx.createMediaStreamSource(stream).connect(node);
+  { const mute = ctx.createGain(); mute.gain.value = 0; node.connect(mute); mute.connect(ctx.destination); }   // Safari (iPhone/iPad) only runs a worklet that reaches the speakers
+  if (ctx.state !== 'running') { try { await ctx.resume(); } catch (e) {} }   // iPhone Safari starts it paused after the tap
   const ratio = ctx.sampleRate / SR;
   node.port.onmessage = (e) => {
     const x = e.data, n = Math.floor(x.length / ratio), y = new Float32Array(n);
@@ -2452,6 +2455,7 @@ async function startMic() {
   newSeg(); silence = 0;
 }
 let micShared = false;
+addEventListener('pointerdown', () => { if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); }, true);   // iPhone: wake a paused microphone on the next tap
 async function micFromFx() {
   ctx = fxc.ctx; stream = null; micShared = true;
   if (!fxc.capReady) { await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([capCode], { type: 'application/javascript' }))); fxc.capReady = true; }
@@ -5598,6 +5602,7 @@ function onOpt(k) {
   plan = Object.assign(plan, store.get('plan', {}));
   buildThemes(); applyTheme(); opt.pray = Object.assign({ city: 'London', method: 'MWL', asr: 'std', high: 'angle' }, opt.pray || {}); bindPrayer();
   // iPhone app: the Qur'an model only; with the app's isolation headers it runs on several cores like Android
+  if (WEB_IOS) { opt.device = 'wasm'; if ($('#optDevice')) $('#optDevice').remove(); }   // iPhone browser: the processor (its graphics path runs out of memory)
   if (IS_IOS) { opt.engine = 'model'; if ($('#optEngine')) $('#optEngine').remove(); if (self.crossOriginIsolated) { opt.device = 'wasm'; if ($('#optDevice')) $('#optDevice').remove(); } }
   // multi-threaded recognition needs cross-origin isolation; a small service worker provides it
   if (IN_APP) {
