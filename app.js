@@ -1893,6 +1893,7 @@ const HELP = [
   ['.fsT[data-b="bMarks"]', 'Bookmarks & notes', 'Save your place, see bookmarks and your notes'],
   ['#bStats', 'Reading log', 'Time read, pages and āyāt, day by day'],
   ['.fsT[data-b="bStats"]', 'Reading log', 'Time read, pages and āyāt, day by day'],
+  ['#fsLg', 'League', 'Your class league, and the whole madrasah\'s'],
   ['header .schLogo', 'Madrasah', 'Your madrasah: league, classes, report card and settings'],
   ['#mzRail .railLogo', 'Madrasah', 'Your madrasah: league, classes, report card and settings'],
   ['.where', 'Where you are', 'The surah, juz and page you are on'],
@@ -5439,6 +5440,12 @@ function wire() {
   $('#bSet').onclick = () => { syncSet(); prayerSettings(); openSheet('#sSet'); };
   setTabs();
   document.querySelectorAll('.fsT').forEach((b) => (b.onclick = () => $('#' + b.dataset.b).click()));
+  if (EDITION === 'school') {   // (school) the league, as the sixth button on the left in the dual-page view
+    const ft = $('#mzRail .fsTools'), st = ft && ft.querySelector('[data-b="bSet"]');
+    if (ft && !$('#fsLg')) { const b = document.createElement('button'); b.className = 'fsT'; b.id = 'fsLg'; b.setAttribute('aria-label', 'League'); b.title = 'League';
+      b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3M12 13v4M9 20h6M10 17h4"/></svg>';
+      b.onclick = () => { if (CLS.cid) leagueScreen(); else openMad(); }; ft.insertBefore(b, st || null); }
+  }
   document.querySelectorAll('[data-close]').forEach((b) => b.onclick = () => b.closest('.sheet').classList.remove('open'));
   document.querySelectorAll('.sheet').forEach((s) => s.onclick = (e) => { if (e.target === s) s.classList.remove('open'); });
   document.querySelectorAll('[data-tab]:not(.ptab)').forEach((b) => b.onclick = () => { document.querySelectorAll('[data-tab]:not(.ptab)').forEach((x) => { x.setAttribute('aria-pressed', x === b); $('#' + x.dataset.tab).hidden = x !== b; }); });
