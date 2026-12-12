@@ -9,8 +9,23 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Tilaawah - Quran Codex">
-<title>Tilaawah - Quran Codex</title>
+<meta name="apple-mobile-web-app-title" content="SchoolTilaawah">
+<title>SchoolTilaawah</title>
+<script>
+/* Web version: go full screen on the first tap or key press (browsers only allow it after one). */
+(function () {
+  var done = false;
+  function full() {
+    if (done) return; done = true;
+    var d = document, e = d.documentElement;
+    if (d.fullscreenElement || d.webkitFullscreenElement) return;
+    if (matchMedia('(display-mode: fullscreen)').matches || navigator.standalone) return;
+    try { var r = (e.requestFullscreen || e.webkitRequestFullscreen).call(e, { navigationUI: 'hide' }); if (r && r.catch) r.catch(function () {}); } catch (x) {}
+  }
+  addEventListener('pointerdown', full, { capture: true, once: true });
+  addEventListener('keydown', full, { capture: true, once: true });
+})();
+</script>
 <style>
 /* VOICE calm, devotional, a well-made mushaf
    IDEA the printed Madani mushaf page itself, line for line
@@ -1155,7 +1170,7 @@ body.mzInTop #surBar .mzTB{display:flex;align-items:center;gap:10px;width:100%;m
 #surBar .mzTT{flex:none;font:600 12px/1 system-ui,sans-serif;color:#1f5c3a;direction:ltr;white-space:nowrap}
 </style>
 </head>
-<body>
+<body class="school">
 <div id="surBar" hidden></div>
 <header>
   <button class="ib" id="bGo" aria-label="Go to surah, juz or page"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Go to</span></button>

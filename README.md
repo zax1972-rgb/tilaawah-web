@@ -1,4 +1,4 @@
-# Tilaawah - Quran Codex (web)
+# SchoolTilaawah (web)
 
-The web version of Tilaawah. Open it in Chrome, Edge or Safari and allow the microphone.
-On a phone or tablet: browser menu → Add to Home Screen.
+The web version of SchoolTilaawah for Noor Ul Islam Primary School. Open it in Chrome, Edge or Safari and allow the microphone. It goes full screen on the first tap.
+On a phone or tablet: browser menu → Add to Home Screen (opens full screen).

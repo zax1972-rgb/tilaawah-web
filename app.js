@@ -19,7 +19,7 @@ let Q, W = [], E = [], eOf, pageRange = [], VC, VOFF = [], JUZ, juzStartG = [], 
 const IN_APP = navigator.userAgent.includes('QuraanReciteApp');
 const IS_IOS = navigator.userAgent.includes('QuranHubiOS');   // the iPhone/iPad app
 const IS_PC = navigator.userAgent.includes('QuraanRecitePC');   // Windows desktop version
-const EDITION = 'main';            // 'school' in the school build
+const EDITION = 'school';            // 'school' in the school build
 const PRINT15 = true;             // 'Tilaawah Mushaf' build: its 15-line mushaf is the printed pages (scan/), not the font pages
 const SCAN_FIRST = false;         // personal builds (phone and Windows): open on the scanned mushaf
 const opt = Object.assign({ wordTap: EDITION === 'school', vrec: 'Husary_128kbps', vloop: 1, engine: 'model', quality: 'fast', device: 'auto', sens: 6, dots: true, turn: true, spread: true, full: true, theme: 'cream', custom: null, mushaf: 'print', trans: false, view: 'auto', locate: true, edges: true, shade: true, flip: true, paperK: 5, edgeC: null, shadeC: null, pray: { city: 'London', method: 'MWL', asr: 'std', high: 'angle' }, mode: 'hide' }, store.get('opt', {}));
