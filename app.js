@@ -4276,10 +4276,21 @@ function roleUi() { const s = $('#optRole'); if (s) s.value = opt.role || ''; do
 // --- the teacher's side ---
 let TC = { cls: [], cur: null, kids: [], schools: [], sid: '', mode: '' };
 function tchOpen() { openSheet('#sTeach'); TC.cur = null; TC.sid = ''; TC.mode = ''; tchRender(); }
+// Fruitful Deeds (the school's points tracker) teacher logins also work here: the email and password are checked with
+// Fruitful Deeds, and the first time a matching SchoolTilaawah account is made with the same password.
+const FD_AUTH = { apiKey: 'AIzaSyAlcgSfsjxJRS4rojzbfjR21X8Ioh00i0M', projectId: 'nui-quraan-behaviour-tracker' };
+async function fdTeacher(email, password) {
+  let r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${FD_AUTH.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password, returnSecureToken: true }) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) return null;
+  r = await fetch(`https://firestore.googleapis.com/v1/projects/${FD_AUTH.projectId}/databases/(default)/documents/roles/${j.localId}`, { headers: { Authorization: 'Bearer ' + j.idToken } });
+  const d = await r.json().catch(() => ({})), role = d.fields && d.fields.role && d.fields.role.stringValue, name = d.fields && d.fields.name && d.fields.name.stringValue;
+  if (!r.ok || !['owner', 'admin', 'teacher'].includes(role)) throw new Error('That Fruitful Deeds login is not a teacher login, so it cannot be used here.');
+  return { name: name || '' };
+}
 async function tchRender() {
   const b = $('#tchBox'); if (!b) return;
   if (!FBS.tch) {
-    b.innerHTML = `<p class="note">${NOOR_NAME} teachers: sign in with your @${NOOR_DOMAIN} email to make your classes. Each class gets its own private QR code for your students, and only you can see and change your classes.</p>
+    b.innerHTML = `<p class="note">${NOOR_NAME} teachers: sign in with your @${NOOR_DOMAIN} email to make your classes. Your Fruitful Deeds teacher login works here too. Each class gets its own private QR code for your students, and only you can see and change your classes.</p>
       <div class="row"><label for="tEmail">Email</label><input type="text" id="tEmail" inputmode="email" autocomplete="username" autocapitalize="off"></div>
       <div class="row"><label for="tPass">Password</label><input type="password" id="tPass" autocomplete="current-password"></div>
       <p class="note err" id="tErr"></p>
@@ -4287,6 +4298,18 @@ async function tchRender() {
     const em = () => $('#tEmail').value.trim(), pw = () => $('#tPass').value, err = (m) => { $('#tErr').textContent = m; };
     const go = async (path) => { err('');
       if (path === 'signUp' && !NOOR_MAIL(em())) return err(`Teacher accounts are for ${NOOR_NAME} staff — use your @${NOOR_DOMAIN} email address.`);
+      if (path === 'signInWithPassword') {
+        let j = null, e1 = null; try { j = await fbPost(`${FB.auth}/accounts:signInWithPassword?key=${FB.apiKey}`, { email: em(), password: pw(), returnSecureToken: true }); } catch (e) { e1 = e; }
+        if (!j) {   // not (yet) a SchoolTilaawah login: try it as a Fruitful Deeds teacher login
+          let fd = null; try { fd = NOOR_MAIL(em()) && pw().length >= 6 ? await fdTeacher(em(), pw()) : null; } catch (e) { return err(e.message); }
+          if (!fd) return err(e1.message);
+          try { j = await fbPost(`${FB.auth}/accounts:signUp?key=${FB.apiKey}`, { email: em(), password: pw(), returnSecureToken: true }); }
+          catch (e) { return err(/already|exists/i.test(e.message) ? 'You already have a SchoolTilaawah account with a different password. Tap Forgot password to set it to your Fruitful Deeds password.' : e.message); }
+          fbKeep('tch', j); if (fd.name && !store.get('tchName', '')) store.set('tchName', fd.name.slice(0, 40));
+          try { await fbPost(`${FB.auth}/accounts:sendOobCode?key=${FB.apiKey}`, { requestType: 'VERIFY_EMAIL', idToken: j.idToken }); } catch (e) {}
+        } else fbKeep('tch', j);
+        clsRender(); tchRender(); return;
+      }
       try { const j = await fbPost(`${FB.auth}/accounts:${path}?key=${FB.apiKey}`, { email: em(), password: pw(), returnSecureToken: true }); fbKeep('tch', j);
         if (path === 'signUp') { try { await fbPost(`${FB.auth}/accounts:sendOobCode?key=${FB.apiKey}`, { requestType: 'VERIFY_EMAIL', idToken: j.idToken }); } catch (e) {} }
         clsRender(); tchRender(); } catch (e) { err(e.message); } };
