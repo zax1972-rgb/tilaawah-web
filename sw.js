@@ -1,5 +1,5 @@
 // Enables multi-threaded recognition (cross-origin isolation) and keeps the app usable offline.
-const CACHE = 'schooltilaawah-v5';   // the web app keeps everything it has opened, so it works offline
+const CACHE = 'schooltilaawah-v6';   // the web app keeps everything it has opened, so it works offline
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil((async () => { for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k); await self.clients.claim(); })()));
 function isolate(res) {

@@ -4328,7 +4328,7 @@ async function tchRender() {
     <div class="row"><button class="btn" id="sShow">Show the whole-madrasah league</button></div><p class="note err" id="sErr"></p><div id="sLg"></div>`;
   $('#tOut').onclick = tchOut;
   if ($('#tEdS')) $('#tEdS').onclick = () => schForm(S);
-  $('#tName').onchange = () => store.set('tchName', $('#tName').value.trim());
+  $('#tName').onchange = () => { tchNameSet($('#tName').value).catch((e) => toast(e.message)); };
   b.querySelectorAll('#tList .nm').forEach((x) => x.onclick = () => { TC.cur = TC.cls.find((c) => c.id === x.dataset.id); tchClass(); });
   b.querySelectorAll('[data-mv]').forEach((x) => x.onclick = async () => { try { await linkCls(sid, TC.cls.find((c) => c.id === x.dataset.mv)); tchRender(); } catch (e) { $('#tErr').textContent = e.message; } });
   $('#tImp').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) fdImport(f, sid); };
@@ -4373,6 +4373,11 @@ function tchDelAsk(msg) {
       tchOut(); const t = $('#tchBox'); if (t) t.insertAdjacentHTML('afterbegin', '<p class="note">Your teacher account and its classes have been deleted.</p>');
     } catch (e) { tchDelAsk(/password|credential/i.test(e.message) ? 'That password is not right.' : e.message); }
   };
+}
+// the teacher's name for students: also renames their own line in every class league they have joined
+async function tchNameSet(n) {
+  n = String(n || '').trim().replace(/\s+/g, ' ').slice(0, 40); store.set('tchName', n);
+  for (const t of tchIn()) await fsPatch('tch', `/classes/${t.cid}/students/${t.sid}`, { name: n || 'Teacher' }, 1).catch((e) => { if (e.code !== 404) throw e; });
 }
 function tchOut() { delete FBS.tch; store.set('fbS', FBS); TC = { cls: [], cur: null, kids: [] }; clsRender(); tchRender(); }
 // This app is for Noor ul Islam only: no new madrasahs can be set up. A new teacher joins it with its code.
@@ -4489,7 +4494,8 @@ async function tchClass() {
     <h3>${clsEsc(c.name)}</h3>
     <div class="qrWrap"><div class="qr" id="tQr"></div><div><p class="note">Students scan this in the app (Settings → Student → Join a class), or type the code:</p><div class="code">${cidShow(c.id)}</div>
       <p class="note">Keep it within your class: anyone with this code can pick an unclaimed name. You can unlink a name at any time.</p><div class="row"><button class="btn alt" id="tBig">Show it full screen</button></div></div></div>
-    <label class="tg tIn"><input type="checkbox" id="tInMe" ${tchIn().some((t) => t.cid === c.id) ? 'checked' : ''}> Show my own reading and memorisation in this class's league, as <b>${clsEsc(store.get('tchName', '') || 'Teacher')}</b></label><p class="note" id="tInOk"></p>
+    <label class="tg tIn"><input type="checkbox" id="tInMe" ${tchIn().some((t) => t.cid === c.id) ? 'checked' : ''}> Show my own reading and memorisation in this class's league</label>
+    <div class="row"><label for="tInNm">Your name in the league</label><input type="text" id="tInNm" maxlength="40" placeholder="e.g. Ustaadh Ishaaq" value="${clsEsc(store.get('tchName', ''))}"></div><p class="note" id="tInOk"></p>
     <h3>Message to the class</h3><p class="note">Shown at the top of the class league on every student's phone.</p>
     <textarea id="tMsg" rows="3" maxlength="400" placeholder="e.g. So for such a reward, let everyone race to compete. (83:26)">${clsEsc(c.msg || '')}</textarea>
     <div class="row"><button class="btn" id="tMsgGo">Post message</button><button class="btn alt" id="tMsgDel">Remove message</button><span class="note" id="tMsgOk"></span></div>
@@ -4499,6 +4505,7 @@ async function tchClass() {
     <h3>League</h3><div id="tLg"></div>
     <details class="tDel"><summary>Delete this class</summary><p class="note">This removes the class, its QR code and the league for everyone in it.</p><button class="btn alt" id="tDelGo">Delete ${clsEsc(c.name)}</button></details>`;
   $('#tBack').onclick = () => { TC.cur = null; tchRender(); };
+  $('#tInNm').onchange = async () => { const ok = (m) => { $('#tInOk').textContent = m; }; try { await tchNameSet($('#tInNm').value); ok(tchIn().some((t) => t.cid === c.id) ? 'Your name in the league is changed ✓' : 'Saved ✓'); loadKids(); } catch (x) { ok(x.message); } };
   $('#tInMe').onchange = async (e) => {
     const on = e.target.checked, s = await fbTok('tch'), sid = 'T' + s.uid.slice(0, 27), ok = (m) => { $('#tInOk').textContent = m; };
     try {
