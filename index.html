@@ -1215,6 +1215,15 @@ body.mzInTop #surBar .mzTB{display:flex;align-items:center;gap:10px;width:100%;m
 #hub .hHot:focus-visible{outline:3px solid #f2c94c;outline-offset:2px}
 #hub .hHot i{position:absolute;right:2.5%;top:12%;font:600 max(9px,1.25cqw)/1.2 system-ui,sans-serif;color:#1f4d3a;background:#e8f1ea;border:1px solid #bcd6c4;border-radius:999px;padding:.25cqw .8cqw}
 #hub .hHot i[hidden]{display:none}@container (max-width:620px){#hub .hHot i{display:none}}
+#hub .hHot{overflow:hidden}
+#hub .hHot::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(105deg,#fff4cc00 44%,#fff4cc66 48.5%,#ffffffa6 50%,#fff4cc66 51.5%,#fff4cc00 56%);background-size:400% 100%;background-repeat:no-repeat;background-position:150% 0;animation:hubShine 6s ease-in-out infinite}
+#hub .hHot::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;animation:hubGlow 6s ease-in-out infinite}
+#hub .hHot:nth-of-type(2)::after,#hub .hHot:nth-of-type(2)::before{animation-delay:1.1s}
+#hub .hHot:nth-of-type(3)::after,#hub .hHot:nth-of-type(3)::before{animation-delay:2.2s}
+#hub .hHot:nth-of-type(4)::after,#hub .hHot:nth-of-type(4)::before{animation-delay:3.3s}
+@keyframes hubShine{0%{background-position:150% 0}16%{background-position:-50% 0}100%{background-position:-50% 0}}
+@keyframes hubGlow{0%,100%{box-shadow:inset 0 0 0 0 #e0b03c00}8%{box-shadow:inset 0 0 1cqw .2cqw #e0b03caa}18%{box-shadow:inset 0 0 0 0 #e0b03c00}}
+@media (prefers-reduced-motion:reduce){#hub .hHot::after,#hub .hHot::before{animation:none}}
 #hub .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #hub .hToday{margin:12px 0 14px}
 #hub .hList{display:grid;gap:14px;width:min(100%,560px)}
