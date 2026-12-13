@@ -4319,11 +4319,16 @@ function roleAsk(force) {
     <button class="role" data-r="ordinary"><span>📖</span><b>Ordinary user</b><small>Go straight to the Qur'an</small></button></div>
     <p class="note" style="text-align:center">You can change this later in Settings → Student.</p>`, (d) => {
     d.querySelectorAll('.role').forEach((b) => b.onclick = () => {
-      opt.role = b.dataset.r; store.set('opt', opt); clsDlgClose(); roleUi();
+      opt.role = b.dataset.r; store.set('opt', opt); clsDlgClose(); roleUi(); hubAfterRole();
       if (opt.role === 'teacher') tchOpen();
       else if (opt.role === 'student') joinAsk();
     });
   });
+}
+// (web) after the first "who is using the app?", the opening menu appears once joining the class or signing in is done
+function hubAfterRole() {
+  if (!window.hubFirst) return;
+  const t = setInterval(() => { if (document.querySelector('#clsDlg.open') || document.querySelector('.sheet.open')) return; clearInterval(t); window.hubFirst = false; if (window.hubShow) window.hubShow(); }, 400);
 }
 function joinAsk() {
   clsDlg(`<h3>Join your class</h3><p class="note">Your teacher gives you a QR code, or a code of 12 letters and numbers.</p>
@@ -5804,6 +5809,7 @@ function onOpt(k) {
     } catch (e) {}
   }
   await loadData();
+  if (window.hubFirst && EDITION === 'school' && !opt.role) roleAsk();   // (web) first time: who is using the app, then the opening menu
   if (window.hubWait) await window.hubWait;   // (web) the opening menu: wait until the Qur'an is chosen
   const rcP = reportCard();   // (school) the report card plays while the mushaf opens underneath at the last page
   if (EDITION === 'school' && !opt.role && (CLS.cid || FBS.tch)) { opt.role = CLS.cid ? 'student' : 'teacher'; store.set('opt', opt); }

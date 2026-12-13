@@ -1243,7 +1243,10 @@ body.mzInTop #surBar .mzTB{display:flex;align-items:center;gap:10px;width:100%;m
 <script>
 /* Opening menu: Audio Qaaidah, Bridge to Quraan or the Qur'an. The Qur'an app loads underneath and waits until it is chosen. */
 (function () {
-  var hub = document.getElementById('hub'), go;
+  var hub = document.getElementById('hub'), go, first = false;
+  // the first time (no role, class or teacher sign-in yet), the app asks who is using it first; this menu comes after
+  try { var o0 = JSON.parse(localStorage.getItem('qr.opt') || '{}'), c0 = JSON.parse(localStorage.getItem('qr.cls') || '{}'), f0 = JSON.parse(localStorage.getItem('qr.fbS') || '{}'); first = !o0.role && !c0.cid && !f0.tch; } catch (e) {}
+  window.hubFirst = first;
   window.hubWait = new Promise(function (r) { go = r; });
   function fmt(s) { if (s > 0 && s < 60) return 'under 1 min'; var m = Math.round(s / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; }
   function fill() {
@@ -1282,7 +1285,7 @@ body.mzInTop #surBar .mzTB{display:flex;align-items:center;gap:10px;width:100%;m
     $('vrSt').oninput = function () { c.st = +this.value; save(); };
     draw();
   })();
-  if (/[#&?]quran\b/.test(location.hash + location.search)) quran(); else fill();
+  if (/[#&?]quran\b/.test(location.hash + location.search)) quran(); else if (first) hub.hidden = true; else fill();
 })();
 </script>
 <div id="surBar" hidden></div>
