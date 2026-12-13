@@ -31,6 +31,7 @@
 .hs.rdOn{background:rgba(255,196,0,.38)!important;outline:3px solid #e89a00!important;outline-offset:-1px;box-shadow:0 0 0 4px #ffd34d66;transition:background .15s}
 .hs.rdNext{outline:2px dashed #e89a00!important;outline-offset:-1px}
 .hs.rdOk{box-shadow:inset 0 0 0 3px #2e9e5b!important}.hs.rdOk::after{content:'✓';position:absolute;top:2px;left:5px;font:700 15px system-ui;color:#2e9e5b}
+.hs.rdUnsure::after{content:'?';position:absolute;top:2px;left:5px;font:700 14px system-ui;color:#b08a3e}
 .hs.rdTry{animation:rdTry .5s;outline:3px solid #d94a38!important;outline-offset:-1px}@keyframes rdTry{20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
 #rdBar .vr{font-weight:500;color:#6c6656;max-width:46vw;overflow:hidden;text-overflow:ellipsis}
 #rdToast{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:60;background:#222;color:#fff;padding:9px 14px;border-radius:10px;font:14px system-ui,sans-serif;max-width:90vw;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}
@@ -57,26 +58,27 @@
   const sim = (heard, ref) => { const a = dedupe(heard).replace(/ /g, ''), b = ref.replace(/ /g, ''); if (!a || !b) return 0; return 1 - lev(a, b) / Math.max(a.length, b.length); };
   // the settings chosen on the opening menu (Microphone and voice recognition)
   const WEBSR = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
-  const CFG = () => { let c = {}; try { c = JSON.parse(localStorage.getItem('qr.vr')) || {}; } catch (e) {} c = Object.assign({ eng: WEBSR ? 'web' : 'model', q: 'fast', st: 5 }, c); if (c.eng === 'web' && !WEBSR) c.eng = 'model'; return c; };
+  const CFG = () => { let c = {}; try { c = JSON.parse(localStorage.getItem('qr.vr')) || {}; } catch (e) {} if (c.v !== 2) c = { v: 2 }; c = Object.assign({ eng: 'model', q: 'fast', st: 5 }, c); if (c.eng === 'web' && !WEBSR) c.eng = 'model'; return c; };
   const VR = { w: null, state: 'none', id: 0, cb: {}, pc: 0,
     load(onState) {
       if (this.w) return; this.onState = onState;
-      try { this.w = new Worker(new URL('../asr-worker.js', location.href), { type: 'module' }); } catch (e) { this.state = 'error'; return; }
+      try { this.w = new Worker(new URL('../verify-worker.js', location.href), { type: 'module' }); } catch (e) { this.state = 'error'; return; }
       const dl = {}; this.state = 'loading';
       this.w.onmessage = (ev) => { const m = ev.data;
         if (m.type === 'progress') { dl[m.file] = [m.loaded, m.total]; let a = 0, b = 0; for (const k in dl) { a += dl[k][0]; b += dl[k][1]; } this.pc = b ? Math.round(a / b * 100) : 0; this.onState && this.onState(); }
         else if (m.type === 'ready') { this.state = 'ready'; this.onState && this.onState(); }
         else if (m.type === 'error') { this.state = 'error'; this.onState && this.onState(); }
-        else if (m.type === 'result' && this.cb[m.id]) { this.cb[m.id](m.text || ''); delete this.cb[m.id]; } };
+        else if (m.type === 'checked' && this.cb[m.id]) { this.cb[m.id](m); delete this.cb[m.id]; } };
       this.w.postMessage({ type: 'load', device: 'wasm', quality: CFG().q === 'accurate' ? 'accurate' : 'fast', threads: /iPhone|iPad|iPod/.test(navigator.userAgent) ? 1 : 0 });
     },
-    run(audio) { return new Promise((res) => { const id = ++this.id; this.cb[id] = res; this.w.postMessage({ type: 'run', id, audio, how: 'plain' }, [audio.buffer]); }); }
+    check(audio, cands) { return new Promise((res) => { const id = ++this.id; this.cb[id] = res; this.w.postMessage({ type: 'check', id, audio, cands }, [audio.buffer]); }); }
   };
 
   const Reading = {
     init(o) {
       this.book = o.book; this.name = o.name || 'Reading'; this.o = o; this.refs = {};
       if (o.refs) fetch(o.refs).then((r) => r.json()).then((j) => { for (const k in j) this.refs[k] = norm(j[k]); }).catch(() => {});
+      this.raw = {}; if (o.raw) fetch(o.raw).then((r) => r.json()).then((j) => { this.raw = j; }).catch(() => {});
       // while reading, tapping a box chooses where the highlight starts (it does not play the sound)
       document.addEventListener('click', (e) => {
         if (!this.on || !this.o.seq) return; const b = e.target.closest && e.target.closest('.hs'); if (!b) return;
@@ -105,7 +107,7 @@
       if (this.ac.state === 'suspended') try { await this.ac.resume(); } catch (e) {}
       const src = this.ac.createMediaStreamSource(this.stream), an = this.ac.createAnalyser();
       an.fftSize = 2048; src.connect(an); this.an = an;
-      this.buf = new Float32Array(an.fftSize); this.freq = new Uint8Array(an.frequencyBinCount);
+      this.buf = new Float32Array(an.fftSize); this.freq = new Float32Array(an.frequencyBinCount);
       this.floor = 0.004; this.lastVoice = 0; this.started = performance.now(); this.pending = 0; this.acc = 0; this.voicedRun = 0;
       this.seq = o_seq(this.o); this.idx = -1; this.cur = null;
       // continuous audio for the recogniser: the last 0.4 s is kept so the start of a phrase isn't lost
@@ -159,9 +161,9 @@
       const an = this.an; an.getFloatTimeDomainData(this.buf);
       let s = 0; for (let i = 0; i < this.buf.length; i++) s += this.buf[i] * this.buf[i];
       const rms = Math.sqrt(s / this.buf.length);
-      an.getByteFrequencyData(this.freq);
+      an.getFloatFrequencyData(this.freq);   // power, not decibels: room hiss spread over the high frequencies no longer hides a voice
       const hz = this.ac.sampleRate / an.fftSize; let voice = 0, all = 0;
-      for (let i = 1; i < this.freq.length; i++) { const f = i * hz, e = this.freq[i]; all += e; if (f >= 90 && f <= 3500) voice += e; }
+      for (let i = 1; i < this.freq.length; i++) { const f = i * hz; if (f < 70 || f > 8000) continue; const e = Math.pow(10, this.freq[i] / 10); all += e; if (f >= 90 && f <= 3500) voice += e; }
       const voiceShare = all ? voice / all : 0;
       const loud = rms > Math.max(this.floor * 2.6, 0.006);
       if (!loud) this.floor = this.floor * 0.97 + rms * 0.03;          // learn the room's background noise while quiet
@@ -192,23 +194,41 @@
     // ---- voice recognition ----
     keyOf(el) { return el && (this.o.keyOf ? this.o.keyOf(el) : el.dataset.k); },
     refOf(el) { const k = this.keyOf(el); return k && this.refs[k]; },
-    checkable() { const e = this.cfg && this.cfg.eng; return (e === 'web' ? !!this.sr : e === 'model' && VR.state === 'ready') && !!this.refOf(this.seq[this.idx + 1]); },
+    rawOf(el) { const k = this.keyOf(el); return k && this.raw[k]; },
+    checkable() { const e = this.cfg && this.cfg.eng, nx = this.seq[this.idx + 1]; return e === 'web' ? !!this.sr && !!this.refOf(nx) : e === 'model' && VR.state === 'ready' && !!this.rawOf(nx); },
     vrState() { const v = this.bar.querySelector('.vr'); if (!v) return;
       v.textContent = this.cfg && this.cfg.eng === 'web' ? (this.netErr ? '· speech recognition needs the internet' : this.lastHeard ? '· ' + this.lastHeard : '· listening') : VR.state === 'loading' ? `· getting voice recognition ready${VR.pc ? ' ' + VR.pc + '%' : ''}` : VR.state === 'error' ? '· voice recognition could not start' : this.lastHeard ? '· ' + this.lastHeard : '· listening'; },
     async heard(chunks) {
       if (VR.state !== 'ready') return; if (this.busy) { (this.queue = this.queue || []).push(chunks); return; }
       const first = this.idx + 1, cands = [];
-      for (let i = Math.max(0, first - 1); i <= Math.min(this.seq.length - 1, first + 3); i++) { const r = this.refOf(this.seq[i]); if (r) cands.push([i, r]); }
-      if (!cands.length || !this.refOf(this.seq[first])) return;
-      // 16 kHz mono for the model
+      for (let i = Math.max(0, first - 1); i <= Math.min(this.seq.length - 1, first + 4); i++) { const r = this.rawOf(this.seq[i]); if (r) cands.push([i, r]); }
+      if (!cands.length || !this.rawOf(this.seq[first])) return;
       const n = chunks.reduce((a, c) => a + c.length, 0), all = new Float32Array(n); let o = 0; for (const c of chunks) { all.set(c, o); o += c.length; }
       let out;
       try { const sr = this.ac.sampleRate, oc = new OfflineAudioContext(1, Math.ceil(n * 16000 / sr), 16000), ab = oc.createBuffer(1, n, sr); ab.copyToChannel(all, 0); const bs = oc.createBufferSource(); bs.buffer = ab; bs.connect(oc.destination); bs.start(); out = (await oc.startRendering()).getChannelData(0).slice(); }
       catch (e) { const r = this.ac.sampleRate / 16000; out = new Float32Array(Math.floor(n / r)); for (let i = 0; i < out.length; i++) out[i] = all[Math.floor(i * r)]; }
-      this.busy = true; let text = ''; try { text = await VR.run(out); } catch (e) {} this.busy = false;
+      this.busy = true; let res = null; try { res = await VR.check(out, cands.map((c) => c[1])); } catch (e) {} this.busy = false;
       if (this.queue && this.queue.length) setTimeout(() => this.heard(this.queue.shift()), 0);
-      if (!this.on) return;
-      this.match([text]);
+      if (!this.on || !res) return;
+      this.lastHeard = dedupe(res.text).slice(0, 40); this.vrState();
+      // the model scores how well the reading fits each expected phrase; the best one counts if it fits about as well as what the model itself heard
+      let bi = 0; res.scores.forEach((v, i) => { if (v - (cands[i][0] === first ? 0 : 0.15) > res.scores[bi] - (cands[bi][0] === first ? 0 : 0.15)) bi = i; });
+      const st = Math.min(10, Math.max(1, +((this.cfg && this.cfg.st) || 5))), margin = 1.8 - (st - 1) * 0.18;
+      this.decide(res.scores[bi] >= res.free - margin && res.scores[bi] >= -(0.6 + margin) ? cands[bi][0] : null, first);   // and never a poor fit (a cough, a noise)
+    },
+    // a box was read (i), or nothing matched (null)
+    decide(i, first) {
+      if (i != null) {
+        const el = this.seq[i]; el.classList.remove('rdTry', 'rdUnsure'); el.classList.add('rdOk');
+        this.idx = i; this.mark(el); const nx = this.seq[i + 1]; this.markNext(nx || null);
+        if (nx) { const rr = nx.getBoundingClientRect(); if (rr.top < 70 || rr.bottom > innerHeight - 80) nx.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+        if (this.o.onMove) try { this.o.onMove(el, true); } catch (e) {}
+      } else if (this.o.lenient) {   // (Qaaidah) its checking is only a guide: an unsure one gets a quiet "?" and the highlight moves on
+        const el = this.seq[first]; el.classList.add('rdUnsure'); this.idx = first; this.mark(el); this.markNext(this.seq[first + 1] || null);
+      } else {
+        const el = this.seq[first]; el.classList.remove('rdTry'); void el.offsetWidth; el.classList.add('rdTry');
+        toast('Not quite — try that one again', 1600);
+      }
     },
     // compare what was heard (one or more guesses) with the next few boxes; the strictness slider sets how close it must be
     match(texts) {
@@ -219,17 +239,7 @@
       let best = null, bs = 0; for (const text of texts) for (const [i, ref] of cands) { const sc = sim(text, ref) - (i === first ? 0 : 0.05); if (sc > bs) { bs = sc; best = i; } }
       const st = Math.min(10, Math.max(1, +((this.cfg && this.cfg.st) || 5))), base = 0.25 + st * 0.07;   // 1 = easy (about a third right) … 10 = strict (almost exact)
       const need = (ref) => Math.min(0.97, base + (ref.replace(/ /g, '').length < 5 ? 0.1 : 0));
-      if (best != null && bs >= need(cands.find((c) => c[0] === best)[1])) {
-        const el = this.seq[best]; el.classList.remove('rdTry'); el.classList.add('rdOk');
-        this.idx = best; this.mark(el); const nx = this.seq[best + 1]; this.markNext(nx || null);
-        if (nx) { const rr = nx.getBoundingClientRect(); if (rr.top < 70 || rr.bottom > innerHeight - 80) nx.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
-        if (this.o.onMove) try { this.o.onMove(el, true); } catch (e) {}
-      } else {
-        const el = this.seq[first]; el.classList.remove('rdTry'); void el.offsetWidth; el.classList.add('rdTry');
-        el._miss = (el._miss || 0) + 1;
-        if (this.o.lenient && el._miss >= 2) { this.idx = first; this.mark(el); this.markNext(this.seq[first + 1] || null); }   // (Qaaidah) its check is only a guide: move on after two tries
-        else toast('Not quite — try that one again', 1600);
-      }
+      this.decide(best != null && bs >= need(cands.find((c) => c[0] === best)[1]) ? best : null, first);
     },
     // ---- the highlight that follows the reading ----
     setNext(el) { if (!this.seq) return; const i = this.seq.indexOf(el); if (i < 0) return; this.idx = i - 1; this.mark(null); this.markNext(el); },

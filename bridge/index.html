@@ -63,7 +63,7 @@ P.forEach(p=>{const first=!seen[p.words];seen[p.words]=1;
   items:()=>[...document.querySelectorAll('.cell')],
   posOf:(t)=>{const n=parseInt(t.a[0])||0;const secs=[...document.querySelectorAll('section.w'+(n-1))];if(!secs.length)return -1;const last=secs[secs.length-1].querySelectorAll('.cell');return [...document.querySelectorAll('.cell')].indexOf(last[last.length-1])},
   labelAt:(t)=>{const n=parseInt(t.a[0])||0,sec=document.querySelector('section.w'+(n-1));return sec&&sec.querySelector('.top h2')}});</script>
-<script>Reading.init({book:"br",name:"Bridge",mount:document.getElementById("rdMount"),refs:"vref.json",
+<script>Reading.init({book:"br",name:"Bridge",mount:document.getElementById("rdMount"),refs:"vref.json",raw:"vraw.json",
   seq:()=>[...document.querySelectorAll('.cell')],
   startAt:()=>{const cs=[...document.querySelectorAll('.cell')];return cs.find(c=>{const r=c.getBoundingClientRect();return r.top>110&&r.bottom<innerHeight})||cs[0]}});document.getElementById("rdMount").replaceWith(...document.getElementById("rdMount").childNodes);</script>
 </body></html>
