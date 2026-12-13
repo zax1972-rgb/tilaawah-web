@@ -3,7 +3,10 @@
 import { AutoProcessor, WhisperForConditionalGeneration, Tensor, env } from './lib/transformers.min.js';
 const TINY = 'omartariq612/tarteel-ai-whisper-tiny-ar-quran-onnx', BASE = 'TMSH75/whisper-base-ar-quran-onnx';   // Accurate = the larger Tarteel 'base' Qur'an model
 let MODEL = TINY;
-env.allowLocalModels = true; env.localModelPath = new URL('./models/', self.location).href; env.allowRemoteModels = true;
+// website: the models come from Hugging Face (zax1972/tilaawah-quran-models), not from this site, to save its bandwidth;
+// once downloaded they stay in the browser's cache
+env.allowLocalModels = false; env.allowRemoteModels = true;
+env.remoteHost = 'https://huggingface.co/'; env.remotePathTemplate = 'zax1972/tilaawah-quran-models/resolve/main/{model}/';
 env.backends.onnx.wasm.wasmPaths = new URL('./lib/', self.location).href;
 let proc = null, model = null, prompt = null;
 const post = (m) => self.postMessage(m);
