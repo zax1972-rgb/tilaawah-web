@@ -75,8 +75,8 @@ DATA.forEach((hs,i)=>{
   const o=document.createElement('option');o.value=i+1;o.textContent=(i+1)+(TITLES[i]?' · '+TITLES[i]:'');jump.appendChild(o);
 });
 jump.onchange=()=>document.getElementById('p'+jump.value).scrollIntoView({behavior:'smooth'});
-const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting&&e.intersectionRatio>.35)jump.value=e.target.id.slice(1)})},{threshold:[.35]});
-document.querySelectorAll('.page').forEach(s=>io.observe(s));
+let jT=0;const curPage=()=>{let best=null,bv=0;for(const sec of document.querySelectorAll('.page')){const r=sec.getBoundingClientRect(),v=Math.min(r.bottom,innerHeight)-Math.max(r.top,60);if(v>bv){bv=v;best=sec}}if(best)jump.value=best.id.slice(1)};
+addEventListener('scroll',()=>{clearTimeout(jT);jT=setTimeout(curPage,120)},{passive:true});setTimeout(curPage,300);
 allBtn.onclick=()=>{
   if(queue){stopAll();return}
   const sec=document.getElementById('p'+jump.value);const list=ordered(sec);if(!list.length)return;
@@ -92,5 +92,7 @@ document.getElementById('zo').onclick=()=>setZ(zoom-.15);
 document.getElementById('stop').onclick=stopAll;
 document.addEventListener('keydown',e=>{if(e.key==='Escape')stopAll()});
 </script><script src="../reading.js"></script>
-<script>Reading.init({book:"qd",name:"Qaaidah",mount:document.getElementById("rdMount")});document.getElementById("rdMount").replaceWith(...document.getElementById("rdMount").childNodes);</script>
+<script>Reading.init({book:"qd",name:"Qaaidah",mount:document.getElementById("rdMount"),
+  seq:()=>[...document.querySelectorAll('.page')].flatMap(sec=>ordered(sec)),
+  startAt:()=>{let best=null,bv=0;for(const sec of document.querySelectorAll('.page')){const r=sec.getBoundingClientRect(),v=Math.min(r.bottom,innerHeight)-Math.max(r.top,60);if(v>bv&&ordered(sec).length){bv=v;best=sec}}return best?ordered(best)[0]:null}});document.getElementById("rdMount").replaceWith(...document.getElementById("rdMount").childNodes);</script>
 </body></html>

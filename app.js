@@ -3876,6 +3876,8 @@ const monName = (m) => new Date(+m.slice(0, 4), +m.slice(5, 7) - 1, 1).toLocaleD
 const nextMon = (m) => new Date(+m.slice(0, 4), +m.slice(5, 7), 1).toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
 const p2 = (n) => String(n).padStart(2, '0'), dstr = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
 function wkKey(back = 0) { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 7 * back); return dstr(d); }   // the Monday the week starts
+// minutes of one kind of reading in a week: 'qd' Audio Qaaidah, 'br' Bridge to Quraan (both are also inside the total reading time)
+function rdWeekOf(wk, kind) { const d = new Date(wk + 'T12:00:00'); let n = 0; for (let i = 0; i < 7; i++) { const k = dstr(d); n += (log[k] && log[k][kind]) || 0; d.setDate(d.getDate() + 1); } return Math.round(n / 60); }
 function rdWeek(wk) { const d = new Date(wk + 'T12:00:00'); let n = 0; for (let i = 0; i < 7; i++) { const k = dstr(d); n += (log[k] && log[k].t) || 0; d.setDate(d.getDate() + 1); } return Math.round(n / 60); }
 const MEMW = store.get('memWk', {});
 function myStats() { const m = monKey(), w = wkKey(), pw = wkKey(1); return { m, mem: MEMM[m] || 0, rd: rdMonth(m), w, wrd: rdWeek(w), wmem: MEMW[w] || 0, pw, pwrd: rdWeek(pw), pwmem: MEMW[pw] || 0, up: Date.now() }; }
@@ -3944,7 +3946,10 @@ async function clsPush(force) {
   if (!fbOn() || !CLS.cid || !navigator.onLine || opt.role === 'teacher') return;
   const o = myStats(), sig = `${CLS.cid}|${o.m}|${o.mem}|${o.rd}|${o.w}|${o.wrd}|${o.wmem}`;
   if (!force && CLS.sig === sig) return;
-  try { await fsPatch('kid', `/classes/${CLS.cid}/students/${CLS.sid}`, o, 1); CLS.sig = sig; store.set('cls', CLS); store.set('clsAt', Date.now()); }
+  try { await fsPatch('kid', `/classes/${CLS.cid}/students/${CLS.sid}`, o, 1); CLS.sig = sig; store.set('cls', CLS); store.set('clsAt', Date.now());
+    // how much of that time was the Audio Qaaidah or the Bridge to Quraan, so the teacher's tracker can show it apart (sent on its own: if it is refused, the rest still counts)
+    const q = { wqd: rdWeekOf(o.w, 'qd'), wbr: rdWeekOf(o.w, 'br'), pwqd: rdWeekOf(o.pw, 'qd'), pwbr: rdWeekOf(o.pw, 'br') };
+    if (q.wqd || q.wbr || q.pwqd || q.pwbr || CLS.qbSent) { fsPatch('kid', `/classes/${CLS.cid}/students/${CLS.sid}`, q, 1).then(() => { if (!CLS.qbSent) { CLS.qbSent = 1; store.set('cls', CLS); } }).catch(() => {}); } }
   catch (e) { if (e.code === 404 || e.code === 403) { const n = CLS.cname; for (const k in CLS) delete CLS[k]; store.set('cls', CLS); clsRender(); toast(`You are no longer in ${n || 'the class'} — ask your teacher.`, 5000); } }
 }
 function clsCount(newOnes) { if (!newOnes) return; const m = monKey(), w = wkKey(); MEMM[m] = (MEMM[m] || 0) + newOnes; store.set('memMon', MEMM); MEMW[w] = (MEMW[w] || 0) + newOnes; for (const k in MEMW) if (k < wkKey(2)) delete MEMW[k]; store.set('memWk', MEMW); clsSoon(); }
