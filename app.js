@@ -323,6 +323,45 @@ function header() {
   if (sb) sb.innerHTML = (s === s2 ? [s] : [s, s2]).map((n) => `<span lang="ar" dir="rtl">سورة ${AR[n - 1]}</span><b>${NAMES[n - 1]}</b>`).join('<i>·</i>');
   $('#wInfo').textContent = `Juz ${juzOfPage(shown[0])} · Page ${shown.map(PN).join('–')}`;
 }
+// ---- passes from Fruitful Deeds: light green with the date and teacher, and a flashing marker for next time ----
+let PS = store.get('passes', null), PSG = null;
+const psDate = (d) => { try { return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); } catch (e) { return d; } };
+function psBuild() {
+  PSG = { m: new Map(), r: new Map(), mt: -1, rt: -1 };
+  if (!PS || !Array.isArray(PS.t) || !VOFF.length) return;
+  for (const x of PS.t) { const [ty, d, by, s, a, b] = x; if ((ty !== 'm' && ty !== 'r') || !s || !b || !VOFF[s]) continue;
+    const info = { ty, d, by, g0: VOFF[s] + (a || 1) - 1, g1: VOFF[s] + b - 1 }; for (let g = info.g0; g <= info.g1; g++) PSG[ty].set(g, info); }
+  if (PS.mt && VOFF[PS.mt[0]]) PSG.mt = VOFF[PS.mt[0]] + Math.max(1, PS.mt[1]) - 1;
+  if (PS.rt && VOFF[PS.rt[0]]) PSG.rt = VOFF[PS.rt[0]] + Math.max(1, PS.rt[1]) - 1;
+}
+async function psLoad(force) {   // this pupil's passes, copied onto their SchoolTilaawah record by Fruitful Deeds
+  if (!CLS.cid || !CLS.sid || !FBS.kid) return;
+  if (!force && Date.now() - store.get('psAt', 0) < 20 * 60000) return;
+  store.set('psAt', Date.now());
+  try { const k = fsO(await fsReq('kid', 'GET', `/classes/${CLS.cid}/students/${CLS.sid}`)); const v = k.ps ? JSON.parse(k.ps) : null;
+    if (JSON.stringify(v) !== JSON.stringify(PS)) { PS = v; store.set('passes', v); psBuild(); if (IMGM()) paint13(); } } catch (e) {}
+}
+function psPaint(p, a, b, front, box, mw, H) {
+  if (!PSG) psBuild(); if (!PSG || (!PSG.m.size && !PSG.r.size && PSG.mt < 0 && PSG.rt < 0)) return '';
+  let h = ''; const tint = {}, tags = new Map();
+  for (let k = a; k < b; k++) {
+    const l = mw[4 * k + 1], xa = mw[4 * k + 2], xb = mw[4 * k + 3]; if (!l) continue; const v = W[k].v;
+    const info = PSG.m.get(v) || PSG.r.get(v); if (!info) continue;
+    if (opt.mode !== 'hide' || k < front) { const key = (info.ty === 'm' ? 'pm' : 'pr') + l, r = tint[key] || (tint[key] = [xa, xb, l, info.ty === 'm' ? 'pm' : 'pr']); r[0] = Math.min(r[0], xa); r[1] = Math.max(r[1], xb); }
+    if (!tags.has(info)) tags.set(info, [l, xb]);
+  }
+  for (const key in tint) { const [xa, xb, l, c] = tint[key]; h += box(xa, xb, l, c, 6); }
+  const ys = IMGM().pages[p - 1][2];
+  for (const [info, [l, xb]] of tags) h += `<b class="psTag" style="right:${((1000 - xb) / 10).toFixed(2)}%;top:${(ys[2 * (l - 1)] / H * 100).toFixed(2)}%">✓ ${info.ty === 'm' ? 'Memorised' : 'Recited'} ${psDate(info.d)}${info.by ? ' · ' + clsEsc(info.by) : ''}</b>`;
+  for (const [g, t] of [[PSG.mt, 'Memorise up to here'], [PSG.rt, 'Read up to here']]) {
+    if (g < 0) continue;
+    for (let k = a; k < b; k++) if (W[k].v === g && (k + 1 >= W.length || W[k + 1].v !== g) && mw[4 * k + 1]) {
+      const l = mw[4 * k + 1], y = (ys[2 * (l - 1)] + ys[2 * (l - 1) + 1]) / 2;
+      h += `<b class="psGo" style="left:${(mw[4 * k + 2] / 10).toFixed(2)}%;top:${(y / H * 100).toFixed(2)}%"><span>${t}</span></b>`;
+    }
+  }
+  return h;
+}
 function paint13() {
   const M = IMGM(), front = ptr < E.length ? E[ptr] : W.length, curV = lastHeardW >= 0 ? W[lastHeardW].v : -1, H = M.H, mw = M.w, NL = M.L || 13;
   for (const pe of book.querySelectorAll('.img13')) {
@@ -358,6 +397,7 @@ function paint13() {
       if (playK >= a && playK < b && mw[4 * playK + 1]) h += box(mw[4 * playK + 2], mw[4 * playK + 3], mw[4 * playK + 1], 'cur', 6);
       if (lastHeardW >= a && lastHeardW < b) h += box(mw[4 * lastHeardW + 2], mw[4 * lastHeardW + 3], mw[4 * lastHeardW + 1], 'cur', 6);
     }
+    h += psPaint(p, a, b, front, box, mw, H);
     pe.querySelector('.ov').innerHTML = h;
   }
 }
@@ -3932,7 +3972,8 @@ async function qrSvg(text) { await lib('lib/qrcode.js'); const q = window.qrcode
 // --- the child's side ---
 let clsPushT = 0;
 function clsSoon() { if (!fbOn() || (!CLS.cid && !tchIn().length) || clsPushT) return; const wait = Math.max(15000, (store.get('clsAt', 0) || 0) + 600000 - Date.now()); clsPushT = setTimeout(() => { clsPushT = 0; clsPush(); }, wait); }   // at most every 10 minutes
-document.addEventListener('visibilitychange', () => { if (document.hidden && clsPushT) { clearTimeout(clsPushT); clsPushT = 0; clsPush(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && clsPushT) { clearTimeout(clsPushT); clsPushT = 0; clsPush(); } if (!document.hidden) psLoad(); });
+setTimeout(() => psLoad(), 4000);
 const tchIn = () => store.get('tchIn', []);   // [{ cid, sid }] — classes whose league shows the teacher's own reading
 async function tchPush(force) {
   if (!fbOn() || !FBS.tch || !navigator.onLine) return;

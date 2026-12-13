@@ -91,7 +91,11 @@ document.getElementById('zi').onclick=()=>setZ(zoom+.15);
 document.getElementById('zo').onclick=()=>setZ(zoom-.15);
 document.getElementById('stop').onclick=stopAll;
 document.addEventListener('keydown',e=>{if(e.key==='Escape')stopAll()});
-</script><script src="../reading.js"></script>
+</script><script src="../reading.js"></script><script src="../passes.js"></script>
+<script>Passes.init({ty:"q",absLabel:true,
+  items:()=>[...document.querySelectorAll('.page')].flatMap(sec=>[...sec.querySelectorAll('.hs')]),
+  posOf:(t)=>{const pg=+t.a[0]||1,bx=+t.a[1]||0;let n=0;for(const sec of document.querySelectorAll('.page')){const hs=sec.querySelectorAll('.hs'),k=+sec.id.slice(1);if(k<pg){n+=hs.length;continue}if(k===pg)return n+(bx>0?Math.min(bx,hs.length):hs.length)-1;break}return n-1},
+  labelAt:(t)=>document.getElementById('p'+(+t.a[0]||1))});</script>
 <script>Reading.init({book:"qd",name:"Qaaidah",mount:document.getElementById("rdMount"),refs:"vref.json",lenient:true,
   seq:()=>[...document.querySelectorAll('.page')].flatMap(sec=>ordered(sec)),
   startAt:()=>{let best=null,bv=0;for(const sec of document.querySelectorAll('.page')){const r=sec.getBoundingClientRect(),v=Math.min(r.bottom,innerHeight)-Math.max(r.top,60);if(v>bv&&ordered(sec).length){bv=v;best=sec}}return best?ordered(best)[0]:null}});document.getElementById("rdMount").replaceWith(...document.getElementById("rdMount").childNodes);</script>
