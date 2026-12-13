@@ -4003,10 +4003,10 @@ function clsRender() {
   b.innerHTML = CLS.cid
     ? `<div class="clsIn"><div><b>${clsEsc(CLS.cname)}</b>${CLS.teacher ? ' · ' + clsEsc(CLS.teacher) : ''}<br><span class="note">In the league as <b>${clsEsc(CLS.name)}</b></span></div>
        <div class="row"><button class="btn" id="clsLg">League</button><button class="btn alt" id="clsLeave">Leave class</button></div></div>`
-    : `<div class="row"><button class="btn" id="clsScan">Join a class — scan the QR code</button><button class="btn alt" id="clsType">Type the class code</button></div>`;
+    : `<div class="row"><button class="btn" id="clsType">Join your class — type the class code</button></div>`;
   b.innerHTML += `<div class="row"><button class="btn alt" id="clsTch">${FBS.tch ? 'Teacher: my classes' : 'Teacher login'}</button></div>`;
   const on = (id, f) => { const e = $('#' + id); if (e) e.onclick = f; };
-  on('clsScan', () => clsScan()); on('clsType', () => clsTyped()); on('clsTch', () => tchOpen());
+  on('clsType', () => clsTyped()); on('clsTch', () => tchOpen());
   on('clsLg', () => { openSheet('#sPlan'); planTab('l'); });
   on('clsLeave', () => clsDlg(`<h3>Leave ${clsEsc(CLS.cname)}?</h3><p>Your name stays on your teacher's list; they can let you join again.</p><div class="row"><button class="btn" id="dlgYes">Leave</button><button class="btn alt" data-dlgx>Stay</button></div>`, (d) => {
     d.querySelector('#dlgYes').onclick = async () => { try { await fsPatch('kid', `/classes/${CLS.cid}/students/${CLS.sid}`, { dev: '' }, 1); } catch (e) {} for (const k in CLS) delete CLS[k]; store.set('cls', CLS); clsDlgClose(); clsRender(); toast('You have left the class.'); };
@@ -4041,7 +4041,7 @@ async function clsScan() {
   } catch (e) { scanStop(); const m = d.querySelector('#scanMsg'); if (m) m.textContent = /Permission|NotAllowed/i.test(e.name + e.message) ? 'The camera is not allowed — allow it, or type the code instead.' : 'The camera could not start — type the code instead.'; }
 }
 function clsTyped() {
-  clsDlg(`<h3>Type the class code</h3><p class="note">It is the 12 letters and numbers under your class QR code.</p><input type="text" id="cidIn" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABCD-EFGH-JKLM" style="width:100%;letter-spacing:2px">
+  clsDlg(`<h3>Type the class code</h3><p class="note">It is the 12 letters and numbers your teacher gives you.</p><input type="text" id="cidIn" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABCD-EFGH-JKLM" style="width:100%;letter-spacing:2px">
     <p class="note err" id="cidErr"></p><div class="row"><button class="btn" id="cidGo">Next</button><button class="btn alt" data-dlgx>Cancel</button></div>`, (d) => {
     const go = () => { const c = cidOf(d.querySelector('#cidIn').value); if (!c) { d.querySelector('#cidErr').textContent = 'That code is not complete — it has 12 letters and numbers.'; return; } clsFound(c); };
     d.querySelector('#cidGo').onclick = go; d.querySelector('#cidIn').onkeydown = (e) => { if (e.key === 'Enter') go(); }; setTimeout(() => { const i = d.querySelector('#cidIn'); if (i) i.focus(); }, 50);
@@ -4214,7 +4214,7 @@ async function lgFetch(force) {
 async function showLeague(force) { showLeague.force = force === true;
   const b = $('#lgBox'); if (!b) return;
   if (!fbOn()) { b.innerHTML = '<p class="note">The class league is not set up yet.</p>'; return; }
-  if (!CLS.cid) { b.innerHTML = `<p class="note">Join your class to see the league: scan the QR code your teacher gives you.</p><div class="row"><button class="btn" id="lgJoin">Join a class</button></div>`; $('#lgJoin').onclick = () => clsScan(); return; }
+  if (!CLS.cid) { b.innerHTML = `<p class="note">Join your class to see the league: type the class code your teacher gives you.</p><div class="row"><button class="btn" id="lgJoin">Join a class</button></div>`; $('#lgJoin').onclick = () => clsTyped(); return; }
   const draw = (L, note) => { b.innerHTML = `<div class="lgv">${lgAny(L, CLS.sid)}</div>${note ? `<p class="note">${clsEsc(note)}</p>` : ''}<div class="row"><button class="btn alt" id="lgRef">Refresh</button></div>`; lgWire(b, () => draw(L, note)); $('#lgRef').onclick = () => showLeague(true); };
   const C = store.get('lgCache', null); if (C && C.c) draw(C, 'Updating…'); else b.innerHTML = '<p class="note">Loading the league…</p>';
   try { draw(await lgFetch(showLeague.force)); } catch (e) { if (C && C.c) draw(C, 'Could not update — ' + e.message); else { b.innerHTML = `<p class="note">${clsEsc(e.message)}</p><div class="row"><button class="btn alt" id="lgRef">Try again</button></div>`; $('#lgRef').onclick = showLeague; } }
@@ -4331,9 +4331,9 @@ function hubAfterRole() {
   const t = setInterval(() => { if (document.querySelector('#clsDlg.open') || document.querySelector('.sheet.open')) return; clearInterval(t); window.hubFirst = false; if (window.hubShow) window.hubShow(); }, 400);
 }
 function joinAsk() {
-  clsDlg(`<h3>Join your class</h3><p class="note">Your teacher gives you a QR code, or a code of 12 letters and numbers.</p>
-    <div class="row"><button class="btn" id="jaScan">Scan the QR code</button><button class="btn alt" id="jaType">Type the code</button></div>
-    <div class="row"><button class="btn alt" data-dlgx>Later</button></div>`, (d) => { d.querySelector('#jaScan').onclick = () => clsScan(); d.querySelector('#jaType').onclick = () => clsTyped(); });
+  clsDlg(`<h3>Join your class</h3><p class="note">Your teacher gives you a class code of 12 letters and numbers.</p>
+    <div class="row"><button class="btn" id="jaType">Type the class code</button></div>
+    <div class="row"><button class="btn alt" data-dlgx>Later</button></div>`, (d) => { d.querySelector('#jaType').onclick = () => clsTyped(); });
 }
 function roleUi() { const s = $('#optRole'); if (s) s.value = opt.role || ''; document.body.classList.toggle('roleOrd', opt.role === 'ordinary'); document.body.classList.toggle('roleTch', opt.role === 'teacher'); const h = $('#roleHd'); if (h) h.textContent = opt.role === 'teacher' ? 'Teacher' : opt.role === 'student' ? 'Student' : 'You'; clsRender(); }
 
