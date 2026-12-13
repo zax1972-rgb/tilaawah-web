@@ -12,20 +12,18 @@
 <meta name="apple-mobile-web-app-title" content="SchoolTilaawah">
 <title>SchoolTilaawah</title>
 <script>
-/* Web version: go full screen on the first tap or key press (browsers only allow it after one). */
+/* Web version: full screen (the browser's own bar at the top goes away). Browsers only allow it after a tap,
+   so every tap puts it back if it was left (another page, the back gesture, a phone call). */
 (function () {
-  var done = false;
   function full() {
-    if (done) return; done = true;
     var d = document, e = d.documentElement;
     if (d.fullscreenElement || d.webkitFullscreenElement) return;
     if (matchMedia('(display-mode: fullscreen)').matches || navigator.standalone) return;
     try { var r = (e.requestFullscreen || e.webkitRequestFullscreen).call(e, { navigationUI: 'hide' }); if (r && r.catch) r.catch(function () {}); } catch (x) {}
   }
-  addEventListener('pointerdown', full, { capture: true, once: true });
+  addEventListener('pointerup', full, { capture: true });
   addEventListener('keydown', full, { capture: true, once: true });
-})();
-</script>
+})();</script>
 <style>
 /* VOICE calm, devotional, a well-made mushaf
    IDEA the printed Madani mushaf page itself, line for line
