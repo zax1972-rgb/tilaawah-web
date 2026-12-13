@@ -654,6 +654,22 @@ body.full.rail #mic.on::after{inset:-4px}
 .revIt.ok{background:rgba(63,174,106,.42);border-color:rgba(46,138,87,.6)}
 .w.selv{background:rgba(52,152,219,.28);border-radius:4px;box-shadow:0 0 0 2px rgba(52,152,219,.28)}
 .ov .sl{background:rgba(52,152,219,.32);mix-blend-mode:multiply}
+/* translation mode: the meaning of one āyah under the page; the mic gives way to back / next */
+#trmPanel{grid-column:1/-1;max-height:30vh;overflow:auto;margin:-6px -12px 4px;padding:10px 16px 8px;border-bottom:1px solid var(--line);font:17px/1.45 Georgia,"Noto Serif",serif;display:grid;grid-template-columns:auto 1fr;gap:4px 12px}
+#trmPanel[hidden]{display:none}
+#trmPanel .n{font:600 15px/1.6 system-ui,sans-serif;color:var(--green)}
+#trmPanel .t{white-space:pre-line}
+#trmPanel .ld{grid-column:1/-1;opacity:.6}
+body.trMode #mic{display:none!important}
+#trmNav{display:none;gap:14px;align-items:center}
+body.trMode #trmNav{display:flex}
+#trmNav button{width:58px;height:58px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center}
+#trmNav svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.w.trm{background:rgba(245,214,90,.45);border-radius:4px;box-shadow:0 0 0 2px rgba(245,214,90,.45)}
+.ov .trm{background:rgba(245,214,90,.5);mix-blend-mode:multiply}
+body.full.trMode footer{display:grid;position:fixed;left:0;right:0;bottom:0;z-index:12}
+#trmBtn.on{color:var(--green)}
+
 #selBar{display:none;position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:41;align-items:center;gap:8px;max-width:calc(100vw - 16px);padding:6px 8px 6px 14px;background:#1d5f8a;color:#fff;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:600 14px system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 #selBar.on{display:flex}#selBar .tbN{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #selBar button{flex:none;min-width:44px;height:40px;border:0;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;font:600 15px system-ui,sans-serif;padding:0 12px;outline:none}
@@ -1312,6 +1328,7 @@ body.mzInTop #surBar .mzTB{display:flex;align-items:center;gap:10px;width:100%;m
 </main>
 
 <footer>
+  <div id="trmPanel" aria-live="polite" hidden></div>
   <div class="left">
     <div class="heard" id="heard" aria-live="polite"></div>
     <div class="status" id="status">Tap a word to start there.</div>
@@ -1326,7 +1343,8 @@ body.mzInTop #surBar .mzTB{display:flex;align-items:center;gap:10px;width:100%;m
     <button class="ib" id="tjBtn" title="Tajweed mode: the rules marked on the words, with a full breakdown" aria-pressed="false"><b class="tjJ" lang="ar">ج</b><span>Tajweed</span></button>
     <button class="ib" id="ilmBtn" title="ʿIlm mode: smaller pages with room for your notes, and word meanings" aria-pressed="false"><b class="ilmA" lang="ar">علم</b><span>ʿIlm</span></button>
     <button class="ib" id="bHint" title="Hide / show the words"><svg viewBox="0 0 24 24"><g class="ic-eye"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g><path class="ic-heart" d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.9 3.7 4.6 7 4.6c2.1 0 3.6 1.2 5 3 1.4-1.8 2.9-3 5-3 3.3 0 5.4 3.3 4.2 6.6-1.7 4.7-9.2 9.3-9.2 9.3z"/></svg><span class="lbl"></span></button>
-    <button class="ib" id="bRestart" title="Hide this page again"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span>Again</span></button>
+    <button class="ib" id="trmBtn" title="Translation mode: the meaning of each āyah under the page" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 5h9M8.5 5v-1.5M6 5c.6 3.2 2.6 5.6 5 7M11 5c-.8 3.6-3.4 6.6-7 8"/><path d="M12.5 20l4-10 4 10M14 16.5h5"/></svg><span>Translation</span></button>
+    <button class="ib" id="bRestart" title="Hide this page again" hidden><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span>Again</span></button>
   </div>
   <div id="mzStrip" aria-label="Today's manzil progress"></div>
 </footer>

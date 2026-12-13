@@ -381,7 +381,7 @@ function paint13() {
       }
       for (let k = a; k < Math.min(b, front); k++) if (wst[k] === 2 || wst[k] === 3) h += box(mw[4 * k + 2], mw[4 * k + 3], mw[4 * k + 1], 't' + wst[k], 8);
     } else {
-      const ay = {}, sy = {}, py = {}, mo = {}, mb = {};                                                 // current āyah: one tint per line (and the chosen āyāt)
+      const ay = {}, sy = {}, py = {}, mo = {}, mb = {}, tm = {};                                                 // current āyah: one tint per line (and the chosen āyāt)
       for (let k = a; k < b; k++) {
         const l = mw[4 * k + 1], xa = mw[4 * k + 2], xb = mw[4 * k + 3]; if (!l) continue;
         if (playG >= 0 && W[k].v === playG) { const r = py[l] || (py[l] = [xa, xb]); r[0] = Math.min(r[0], xa); r[1] = Math.max(r[1], xb); }
@@ -389,7 +389,9 @@ function paint13() {
         else if (MM.on && MM.r && MM.blank && wst[k] !== 1) h += box(Math.max(0, xa - 4), Math.min(1000, xb + 4), l, 'mb', 2);   // the āyah number stays visible, to tap   // papered over until recited correctly
         if (SELR && !MM.on && W[k].v >= SELR[0] && W[k].v <= SELR[1]) { const r = sy[l] || (sy[l] = [xa, xb]); r[0] = Math.min(r[0], xa); r[1] = Math.max(r[1], xb); }
         if (k < front && wst[k] === 2) h += box(xa, xb, l, 't2', 8);
+        if (TRM.on && W[k].v === TRM.g) { const r = tm[l] || (tm[l] = [xa, xb]); r[0] = Math.min(r[0], xa); r[1] = Math.max(r[1], xb); }
       }
+      for (const l in tm) h += box(tm[l][0], tm[l][1], +l, 'trm', 6);
       for (const l in sy) h += box(sy[l][0], sy[l][1], +l, 'sl', 6);
       for (const l in mo) h += box(mo[l][0], mo[l][1], +l, 'mo', 4);
       for (const l in ay) h += box(ay[l][0], ay[l][1], +l, 'ay', 6);
@@ -429,6 +431,7 @@ function paint() {
     if (SELR && !MM.on && W[k].v >= SELR[0] && W[k].v <= SELR[1]) c += ' selv';
     if (MM.on && MM.r) { if (W[k].v < MM.r[0] || W[k].v > MM.r[1]) { } else if (MM.blank && wst[k] !== 1) c += ' mmIn'; }   // blank until recited correctly
     if (playG >= 0 && W[k].v === playG) c += ' pl';
+    if (TRM.on && W[k].v === TRM.g) c += ' trm';
     if (el.className !== c) el.className = c;
   }
   if (TRANS()) { trHide(); trFollow(); }
@@ -1439,6 +1442,56 @@ function mmMenu() {
   t.querySelector('.mmCount').innerHTML = `<span>Recited from memory</span><b>${C.n}<u> / ${mmN()}</u></b>${C.n >= mmN() ? '<em>✓ done</em>' : ''}`;
   t.querySelector('.mmCount').classList.add('open');
 }
+// ---- translation mode: the meaning of one āyah under the page, that āyah highlighted; the mic gives way to back / next ----
+const TRM = { on: false, g: -1 };
+function trmBook() { return EDITION !== 'school' && opt.tfBook === 'usm' ? 'usm' : 'en'; }
+function trmData() {
+  const bk = trmBook(), D = bk === 'usm' ? TF.usm : TF.en;
+  if (Array.isArray(D)) return D;
+  if (!D) { const f = bk === 'usm' ? 'usmani' : 'tafsir_en'; TF[bk] = 'loading';
+    fetch('data/' + f + '.json').then((r) => r.json()).then((j) => { TF[bk] = j; TF.last = ''; trmShow(); }).catch(() => { TF[bk] = null; }); }
+  return null;
+}
+function trmShownKs() { const a = pageRange[shown[0]][0], b = pageRange[shown[shown.length - 1]][1]; return [a, b]; }
+function trmOnShown(g) { const [a, b] = trmShownKs(); for (let k = a; k < b; k++) if (W[k].v === g && W[k].s) return true; return false; }
+function trmStartG() {
+  const k = E.length ? E[Math.min(ptr, E.length - 1)] : -1;
+  if (k >= 0 && W[k].s && trmOnShown(W[k].v)) return W[k].v;
+  const [a, b] = trmShownKs(); for (let i = a; i < b; i++) if (W[i].s) return W[i].v;
+  return 0;
+}
+function trmShow() {
+  const P = $('#trmPanel'); if (!P) return;
+  P.hidden = !TRM.on; if (!TRM.on) return;
+  const D = trmData(), s = sOfG(TRM.g), a = TRM.g - VOFF[s] + 1;
+  P.innerHTML = D ? `<b class="n">${s}:${a}</b><div class="t"></div>` : '<div class="ld">Loading the translation…</div>';
+  if (D) P.querySelector('.t').textContent = String((D[s - 1] || [])[a - 1] || '').trim();
+  P.scrollTop = 0;
+  clearTimeout(trmShow.t); trmShow.t = setTimeout(() => { try { sizeBook(); } catch (e) {} }, 60);   // the page makes room for it
+}
+function trmGo(g, tapped) {
+  g = Math.max(0, Math.min(6235, g)); TRM.g = g;
+  const k0 = firstK(g); if (k0 < 0) return;
+  if (!tapped && eOf[k0] >= 0) { ptr = eOf[k0]; lastHeardW = -1; }
+  if (!trmOnShown(g)) { const r = goPage(W[k0].p, false); Promise.resolve(r).then(() => { paint(); trmShow(); }); }
+  else { paint(); trmShow(); }
+}
+function trmMode(on) {
+  if (on === TRM.on) return;
+  if (on) { try { if (listening) stopListening(); } catch (e) {} try { if (player.state().active) player.toggle(); } catch (e) {}
+    if (MM.on) mmMode(false); if (TJ.on) tjMode(false); if (typeof AN !== 'undefined' && AN.on) annMode(false); }
+  TRM.on = on; document.body.classList.toggle('trMode', on);
+  const b = $('#trmBtn'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+  let nav = $('#trmNav');
+  if (!nav) {
+    nav = document.createElement('div'); nav.id = 'trmNav';
+    nav.innerHTML = '<button data-d="1" aria-label="Next āyah" title="Next āyah"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button data-d="-1" aria-label="Previous āyah" title="Previous āyah"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>';
+    nav.onclick = (e) => { const x = e.target.closest('[data-d]'); if (x) trmGo(TRM.g + +x.dataset.d); };
+  }
+  const mic = $('#mic'); if (mic && nav.previousElementSibling !== mic) mic.after(nav);   // in the mic's place (also on the side bars)
+  if (on) { TRM.prev = opt.mode; if (opt.mode === 'hide') setMode('follow'); TRM.g = trmStartG(); paint(); trmShow(); toast('Translation: the arrows step through the āyāt · tap a word for its āyah'); }
+  else { if (TRM.prev === 'hide') setMode('hide'); trmShow(); paint(); setTimeout(() => { try { sizeBook(); } catch (e) {} }, 60); }
+}
 function mmMode(on) {
   if (on === MM.on) return;
   if (on && typeof AN !== 'undefined' && AN.on) annMode(false);
@@ -1953,6 +2006,8 @@ const HELP = [
   ['#bHint', 'Hide / show', 'Hide the words, or show them all'],
   ['#fsMode', 'Hide / show', 'Hide the words, or show them all'],
   ['#bRestart', 'Start the page again', 'Hide this page again to recite it from the start'],
+  ['#trmBtn', 'Translation mode', 'The meaning of one āyah under the page, that āyah highlighted; the arrows step back and forward, a tap on a word chooses its āyah'],
+  ['#trmNav', 'Back / next āyah', 'Step to the previous or the next āyah (the pages turn with you)'],
   ['#fsView', 'One / two pages', 'Show one page or the two-page spread'],
   ['#mzRail .mzTop', 'Today’s manzil', 'Which manzil today and how much of it is done'],
   ['#mzRail .mzJuz', 'Juz & page', 'The juz you are in, its quarters and the page'],
@@ -5548,6 +5603,7 @@ function wire() {
   $('#pGo').onclick = () => { goPage((+$('#pNum').value || 1) - (IS13() ? 1 : 0)); $('#sGo').classList.remove('open'); };
   $('#eNext').onclick = () => turn(1); $('#ePrev').onclick = () => turn(-1);
   $('#bHint').onclick = () => { if (!rvPeek()) $('#fsMode').onclick(); };
+  $('#trmBtn').onclick = () => trmMode(!TRM.on);
   $('#bRestart').onclick = () => { const [a, b] = [pageRange[shown[0]][0], pageRange[shown[shown.length - 1]][1]]; for (let k = a; k < b; k++) wst[k] = 0; ptr = firstEOnPage(shown[0]); lastHeardW = -1; paint(); };
   let lastTap = 0, tapT = 0;
   mainEl.addEventListener('click', (e) => {
@@ -5562,6 +5618,7 @@ function wire() {
   };
   const pickWord = (e) => {
     if (ILM.on) { if (ILM.tool === 'read') { const t = tapTarget(e); if (t) ilmWord(t[1]); } return; }
+    if (TRM.on) { const t = tapTarget(e); if (t) trmGo(W[t[1]].v, true); return; }
     if (TF.on && opt.tfBook === 'root' && !listening && !TJ.on) { const t = tapTarget(e); if (t) { TF.rootK = t[1]; TF.last = null; tfUpdate();
       book.querySelectorAll('.ilmHit').forEach((x) => x.classList.remove('ilmHit')); const we = book.querySelector(`.w[data-k="${t[1]}"]`); if (we) we.classList.add('ilmHit'); } return; }
     if (TJ.on && !listening) { const t = tapTarget(e); if (t) { tjStopAny(); TJ.g = W[t[1]].v; const kk = firstK(TJ.g); if (eOf[kk] >= 0) ptr = eOf[kk]; TJ.sig = ''; tjTick(); } return; }
