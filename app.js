@@ -5758,6 +5758,7 @@ function onOpt(k) {
     } catch (e) {}
   }
   await loadData();
+  if (window.hubWait) await window.hubWait;   // (web) the opening menu: wait until the Qur'an is chosen
   const rcP = reportCard();   // (school) the report card plays while the mushaf opens underneath at the last page
   if (EDITION === 'school' && !opt.role && (CLS.cid || FBS.tch)) { opt.role = CLS.cid ? 'student' : 'teacher'; store.set('opt', opt); }
   rcP.then(async (shown) => { const wk = await weekTop().catch(() => false); if ((shown || wk) && EDITION === 'school' && fbOn() && CLS.cid) leagueScreen(); else roleAsk(); });   // then straight to the class league, or (first time) who is using the app
