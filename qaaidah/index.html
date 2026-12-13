@@ -91,7 +91,8 @@ document.getElementById('zi').onclick=()=>setZ(zoom+.15);
 document.getElementById('zo').onclick=()=>setZ(zoom-.15);
 document.getElementById('stop').onclick=stopAll;
 document.addEventListener('keydown',e=>{if(e.key==='Escape')stopAll()});
-</script><script src="../reading.js"></script><script src="../passes.js"></script>
+</script><script src="../reading.js"></script><script src="../passes.js"></script><script src="../diary.js"></script>
+<script>fetch("diary.json").then(r=>r.json()).then(spots=>Diary.init({book:"qd",spots,pages:()=>[...document.querySelectorAll(".page")].map(el=>({id:el.id,el}))})).catch(()=>{});</script>
 <script>Passes.init({ty:"q",absLabel:true,
   items:()=>[...document.querySelectorAll('.page')].flatMap(sec=>[...sec.querySelectorAll('.hs')]),
   posOf:(t)=>{const pg=+t.a[0]||1,bx=+t.a[1]||0;let n=0;for(const sec of document.querySelectorAll('.page')){const hs=sec.querySelectorAll('.hs'),k=+sec.id.slice(1);if(k<pg){n+=hs.length;continue}if(k===pg)return n+(bx>0?Math.min(bx,hs.length):hs.length)-1;break}return n-1},

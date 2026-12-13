@@ -185,7 +185,7 @@
     },
     second() {
       const now = performance.now(), since = now - this.lastVoice;
-      if (this.lastVoice && since < 2500) { this.pending++; this.show(); }   // pauses of up to 2.5 s between words still count
+      if (this.lastVoice && since < 2500) { this.pending++; this.show(); const pg = this.pageNow(); if (pg) { this.pgPend = this.pgPend || {}; this.pgPend[pg] = (this.pgPend[pg] || 0) + 1; } }   // pauses of up to 2.5 s between words still count
       if (this.pending >= 5) this.flush();
       if ((this.lastVoice ? since : now - this.started) > 30000) {
         this.stop(true); toast('Microphone switched off: no reading heard for 30 seconds. Tap Read to carry on.', 4500);
@@ -253,7 +253,22 @@
     },
     mark(el) { if (this.cur) this.cur.classList.remove('rdOn'); this.cur = el; if (el) el.classList.add('rdOn'); },
     markNext(el) { if (this.nx) this.nx.classList.remove('rdNext'); this.nx = el; if (el) el.classList.add('rdNext'); },
-    flush() { if (this.pending) { addSecs(this.book, this.pending); this.pending = 0; } },
+    flush() {
+      if (this.pending) { addSecs(this.book, this.pending); this.pending = 0; }
+      if (this.pgPend && Object.keys(this.pgPend).length) {   // the reading diary: time on each page, day by day
+        let L = {}; try { L = JSON.parse(localStorage.getItem('qr.pglog')) || {}; } catch (e) {}
+        const b = L[this.book] || (L[this.book] = {}), k = today();
+        for (const pg in this.pgPend) { const d = b[pg] || (b[pg] = {}); d[k] = (d[k] || 0) + this.pgPend[pg]; }
+        this.pgPend = {}; try { localStorage.setItem('qr.pglog', JSON.stringify(L)); } catch (e) {}
+        try { dispatchEvent(new Event('reading-diary')); } catch (e) {}
+      }
+    },
+    // the page being read: the one with the highlighted box, or the one most in view
+    pageNow() {
+      const el = this.cur || this.nx, sec = el && el.closest && el.closest('section[id]'); if (sec) return sec.id;
+      let best = null, bv = 0; for (const s of document.querySelectorAll('section[id]')) { const r = s.getBoundingClientRect(), v = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0); if (v > bv) { bv = v; best = s; } }
+      return best ? best.id : null;
+    },
     show() { const t = todayOf(this.book).book + (this.pending || 0); this.bar.querySelector('.t').textContent = fmt(t); }
   };
   function o_seq(o) { try { return o.seq ? Array.from(o.seq()) : []; } catch (e) { return []; } }

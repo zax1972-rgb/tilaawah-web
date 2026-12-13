@@ -4579,7 +4579,7 @@ async function tchClass() {
   const b = $('#tchBox'), c = TC.cur;
   b.innerHTML = `<div class="row"><button class="btn alt" id="tBack">← ${clsEsc((TC.schools.find((x) => x.id === c.school) || {}).name || 'All classes')}</button></div>
     <h3>${clsEsc(c.name)}</h3>
-    <div class="qrWrap"><div class="qr" id="tQr"></div><div><p class="note">Students scan this in the app (Settings → Student → Join a class), or type the code:</p><div class="code">${cidShow(c.id)}</div>
+    <div class="qrWrap"><div><p class="note">Pupils type this class code in the app (Settings → Student → Join a class):</p><div class="code">${cidShow(c.id)}</div>
       <p class="note">Keep it within your class: anyone with this code can pick an unclaimed name. You can unlink a name at any time.</p><div class="row"><button class="btn alt" id="tBig">Show it full screen</button></div></div></div>
     <label class="tg tIn"><input type="checkbox" id="tInMe" ${tchIn().some((t) => t.cid === c.id) ? 'checked' : ''}> Show my own reading and memorisation in this class's league</label>
     <div class="row"><label for="tInNm">Your name in the league</label><input type="text" id="tInNm" maxlength="40" placeholder="e.g. Ustaadh Ishaaq" value="${clsEsc(store.get('tchName', ''))}"></div><p class="note" id="tInOk"></p>
@@ -4606,8 +4606,7 @@ async function tchClass() {
   $('#tMsgGo').onclick = () => postMsg($('#tMsg').value.trim().slice(0, 400)); $('#tMsgDel').onclick = () => postMsg('');
   const drawLg = () => { const el = $('#tLg'); if (!el) return; LG.ed = LG.edW = { own: new Set([c.id]), redraw: () => { loadKids(); } }; el.innerHTML = `<div class="lgv">${lgView(c, TC.kids || [], ((tchIn().find((t) => t.cid === c.id)) || {}).sid || '', Date.now())}</div>`; LG.ed = null; lgWire(el, drawLg); };
   const link = 'QURANHUB-CLASS:' + c.id;
-  qrSvg(link).then((svg) => { $('#tQr').innerHTML = svg; }).catch(() => { $('#tQr').textContent = 'QR code could not be drawn.'; });
-  $('#tBig').onclick = () => qrSvg(link).then((svg) => clsDlg(`<div class="qrBig">${svg}</div><h3 style="text-align:center">${clsEsc(c.name)}</h3><div class="code" style="text-align:center">${cidShow(c.id)}</div><div class="row" style="justify-content:center"><button class="btn alt" data-dlgx>Close</button></div>`));
+  $('#tBig').onclick = () => Promise.resolve().then(() => clsDlg(`<h3 style="text-align:center">${clsEsc(c.name)}</h3><div class="code" style="text-align:center;font-size:2.4em;letter-spacing:.08em;margin:18px 0">${cidShow(c.id)}</div><div class="row" style="justify-content:center"><button class="btn alt" data-dlgx>Close</button></div>`));
   $('#tAdd').onclick = async () => {
     const names = [...new Set($('#tNames').value.split(/\n|,/).map((x) => x.trim().replace(/\s+/g, ' ')).filter(Boolean))].slice(0, 200);
     if (!names.length) return ($('#tErr').textContent = 'Type at least one name.');
@@ -5809,6 +5808,7 @@ function onOpt(k) {
     } catch (e) {}
   }
   await loadData();
+  if (EDITION === 'school') setTimeout(() => clsSoon(), 3000);   // (web) Qaaidah and Bridge reading is sent from the opening menu too, so teachers can approve its points
   if (window.hubFirst && EDITION === 'school' && !opt.role) roleAsk();   // (web) first time: who is using the app, then the opening menu
   if (window.hubWait) await window.hubWait;   // (web) the opening menu: wait until the Qur'an is chosen
   const rcP = reportCard();   // (school) the report card plays while the mushaf opens underneath at the last page
