@@ -1230,11 +1230,7 @@ body.mzInTop #surBar .mzTB{display:flex;align-items:center;gap:10px;width:100%;m
 #hub .hSkip{background:#08183ad9!important;box-shadow:0 4px 14px #0005}
 #hub .hFoot{color:#f3e6bd!important;text-shadow:0 1px 3px #000c}
 #hub .hBody{position:relative;width:100%;display:flex;flex-direction:column;align-items:center}
-#hub .hSide{--sw:calc((100% - 620px) / 2);display:none;position:absolute;top:6px;width:min(240px,calc(var(--sw) - 20px));height:auto;pointer-events:none;filter:drop-shadow(0 4px 14px #000a)}
-#hub .hSide.l{left:calc(var(--sw) / 2 - min(240px,calc(var(--sw) - 20px)) / 2)}
-#hub .hSide.r{right:calc(var(--sw) / 2 - min(240px,calc(var(--sw) - 20px)) / 2)}
-@media (orientation:portrait){#hub .hSide{top:50%;transform:translateY(-50%)}}
-@media (min-width:860px){#hub .hSide{display:block}}
+#hub .hBody>.hMic{margin-bottom:0}
 #hub .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #hub .hToday{margin:12px 0 14px}
 #hub .hList{display:grid;gap:14px;width:min(100%,560px)}
@@ -1281,7 +1277,6 @@ body.mzInTop #surBar .mzTB{display:flex;align-items:center;gap:10px;width:100%;m
     <button class="hHot" style="left:30.5%;top:73.4%;width:37.9%;height:11.1%" id="hubMicGo" aria-label="Recitation and voice recognition settings"></button>
   </div>
   <div class="hBody">
-    <img class="hSide l" src="img/school-logo-tall.png" alt="" aria-hidden="true"><img class="hSide r" src="img/school-logo-tall.png" alt="" aria-hidden="true">
   <div class="hToday" id="hubToday"></div>
   <div class="hList">
     <div class="hNote"><b>Please note:</b> the voice recognition is here to encourage your child to read every day, for at least 15 minutes. It cannot pick out mistakes and it does not replace a teacher. It works as a diary of your child's reading.</div>
@@ -1298,7 +1293,6 @@ body.mzInTop #surBar .mzTB{display:flex;align-items:center;gap:10px;width:100%;m
       <p class="note" id="vrNote"></p>
     </div></details>
   </div>
-  <div class="hFoot">SchoolTilaawah · Noor Ul Islam Primary School</div>
 </div>
 <script>
 /* Opening menu: Audio Qaaidah, Bridge to Quraan or the Qur'an. The Qur'an app loads underneath and waits until it is chosen. */
