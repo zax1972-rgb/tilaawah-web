@@ -59,7 +59,7 @@ P.forEach(p=>{const first=!seen[p.words];seen[p.words]=1;
  if(first){const a=document.createElement("a");a.href="#p"+p.page;a.textContent=NAMES[p.words]+" words";nav.append(a)}});
 
 </script><script src="../reading.js"></script>
-<script>Reading.init({book:"br",name:"Bridge",mount:document.getElementById("rdMount"),
+<script>Reading.init({book:"br",name:"Bridge",mount:document.getElementById("rdMount"),refs:"vref.json",
   seq:()=>[...document.querySelectorAll('.cell')],
   startAt:()=>{const cs=[...document.querySelectorAll('.cell')];return cs.find(c=>{const r=c.getBoundingClientRect();return r.top>110&&r.bottom<innerHeight})||cs[0]}});document.getElementById("rdMount").replaceWith(...document.getElementById("rdMount").childNodes);</script>
 </body></html>

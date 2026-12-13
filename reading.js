@@ -3,7 +3,8 @@
    (with a short allowance for pauses between words) counts as reading time.
    The time is added to the same daily log the Qur'an part of the app uses (localStorage "qr.log"),
    so it shows in "Reading time today", the statistics and the class league.
-   Usage: Reading.init({ book: 'qd', name: 'Qaaidah', mount: element }) */
+   Usage: Reading.init({ book: 'qd', name: 'Qaaidah', mount: element, refs: 'vref.json' }) — with refs, the Qur'an model
+   checks each phrase against the box's recording (a green tick, or 'try again'), and the highlight moves on when it matches. */
 (function () {
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const getLog = () => { try { return JSON.parse(localStorage.getItem('qr.log')) || {}; } catch (e) { return {}; } };
@@ -29,6 +30,9 @@
 #rdBar b{font-variant-numeric:tabular-nums;font-size:16px}
 .hs.rdOn{background:rgba(255,196,0,.38)!important;outline:3px solid #e89a00!important;outline-offset:-1px;box-shadow:0 0 0 4px #ffd34d66;transition:background .15s}
 .hs.rdNext{outline:2px dashed #e89a00!important;outline-offset:-1px}
+.hs.rdOk{box-shadow:inset 0 0 0 3px #2e9e5b!important}.hs.rdOk::after{content:'✓';position:absolute;top:2px;left:5px;font:700 15px system-ui;color:#2e9e5b}
+.hs.rdTry{animation:rdTry .5s;outline:3px solid #d94a38!important;outline-offset:-1px}@keyframes rdTry{20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+#rdBar .vr{font-weight:500;color:#6c6656;max-width:46vw;overflow:hidden;text-overflow:ellipsis}
 #rdToast{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:60;background:#222;color:#fff;padding:9px 14px;border-radius:10px;font:14px system-ui,sans-serif;max-width:90vw;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}
 #rdToast.show{opacity:1}
 @media (prefers-color-scheme:dark){#rdBar{background:#1f2522;color:#eee;border-color:#3a443f}#rdBar small{color:#a9a492}}`;
@@ -38,9 +42,38 @@
     t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), ms || 3500);
   }
 
+  // ---- voice recognition: the app's Qur'an model listens to each phrase and checks it against the box's own recording ----
+  // vref.json (next to the page) holds what the model heard in each box's recording; boxes without one (single
+  // letters and short syllables, which the model can't read) keep the simple "moves on when your voice starts" highlight.
+  const DIAC = /[ؐ-ًؚ-ٰٟۖ-ۭـ]/g;
+  const norm = (t) => String(t || '').replace(DIAC, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ء/g, '').replace(/[^ء-ي\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  function dedupe(t) {   // the model sometimes repeats a short phrase: keep it once
+    const w = norm(t).split(' ').filter(Boolean);
+    for (let p = 1; p < w.length; p++) { let ok = true; for (let i = p; i < w.length; i++) { const a = w[i - p], b = w[i]; if (b !== a && !(i === w.length - 1 && a.startsWith(b))) { ok = false; break; } } if (ok) return w.slice(0, p).join(' '); }
+    for (let p = 1; p * 2 <= w.length; p++) { let reps = 1; while ((reps + 1) * p <= w.length && w.slice(reps * p, (reps + 1) * p).join(' ') === w.slice(0, p).join(' ')) reps++; if (reps >= 2) return w.slice(0, p).join(' '); }   // repeated, then a stray word
+    return w.join(' ');
+  }
+  function lev(a, b) { const m = a.length, n = b.length; if (!m) return n; if (!n) return m; let prev = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const cur = [i]; for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; } return prev[n]; }
+  const sim = (heard, ref) => { const a = dedupe(heard).replace(/ /g, ''), b = ref.replace(/ /g, ''); if (!a || !b) return 0; return 1 - lev(a, b) / Math.max(a.length, b.length); };
+  const VR = { w: null, state: 'none', id: 0, cb: {}, pc: 0,
+    load(onState) {
+      if (this.w) return; this.onState = onState;
+      try { this.w = new Worker(new URL('../asr-worker.js', location.href), { type: 'module' }); } catch (e) { this.state = 'error'; return; }
+      const dl = {}; this.state = 'loading';
+      this.w.onmessage = (ev) => { const m = ev.data;
+        if (m.type === 'progress') { dl[m.file] = [m.loaded, m.total]; let a = 0, b = 0; for (const k in dl) { a += dl[k][0]; b += dl[k][1]; } this.pc = b ? Math.round(a / b * 100) : 0; this.onState && this.onState(); }
+        else if (m.type === 'ready') { this.state = 'ready'; this.onState && this.onState(); }
+        else if (m.type === 'error') { this.state = 'error'; this.onState && this.onState(); }
+        else if (m.type === 'result' && this.cb[m.id]) { this.cb[m.id](m.text || ''); delete this.cb[m.id]; } };
+      this.w.postMessage({ type: 'load', device: 'wasm', quality: 'fast', threads: /iPhone|iPad|iPod/.test(navigator.userAgent) ? 1 : 0 });
+    },
+    run(audio) { return new Promise((res) => { const id = ++this.id; this.cb[id] = res; this.w.postMessage({ type: 'run', id, audio, how: 'plain' }, [audio.buffer]); }); }
+  };
+
   const Reading = {
     init(o) {
-      this.book = o.book; this.name = o.name || 'Reading'; this.o = o;
+      this.book = o.book; this.name = o.name || 'Reading'; this.o = o; this.refs = {};
+      if (o.refs) fetch(o.refs).then((r) => r.json()).then((j) => { for (const k in j) this.refs[k] = norm(j[k]); }).catch(() => {});
       // while reading, tapping a box chooses where the highlight starts (it does not play the sound)
       document.addEventListener('click', (e) => {
         if (!this.on || !this.o.seq) return; const b = e.target.closest && e.target.closest('.hs'); if (!b) return;
@@ -53,7 +86,7 @@
       b.onclick = () => (this.on ? this.stop() : this.start());
       (o.mount || document.body).appendChild(b); this.btn = b;
       const bar = document.createElement('div'); bar.id = 'rdBar'; bar.hidden = true;
-      bar.innerHTML = '<span class="dot"></span><span><small>' + this.name + ' today</small> <b class="t">0:00</b></span>';
+      bar.innerHTML = '<span class="dot"></span><span><small>' + this.name + ' today</small> <b class="t">0:00</b></span><small class="vr"></small>';
       document.body.appendChild(bar); this.bar = bar;
       addEventListener('pagehide', () => this.flush());
       document.addEventListener('visibilitychange', () => { if (document.hidden && this.on) this.stop(true); });
@@ -61,7 +94,7 @@
     async start() {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('This browser cannot use the microphone.'); return; }
       try {
-        this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+        this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
       } catch (e) { toast('Please allow the microphone so your reading time can be counted.', 4500); return; }
       const AC = window.AudioContext || window.webkitAudioContext; this.ac = new AC();
       if (this.ac.state === 'suspended') try { await this.ac.resume(); } catch (e) {}
@@ -70,6 +103,14 @@
       this.buf = new Float32Array(an.fftSize); this.freq = new Uint8Array(an.frequencyBinCount);
       this.floor = 0.004; this.lastVoice = 0; this.started = performance.now(); this.pending = 0; this.acc = 0; this.voicedRun = 0;
       this.seq = o_seq(this.o); this.idx = -1; this.cur = null;
+      // continuous audio for the recogniser: the last 0.4 s is kept so the start of a phrase isn't lost
+      this.pcm = []; this.pre = []; this.inSeg = false; this.segEnd = 0; this.busy = false;
+      if (this.o.refs && this.ac.createScriptProcessor) {
+        const sp = this.ac.createScriptProcessor(4096, 1, 1), mute = this.ac.createGain(); mute.gain.value = 0;
+        src.connect(sp); sp.connect(mute); mute.connect(this.ac.destination); this.sp = sp;
+        sp.onaudioprocess = (e) => { const c = new Float32Array(e.inputBuffer.getChannelData(0)); if (this.inSeg) this.pcm.push(c); else { this.pre.push(c); while (this.pre.length * 4096 > this.ac.sampleRate * 0.4) this.pre.shift(); } };
+        VR.load(() => this.vrState()); this.vrState();
+      }
       if (this.seq.length) { const st = this.o.startAt ? this.o.startAt() : this.seq[0]; this.setNext(st || this.seq[0]); }
       this.on = true; this.btn.classList.add('on'); this.btn.querySelector('span').textContent = 'Done';
       this.bar.hidden = false; this.show();
@@ -81,7 +122,7 @@
       if (!this.on) return;
       this.on = false; clearInterval(this.loop); clearInterval(this.sec);
       try { this.stream.getTracks().forEach((t) => t.stop()); } catch (e) {}
-      try { this.ac.close(); } catch (e) {}
+      try { this.ac.close(); } catch (e) {} this.sp = null; this.inSeg = false;
       this.flush(); this.btn.classList.remove('on'); this.btn.querySelector('span').textContent = 'Read';
       this.bar.classList.remove('heard'); this.mark(null); this.markNext(null);
       const s = todayOf(this.book).book;
@@ -101,13 +142,18 @@
       if (!loud) this.floor = this.floor * 0.97 + rms * 0.03;          // learn the room's background noise while quiet
       else this.floor = Math.min(this.floor * 1.002, 0.05);
       const voiced = loud && voiceShare > 0.6;
+      if (rms > Math.max(this.floor * 1.8, 0.004)) this.lastLoud = performance.now();   // any sound above the room's noise keeps a phrase going
       this.voicedRun = voiced ? this.voicedRun + 1 : 0;
       if (this.voicedRun >= 2) {                                        // at least 0.2 s of voice, so a knock or a clap is ignored
         const now = performance.now();
+        if (this.sp && !this.inSeg) { this.inSeg = true; this.pcm = this.pre.slice(); this.pre = []; }
         // a new word or letter starts after a short silence: the highlight moves on one box (a rough guide, not a check)
-        if (now - this.lastVoice > 300 && now - (this.movedAt || 0) > 450) { this.movedAt = now; this.advance(); }
+        // — unless the next box can be checked by voice recognition, which moves it instead
+        if (now - this.lastVoice > 300 && now - (this.movedAt || 0) > 450 && !this.checkable()) { this.movedAt = now; this.advance(); }
         this.lastVoice = now;
       }
+      if (this.inSeg) { const quiet = performance.now() - Math.max(this.lastVoice, this.lastLoud || 0), len = this.pcm.length * 4096 / this.ac.sampleRate;
+        if (quiet > 800 || len > 12) { this.inSeg = false; const chunks = this.pcm; this.pcm = []; if (len > 0.35) this.heard(chunks); } }
       this.bar.classList.toggle('heard', performance.now() - this.lastVoice < 400);
     },
     second() {
@@ -116,6 +162,40 @@
       if (this.pending >= 5) this.flush();
       if ((this.lastVoice ? since : now - this.started) > 30000) {
         this.stop(true); toast('Microphone switched off: no reading heard for 30 seconds. Tap Read to carry on.', 4500);
+      }
+    },
+    // ---- voice recognition ----
+    keyOf(el) { return el && (this.o.keyOf ? this.o.keyOf(el) : el.dataset.k); },
+    refOf(el) { const k = this.keyOf(el); return k && this.refs[k]; },
+    checkable() { return VR.state === 'ready' && !!this.refOf(this.seq[this.idx + 1]); },
+    vrState() { const v = this.bar.querySelector('.vr'); if (!v) return;
+      v.textContent = VR.state === 'loading' ? `· getting voice recognition ready${VR.pc ? ' ' + VR.pc + '%' : ''}` : VR.state === 'error' ? '· voice recognition could not start' : this.lastHeard ? '· ' + this.lastHeard : '· listening'; },
+    async heard(chunks) {
+      if (VR.state !== 'ready') return; if (this.busy) { (this.queue = this.queue || []).push(chunks); return; }
+      const first = this.idx + 1, cands = [];
+      for (let i = Math.max(0, first - 1); i <= Math.min(this.seq.length - 1, first + 3); i++) { const r = this.refOf(this.seq[i]); if (r) cands.push([i, r]); }
+      if (!cands.length || !this.refOf(this.seq[first])) return;
+      // 16 kHz mono for the model
+      const n = chunks.reduce((a, c) => a + c.length, 0), all = new Float32Array(n); let o = 0; for (const c of chunks) { all.set(c, o); o += c.length; }
+      let out;
+      try { const sr = this.ac.sampleRate, oc = new OfflineAudioContext(1, Math.ceil(n * 16000 / sr), 16000), ab = oc.createBuffer(1, n, sr); ab.copyToChannel(all, 0); const bs = oc.createBufferSource(); bs.buffer = ab; bs.connect(oc.destination); bs.start(); out = (await oc.startRendering()).getChannelData(0).slice(); }
+      catch (e) { const r = this.ac.sampleRate / 16000; out = new Float32Array(Math.floor(n / r)); for (let i = 0; i < out.length; i++) out[i] = all[Math.floor(i * r)]; }
+      this.busy = true; let text = ''; try { text = await VR.run(out); } catch (e) {} this.busy = false;
+      if (this.queue && this.queue.length) setTimeout(() => this.heard(this.queue.shift()), 0);
+      if (!this.on) return;
+      this.lastHeard = dedupe(text).slice(0, 40); this.vrState();
+      let best = null, bs = 0; for (const [i, ref] of cands) { const sc = sim(text, ref) - (i === first ? 0 : 0.05); if (sc > bs) { bs = sc; best = i; } }
+      const need = (ref) => (ref.replace(/ /g, '').length < 5 ? 0.75 : 0.6);
+      if (best != null && bs >= need(cands.find((c) => c[0] === best)[1])) {
+        const el = this.seq[best]; el.classList.remove('rdTry'); el.classList.add('rdOk');
+        this.idx = best; this.mark(el); const nx = this.seq[best + 1]; this.markNext(nx || null);
+        if (nx) { const rr = nx.getBoundingClientRect(); if (rr.top < 70 || rr.bottom > innerHeight - 80) nx.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+        if (this.o.onMove) try { this.o.onMove(el, true); } catch (e) {}
+      } else {
+        const el = this.seq[first]; el.classList.remove('rdTry'); void el.offsetWidth; el.classList.add('rdTry');
+        el._miss = (el._miss || 0) + 1;
+        if (this.o.lenient && el._miss >= 2) { this.idx = first; this.mark(el); this.markNext(this.seq[first + 1] || null); }   // (Qaaidah) its check is only a guide: move on after two tries
+        else toast('Not quite — try that one again', 1600);
       }
     },
     // ---- the highlight that follows the reading ----

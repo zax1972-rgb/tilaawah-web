@@ -64,7 +64,7 @@ DATA.forEach((hs,i)=>{
   const sec=document.createElement('section');sec.className='page';sec.id='p'+(i+1);
   const img=new Image();img.src='img/p'+String(i+1).padStart(2,'0')+'.jpg';img.alt='Page '+(i+1)+(TITLES[i]?' – '+TITLES[i]:'');img.loading=i<3?'eager':'lazy';img.decoding='async';sec.appendChild(img);
   hs.forEach(h=>{
-    const b=document.createElement('button');b.className='hs';
+    const b=document.createElement('button');b.className='hs';b.dataset.k=h[4];
     b.style.cssText=`left:${h[0]}%;top:${h[1]}%;width:${h[2]}%;height:${h[3]}%`;
     b.dataset.cy=h[1]+h[3]/2;b.dataset.h=h[3];b.dataset.x=h[0]+h[2]/2;
     b.setAttribute('aria-label','Play sound');
@@ -92,7 +92,7 @@ document.getElementById('zo').onclick=()=>setZ(zoom-.15);
 document.getElementById('stop').onclick=stopAll;
 document.addEventListener('keydown',e=>{if(e.key==='Escape')stopAll()});
 </script><script src="../reading.js"></script>
-<script>Reading.init({book:"qd",name:"Qaaidah",mount:document.getElementById("rdMount"),
+<script>Reading.init({book:"qd",name:"Qaaidah",mount:document.getElementById("rdMount"),refs:"vref.json",lenient:true,
   seq:()=>[...document.querySelectorAll('.page')].flatMap(sec=>ordered(sec)),
   startAt:()=>{let best=null,bv=0;for(const sec of document.querySelectorAll('.page')){const r=sec.getBoundingClientRect(),v=Math.min(r.bottom,innerHeight)-Math.max(r.top,60);if(v>bv&&ordered(sec).length){bv=v;best=sec}}return best?ordered(best)[0]:null}});document.getElementById("rdMount").replaceWith(...document.getElementById("rdMount").childNodes);</script>
 </body></html>
