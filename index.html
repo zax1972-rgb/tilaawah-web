@@ -1212,6 +1212,8 @@ body.mzInTop #surBar .mzTB{display:flex;align-items:center;gap:10px;width:100%;m
 #hub .hMic input[type=range]{width:100%;accent-color:#1f4d3a}
 #hub .hMic .ends{display:flex;justify-content:space-between;font-size:12px;font-weight:500;color:#6c6656}
 #hub .hMic .note{font-weight:400;font-size:12.5px;color:#6c6656;line-height:1.4}
+#hub .hNote{padding:13px 16px;border-radius:16px;background:#fff6d6;border:1px solid #e6cf7d;color:#4a3f17;font-size:14px;line-height:1.5;box-shadow:0 6px 18px #0003}
+#hub .hNote b{color:#1f4d3a}
 #hub .hFoot{margin-top:auto;padding-top:20px;font-size:12px;color:#cbbf9a;text-align:center}
 @media (max-width:440px){body.school .schLogo{display:none}header .ib{min-width:33px!important;width:33px!important}header .seg button{padding:0 6px!important}}@media (max-width:400px){header .ib{min-width:30px!important;width:30px!important}header .ib svg{width:21px;height:21px}header .seg button{padding:0 4px!important;font-size:12px!important}}@media (max-width:370px){#bView{display:none!important}}
 @media (max-width:380px){#hub .hIco{width:54px;height:54px;font-size:26px}#hub .hTxt b{font-size:17px}}
@@ -1221,6 +1223,7 @@ body.mzInTop #surBar .mzTB{display:flex;align-items:center;gap:10px;width:100%;m
 <div id="hub" role="dialog" aria-modal="true" aria-labelledby="hubTitle">
   <div class="hTop"><img src="img/school-logo.png" alt="Noor Ul Islam Primary School"><h1 id="hubTitle" lang="ar" dir="rtl" class="hSalam">السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللهِ وَبَرَكَاتُهُ</h1><p class="hSub">What are you reading today?</p><div class="hToday" id="hubToday"></div></div>
   <div class="hList">
+    <div class="hNote"><b>Please note:</b> the voice recognition is here to encourage your child to read every day, for at least 15 minutes. It cannot pick out mistakes and it does not replace a teacher. It works as a diary of your child's reading.</div>
     <button class="hCard" data-go="qaaidah/index.html"><span class="hIco q1" aria-hidden="true">ا ب ت</span><span class="hTxt"><b>Audio Qaaidah</b><span>Letters and words · tap to hear, then tap <em>Read</em> and read aloud</span><i data-t="qd"></i></span><span class="hArr" aria-hidden="true">›</span></button>
     <button class="hCard" data-go="bridge/index.html"><span class="hIco q2" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 17h20M4 17v-4M20 17v-4M2 13c4 0 6-5 10-5s6 5 10 5M8 17v-6M16 17v-6M12 17V8"/></svg></span><span class="hTxt"><b>Bridge to Quraan</b><span>Fluency practice · tap to hear, then tap <em>Read</em> and read aloud</span><i data-t="br"></i></span><span class="hArr" aria-hidden="true">›</span></button>
     <button class="hCard" data-go="quran"><span class="hIco q3" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14c-3-.5-6 0-8 1.5zM12 6v14"/></svg></span><span class="hTxt"><b>The Qur'an</b><span>Recite from the mushaf · the app follows your reading</span><i data-t="qn"></i></span><span class="hArr" aria-hidden="true">›</span></button>
