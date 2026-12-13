@@ -1207,15 +1207,15 @@ body.mzInTop #surBar .mzTB{display:flex;align-items:center;gap:10px;width:100%;m
 #hub .hToday b{color:#fff;font-variant-numeric:tabular-nums}
 #hub .hPoster{position:relative;container-type:inline-size;width:min(100%,1100px,calc((100dvh - 40px) * 1448 / 1086));margin:-6px 0 4px;border-radius:18px;overflow:hidden;box-shadow:0 10px 34px #0007}
 #hub .hPoster img{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
-#hub .hHot{position:absolute;padding:0;margin:0;border:0;background:transparent;border-radius:2.2cqw;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .12s,box-shadow .12s,transform .12s}
+#hub .hHot{position:absolute;padding:0;margin:0;border:0;background:transparent;border-radius:1.05cqw;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .12s,box-shadow .12s,transform .12s}
 #hub .hHot:hover{box-shadow:0 0 0 .35cqw #f2c94c}
 #hub .hHot:active{background:#ffffff40;transform:scale(.985)}
 #hub .hHot:focus-visible{outline:3px solid #f2c94c;outline-offset:2px}
 #hub .hHot i{position:absolute;right:2.5%;top:12%;font:600 max(9px,1.25cqw)/1.2 system-ui,sans-serif;color:#1f4d3a;background:#e8f1ea;border:1px solid #bcd6c4;border-radius:999px;padding:.25cqw .8cqw}
 #hub .hHot i[hidden]{display:none}@container (max-width:620px){#hub .hHot i{display:none}}
 #hub .hHot{overflow:hidden}
-#hub .hHot::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(105deg,#fff4cc00 44%,#fff4cc66 48.5%,#ffffffa6 50%,#fff4cc66 51.5%,#fff4cc00 56%);background-size:400% 100%;background-repeat:no-repeat;background-position:150% 0;animation:hubShine 6s ease-in-out infinite}
-#hub .hHot::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;animation:hubGlow 6s ease-in-out infinite}
+#hub .hHot::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;mix-blend-mode:multiply;background:linear-gradient(105deg,#ffffff00 42%,#f6dc8c99 48%,#efc65fcc 50%,#f6dc8c99 52%,#ffffff00 58%);background-size:400% 100%;background-repeat:no-repeat;background-position:150% 0;animation:hubShine 6s ease-in-out infinite}
+#hub .hHot::before{content:none}
 #hub .hHot:nth-of-type(2)::after,#hub .hHot:nth-of-type(2)::before{animation-delay:1.1s}
 #hub .hHot:nth-of-type(3)::after,#hub .hHot:nth-of-type(3)::before{animation-delay:2.2s}
 #hub .hHot:nth-of-type(4)::after,#hub .hHot:nth-of-type(4)::before{animation-delay:3.3s}
@@ -1269,10 +1269,10 @@ body.mzInTop #surBar .mzTB{display:flex;align-items:center;gap:10px;width:100%;m
   <div class="hPoster">
     <img src="img/menu.jpg" width="1448" height="1086" alt="SchoolTilaawah at Noor Ul Islam Primary School: Learn, Memorise, Revise">
     <h1 id="hubTitle" class="vh">SchoolTilaawah menu</h1>
-    <button class="hHot" style="left:30.6%;top:48.2%;width:37.7%;height:8.3%" data-go="qaaidah/index.html" aria-label="Audio Qaaidah"><i data-t="qd"></i></button>
-    <button class="hHot" style="left:30.6%;top:57.1%;width:37.7%;height:7.8%" data-go="bridge/index.html" aria-label="Bridge to Quraan"><i data-t="br"></i></button>
-    <button class="hHot" style="left:30.6%;top:65.3%;width:37.7%;height:7.7%" data-go="quran" aria-label="The Qur'an"><i data-t="qn"></i></button>
-    <button class="hHot" style="left:30.5%;top:73.4%;width:37.9%;height:11.1%" id="hubMicGo" aria-label="Recitation and voice recognition settings"></button>
+    <button class="hHot" style="left:31%;top:48.6%;width:37%;height:7.6%" data-go="qaaidah/index.html" aria-label="Audio Qaaidah"><i data-t="qd"></i></button>
+    <button class="hHot" style="left:31%;top:57.5%;width:37%;height:7%" data-go="bridge/index.html" aria-label="Bridge to Quraan"><i data-t="br"></i></button>
+    <button class="hHot" style="left:31%;top:65.65%;width:37%;height:7%" data-go="quran" aria-label="The Qur'an"><i data-t="qn"></i></button>
+    <button class="hHot" style="left:31%;top:73.85%;width:37%;height:8.15%" id="hubMicGo" aria-label="Recitation and voice recognition settings"></button>
   </div>
   <div class="hBody">
   <div class="hToday" id="hubToday"></div>
