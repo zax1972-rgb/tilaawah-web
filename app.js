@@ -2667,6 +2667,7 @@ const NATIVE = IN_APP && !!(window.QRApp && QRApp.speechAvailable && QRApp.speec
 const WEB_SR = !IN_APP && !IS_IOS && !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 { const want = NATIVE ? 'native' : WEB_SR ? 'web' : '';
   if (want && !store.get('engDef2', 0)) { opt.engine = want; store.set('engDef2', 1); store.set('opt', opt); }
+  if (!store.get('engDef3', 0)) { opt.engine = 'model'; opt.quality = 'accurate'; store.set('engDef3', 1); store.set('opt', opt); }   // once: the larger Qur'an model (Accurate) for everyone
   if (opt.engine === 'web' && !WEB_SR) opt.engine = 'model'; }
 let nRound = 0, nAnch = {};
 window.__nativeSpeech = (text, fin) => {

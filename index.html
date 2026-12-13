@@ -1234,7 +1234,7 @@ body.mzInTop #surBar .mzTB{display:flex;align-items:center;gap:10px;width:100%;m
         <option value="model">Qur'an model: checks each phrase (recommended · works offline after a one-time download)</option>
         <option value="web">Browser speech recognition (quicker to start, less accurate · needs the internet)</option>
         <option value="off">Off · only count my reading time</option></select></label>
-      <label id="vrQL">Qur'an model size<select id="vrQ"><option value="fast">Fast (smaller download, ~95 MB)</option><option value="accurate">Accurate (~120 MB)</option></select></label>
+      <label id="vrQL">Qur'an model size<select id="vrQ"><option value="fast">Fast (small Qur'an model, for older phones)</option><option value="accurate">Accurate (larger Tarteel Qur'an model, best)</option></select></label>
       <label>How strict the checking is: <span id="vrStV"></span><input type="range" id="vrSt" min="1" max="10" step="1"><span class="ends"><span>Easy</span><span>Strict</span></span></label>
       <p class="note" id="vrNote"></p>
     </div></details>
@@ -1270,11 +1270,11 @@ body.mzInTop #surBar .mzTB{display:flex;align-items:center;gap:10px;width:100%;m
     var web = !!(window.SpeechRecognition || window.webkitSpeechRecognition), $ = function (id) { return document.getElementById(id); };
     var c = {}; try { c = JSON.parse(localStorage.getItem('qr.vr')) || {}; } catch (e) {}
     if (!web) { var o = $('vrEng').querySelector('option[value=web]'); if (o) o.remove(); }
-    if (c.v !== 2) c = { v: 2 };   // the Qur'an model now checks each phrase properly, so everyone starts on it once
-    c.eng = c.eng === 'web' && !web ? 'model' : c.eng || 'model'; c.q = c.q || 'fast'; c.st = c.st || 5;
+    if (c.v !== 3) c = { v: 3, st: c.st };   // the Qur'an model now checks each phrase properly, so everyone starts on it once
+    c.eng = c.eng === 'web' && !web ? 'model' : c.eng || 'model'; c.q = c.q || 'accurate'; c.st = c.st || 5;
     var words = ['', 'very easy', 'very easy', 'easy', 'easy', 'normal', 'normal', 'strict', 'strict', 'very strict', 'very strict'];
     var notes = { web: 'Uses the browser\u2019s own Arabic speech recognition. It writes down what it hears and compares the spelling, so it is less accurate. It needs the internet.',
-      model: 'The Qur\u2019an recognition model listens to each phrase and checks how well it fits the box you should be reading. It downloads once (about 95 MB), then works without the internet.',
+      model: 'The Qur\u2019an recognition model listens to each phrase and checks how well it fits the box you should be reading. It downloads once (about 100 MB), then works without the internet.',
       off: 'No checking: the highlight just moves on as you read, and your reading time is still counted.' };
     function draw() { $('vrEng').value = c.eng; $('vrQ').value = c.q; $('vrSt').value = c.st; $('vrStV').textContent = words[c.st] + ' (' + c.st + ')';
       $('vrQL').hidden = c.eng !== 'model'; $('vrSt').disabled = c.eng === 'off'; $('vrNote').textContent = notes[c.eng] + (c.eng !== 'off' ? ' In the Qaaidah, single letters and short sounds aren\u2019t checked, and words are only a guide: if it isn\u2019t sure it shows a ? and moves on.' : '');
@@ -1383,8 +1383,8 @@ body.mzInTop #surBar .mzTB{display:flex;align-items:center;gap:10px;width:100%;m
     <option value="model">Qur'an model on this device (accurate, works offline after first download)</option>
     <option value="web">Browser speech, Chrome (instant, needs internet)</option></select></div>
   <div class="row"><select id="optQuality" aria-label="Model size">
-    <option value="fast">Fast (smaller download, ~95 MB)</option>
-    <option value="accurate">Accurate (~120 MB)</option></select>
+    <option value="fast">Fast (small Qur'an model, for older phones)</option>
+    <option value="accurate">Accurate (larger Tarteel Qur'an model, best)</option></select>
     <select id="optDevice" aria-label="Processor"><option value="auto">Use graphics chip if available</option><option value="wasm">Processor only</option></select></div>
   <div class="row"><label for="optSens">Microphone sensitivity</label><input type="range" id="optSens" min="1" max="10" value="6" style="flex:1;min-width:160px"></div>
   <p class="note" id="modelNote"></p>

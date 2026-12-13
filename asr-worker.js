@@ -3,7 +3,8 @@
 // to process only the audio actually recited instead of a fixed 30 seconds.
 import { AutoProcessor, WhisperForConditionalGeneration, env } from './lib/transformers.min.js';
 
-const MODEL = 'omartariq612/tarteel-ai-whisper-tiny-ar-quran-onnx';
+const TINY = 'omartariq612/tarteel-ai-whisper-tiny-ar-quran-onnx', BASE = 'TMSH75/whisper-base-ar-quran-onnx';   // Accurate = the larger Tarteel 'base' Qur'an model
+let MODEL = TINY;
 env.allowLocalModels = true;            // bundled files in ./models/<MODEL>/ are used first
 env.localModelPath = new URL('./models/', self.location).href;
 env.allowRemoteModels = true;
@@ -56,6 +57,8 @@ async function build(device, quality) {
   const dtype = device === 'webgpu'
     ? { encoder_model: 'fp32', decoder_model_merged: 'q4' }
     : { encoder_model: 'q8', decoder_model_merged: quality === 'accurate' ? 'q8' : 'q4' };
+  MODEL = quality === 'accurate' ? BASE : TINY;
+  if (MODEL === BASE) { dtype.encoder_model = 'q8'; dtype.decoder_model_merged = 'q8'; }
   stage = 'reading the text tables';
   proc = await AutoProcessor.from_pretrained(MODEL, { progress_callback: progress });
   stage = 'loading the model';

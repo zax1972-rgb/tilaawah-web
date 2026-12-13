@@ -1,7 +1,8 @@
 // Checks a reading against the phrases it should be: the Qur'an model scores how well the recording fits each
 // expected phrase (word by word), instead of writing down what it heard and comparing spellings.
 import { AutoProcessor, WhisperForConditionalGeneration, Tensor, env } from './lib/transformers.min.js';
-const MODEL = 'omartariq612/tarteel-ai-whisper-tiny-ar-quran-onnx';
+const TINY = 'omartariq612/tarteel-ai-whisper-tiny-ar-quran-onnx', BASE = 'TMSH75/whisper-base-ar-quran-onnx';   // Accurate = the larger Tarteel 'base' Qur'an model
+let MODEL = TINY;
 env.allowLocalModels = true; env.localModelPath = new URL('./models/', self.location).href; env.allowRemoteModels = true;
 env.backends.onnx.wasm.wasmPaths = new URL('./lib/', self.location).href;
 let proc = null, model = null, prompt = null;
@@ -11,7 +12,7 @@ async function feats(audio) { const len = Math.min(480000, Math.ceil((audio.leng
 function logsoftmaxAt(logits, t, V, id) { const o = t * V; let mx = -Infinity; for (let i = 0; i < V; i++) if (logits[o + i] > mx) mx = logits[o + i]; let s = 0; for (let i = 0; i < V; i++) s += Math.exp(logits[o + i] - mx); return logits[o + id] - mx - Math.log(s); }
 async function score(F, ids) {   // average log-probability of the phrase's tokens given the recording
   const dec = new Tensor('int64', BigInt64Array.from([...prompt, ...ids].map(BigInt)), [1, prompt.length + ids.length]);
-  const out = await model({ input_features: F, decoder_input_ids: dec }), L = out.logits, V = L.dims[2], d = L.data;
+  const out = await model(F.dims ? { input_features: F, decoder_input_ids: dec } : { input_features: F.f, encoder_outputs: F.h, decoder_input_ids: dec }), L = out.logits, V = L.dims[2], d = L.data;
   let s = 0; for (let j = 0; j < ids.length; j++) s += logsoftmaxAt(d, prompt.length - 1 + j, V, ids[j]);
   return { avg: s / Math.max(1, ids.length), min: 0 };
 }
@@ -21,15 +22,19 @@ self.onmessage = async (ev) => {
   if (m.type === 'load') {
     env.backends.onnx.wasm.numThreads = self.crossOriginIsolated && m.threads !== 1 ? Math.min(4, navigator.hardwareConcurrency || 2) : 1;
     try {
+      MODEL = m.quality === 'accurate' ? BASE : TINY;
       proc = await AutoProcessor.from_pretrained(MODEL, { progress_callback: progress });
-      model = await WhisperForConditionalGeneration.from_pretrained(MODEL, { device: 'wasm', dtype: { encoder_model: 'q8', decoder_model_merged: m.quality === 'accurate' ? 'q8' : 'q4' }, progress_callback: progress });
+      model = await WhisperForConditionalGeneration.from_pretrained(MODEL, { device: 'wasm', dtype: { encoder_model: 'q8', decoder_model_merged: MODEL === BASE || m.quality === 'accurate' ? 'q8' : 'q4' }, progress_callback: progress });
       const T = proc.tokenizer.model.tokens_to_ids; prompt = ['<|startoftranscript|>', '<|ar|>', '<|transcribe|>', '<|notimestamps|>'].map((k) => T.get(k));
       post({ type: 'ready' });
     } catch (e) { post({ type: 'error', message: String(e && e.message || e) }); }
   } else if (m.type === 'check') {
     try {
-      const F = await feats(m.audio), sec = m.audio.length / 16000;
-      const gen = await model.generate({ inputs: F, language: 'ar', task: 'transcribe', max_new_tokens: Math.min(120, Math.ceil(sec * 14) + 10) });
+      const F0 = await feats(m.audio), sec = m.audio.length / 16000;
+      // the recording is encoded once and every phrase is scored against that (the encoder is the slow half)
+      const pr = new Tensor('int64', BigInt64Array.from(prompt.map(BigInt)), [1, prompt.length]);
+      const F = { f: F0, h: (await model({ input_features: F0, decoder_input_ids: pr })).encoder_outputs };
+      const gen = await model.generate({ inputs: F0, encoder_outputs: F.h, language: 'ar', task: 'transcribe', max_new_tokens: Math.min(120, Math.ceil(sec * 14) + 10) });
       const text = proc.batch_decode(gen, { skip_special_tokens: true })[0] || '';
       const free = text.trim() ? (await score(F, enc(text.trim()))).avg : -9;
       const out = []; for (const c of m.cands) out.push((await score(F, enc(c))).avg);

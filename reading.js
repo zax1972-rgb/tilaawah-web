@@ -58,7 +58,8 @@
   const sim = (heard, ref) => { const a = dedupe(heard).replace(/ /g, ''), b = ref.replace(/ /g, ''); if (!a || !b) return 0; return 1 - lev(a, b) / Math.max(a.length, b.length); };
   // the settings chosen on the opening menu (Microphone and voice recognition)
   const WEBSR = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
-  const CFG = () => { let c = {}; try { c = JSON.parse(localStorage.getItem('qr.vr')) || {}; } catch (e) {} if (c.v !== 2) c = { v: 2 }; c = Object.assign({ eng: 'model', q: 'fast', st: 5 }, c); if (c.eng === 'web' && !WEBSR) c.eng = 'model'; return c; };
+  const CFG = () => { let c = {}; try { c = JSON.parse(localStorage.getItem('qr.vr')) || {}; } catch (e) {} if (c.v !== 3) c = { v: 3, st: c.st };   // once: everyone on the larger Qur'an model
+    c = Object.assign({ eng: 'model', q: 'accurate', st: 5 }, c); if (c.eng === 'web' && !WEBSR) c.eng = 'model'; return c; };
   const VR = { w: null, state: 'none', id: 0, cb: {}, pc: 0,
     load(onState) {
       if (this.w) return; this.onState = onState;
