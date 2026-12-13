@@ -55,6 +55,9 @@
   }
   function lev(a, b) { const m = a.length, n = b.length; if (!m) return n; if (!n) return m; let prev = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const cur = [i]; for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; } return prev[n]; }
   const sim = (heard, ref) => { const a = dedupe(heard).replace(/ /g, ''), b = ref.replace(/ /g, ''); if (!a || !b) return 0; return 1 - lev(a, b) / Math.max(a.length, b.length); };
+  // the settings chosen on the opening menu (Microphone and voice recognition)
+  const WEBSR = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+  const CFG = () => { let c = {}; try { c = JSON.parse(localStorage.getItem('qr.vr')) || {}; } catch (e) {} c = Object.assign({ eng: WEBSR ? 'web' : 'model', q: 'fast', st: 5 }, c); if (c.eng === 'web' && !WEBSR) c.eng = 'model'; return c; };
   const VR = { w: null, state: 'none', id: 0, cb: {}, pc: 0,
     load(onState) {
       if (this.w) return; this.onState = onState;
@@ -65,7 +68,7 @@
         else if (m.type === 'ready') { this.state = 'ready'; this.onState && this.onState(); }
         else if (m.type === 'error') { this.state = 'error'; this.onState && this.onState(); }
         else if (m.type === 'result' && this.cb[m.id]) { this.cb[m.id](m.text || ''); delete this.cb[m.id]; } };
-      this.w.postMessage({ type: 'load', device: 'wasm', quality: 'fast', threads: /iPhone|iPad|iPod/.test(navigator.userAgent) ? 1 : 0 });
+      this.w.postMessage({ type: 'load', device: 'wasm', quality: CFG().q === 'accurate' ? 'accurate' : 'fast', threads: /iPhone|iPad|iPod/.test(navigator.userAgent) ? 1 : 0 });
     },
     run(audio) { return new Promise((res) => { const id = ++this.id; this.cb[id] = res; this.w.postMessage({ type: 'run', id, audio, how: 'plain' }, [audio.buffer]); }); }
   };
@@ -92,6 +95,8 @@
       document.addEventListener('visibilitychange', () => { if (document.hidden && this.on) this.stop(true); });
     },
     async start() {
+      this.cfg = CFG(); if (!this.o.refs) this.cfg.eng = 'off';
+      if (this.cfg.eng === 'web') return this.startWeb();
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('This browser cannot use the microphone.'); return; }
       try {
         this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
@@ -105,7 +110,7 @@
       this.seq = o_seq(this.o); this.idx = -1; this.cur = null;
       // continuous audio for the recogniser: the last 0.4 s is kept so the start of a phrase isn't lost
       this.pcm = []; this.pre = []; this.inSeg = false; this.segEnd = 0; this.busy = false;
-      if (this.o.refs && this.ac.createScriptProcessor) {
+      if (this.o.refs && this.cfg.eng === 'model' && this.ac.createScriptProcessor) {
         const sp = this.ac.createScriptProcessor(4096, 1, 1), mute = this.ac.createGain(); mute.gain.value = 0;
         src.connect(sp); sp.connect(mute); mute.connect(this.ac.destination); this.sp = sp;
         sp.onaudioprocess = (e) => { const c = new Float32Array(e.inputBuffer.getChannelData(0)); if (this.inSeg) this.pcm.push(c); else { this.pre.push(c); while (this.pre.length * 4096 > this.ac.sampleRate * 0.4) this.pre.shift(); } };
@@ -118,9 +123,29 @@
       this.sec = setInterval(() => this.second(), 1000);
       toast('Listening — read aloud. Your time counts while your voice is heard.', 3000);
     },
+    // the browser's own speech recognition (Chrome, Edge, Safari): it has the microphone, and its results also count the reading time
+    startWeb() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition, r = new SR(); this.sr = r;
+      r.lang = 'ar-SA'; r.continuous = true; r.interimResults = false; r.maxAlternatives = 3;
+      r.onspeechstart = () => { this.speaking = true; }; r.onspeechend = () => { this.speaking = false; };
+      r.onresult = (e) => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) {
+        this.lastVoice = performance.now(); const alts = [...e.results[i]].map((a) => a.transcript);
+        if (this.checkable()) this.match(alts); else { this.lastHeard = dedupe(alts[0]).slice(0, 40); this.vrState(); this.advance(); } } };
+      r.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { this.stop(true); toast('Please allow the microphone so your reading can be heard.', 4500); } else if (e.error === 'network') { this.netErr = true; this.vrState(); } };
+      r.onend = () => { if (this.on && this.sr === r) setTimeout(() => { try { r.start(); } catch (x) {} }, 250); };
+      try { r.start(); } catch (e) { toast('Speech recognition could not start in this browser.'); return; }
+      this.lastVoice = 0; this.started = performance.now(); this.pending = 0; this.seq = o_seq(this.o); this.idx = -1; this.cur = null;
+      if (this.seq.length) { const st = this.o.startAt ? this.o.startAt() : this.seq[0]; this.setNext(st || this.seq[0]); }
+      this.on = true; this.btn.classList.add('on'); this.btn.querySelector('span').textContent = 'Done';
+      this.bar.hidden = false; this.show(); this.vrState();
+      this.loop = setInterval(() => { if (this.speaking) this.lastVoice = performance.now(); this.bar.classList.toggle('heard', !!this.speaking || performance.now() - this.lastVoice < 400); }, 100);
+      this.sec = setInterval(() => this.second(), 1000);
+      toast('Listening — read aloud. Your time counts while your voice is heard.', 3000);
+    },
     stop(quiet) {
       if (!this.on) return;
       this.on = false; clearInterval(this.loop); clearInterval(this.sec);
+      if (this.sr) { const r = this.sr; this.sr = null; try { r.abort(); } catch (e) {} } this.speaking = false;
       try { this.stream.getTracks().forEach((t) => t.stop()); } catch (e) {}
       try { this.ac.close(); } catch (e) {} this.sp = null; this.inSeg = false;
       this.flush(); this.btn.classList.remove('on'); this.btn.querySelector('span').textContent = 'Read';
@@ -167,9 +192,9 @@
     // ---- voice recognition ----
     keyOf(el) { return el && (this.o.keyOf ? this.o.keyOf(el) : el.dataset.k); },
     refOf(el) { const k = this.keyOf(el); return k && this.refs[k]; },
-    checkable() { return VR.state === 'ready' && !!this.refOf(this.seq[this.idx + 1]); },
+    checkable() { const e = this.cfg && this.cfg.eng; return (e === 'web' ? !!this.sr : e === 'model' && VR.state === 'ready') && !!this.refOf(this.seq[this.idx + 1]); },
     vrState() { const v = this.bar.querySelector('.vr'); if (!v) return;
-      v.textContent = VR.state === 'loading' ? `· getting voice recognition ready${VR.pc ? ' ' + VR.pc + '%' : ''}` : VR.state === 'error' ? '· voice recognition could not start' : this.lastHeard ? '· ' + this.lastHeard : '· listening'; },
+      v.textContent = this.cfg && this.cfg.eng === 'web' ? (this.netErr ? '· speech recognition needs the internet' : this.lastHeard ? '· ' + this.lastHeard : '· listening') : VR.state === 'loading' ? `· getting voice recognition ready${VR.pc ? ' ' + VR.pc + '%' : ''}` : VR.state === 'error' ? '· voice recognition could not start' : this.lastHeard ? '· ' + this.lastHeard : '· listening'; },
     async heard(chunks) {
       if (VR.state !== 'ready') return; if (this.busy) { (this.queue = this.queue || []).push(chunks); return; }
       const first = this.idx + 1, cands = [];
@@ -183,9 +208,17 @@
       this.busy = true; let text = ''; try { text = await VR.run(out); } catch (e) {} this.busy = false;
       if (this.queue && this.queue.length) setTimeout(() => this.heard(this.queue.shift()), 0);
       if (!this.on) return;
-      this.lastHeard = dedupe(text).slice(0, 40); this.vrState();
-      let best = null, bs = 0; for (const [i, ref] of cands) { const sc = sim(text, ref) - (i === first ? 0 : 0.05); if (sc > bs) { bs = sc; best = i; } }
-      const need = (ref) => (ref.replace(/ /g, '').length < 5 ? 0.75 : 0.6);
+      this.match([text]);
+    },
+    // compare what was heard (one or more guesses) with the next few boxes; the strictness slider sets how close it must be
+    match(texts) {
+      const first = this.idx + 1, cands = [];
+      for (let i = Math.max(0, first - 1); i <= Math.min(this.seq.length - 1, first + 3); i++) { const r = this.refOf(this.seq[i]); if (r) cands.push([i, r]); }
+      if (!cands.length || !this.refOf(this.seq[first])) return;
+      this.lastHeard = dedupe(texts[0]).slice(0, 40); this.vrState();
+      let best = null, bs = 0; for (const text of texts) for (const [i, ref] of cands) { const sc = sim(text, ref) - (i === first ? 0 : 0.05); if (sc > bs) { bs = sc; best = i; } }
+      const st = Math.min(10, Math.max(1, +((this.cfg && this.cfg.st) || 5))), base = 0.25 + st * 0.07;   // 1 = easy (about a third right) … 10 = strict (almost exact)
+      const need = (ref) => Math.min(0.97, base + (ref.replace(/ /g, '').length < 5 ? 0.1 : 0));
       if (best != null && bs >= need(cands.find((c) => c[0] === best)[1])) {
         const el = this.seq[best]; el.classList.remove('rdTry'); el.classList.add('rdOk');
         this.idx = best; this.mark(el); const nx = this.seq[best + 1]; this.markNext(nx || null);
