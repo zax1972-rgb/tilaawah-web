@@ -1232,7 +1232,8 @@ body.mzInTop #surBar .mzTB{display:flex;align-items:center;gap:10px;width:100%;m
 #hub .hMic input[type=range]{width:100%;accent-color:#1f4d3a}
 #hub .hMic .ends{display:flex;justify-content:space-between;font-size:12px;font-weight:500;color:#6c6656}
 #hub .hMic .note{font-weight:400;font-size:12.5px;color:#6c6656;line-height:1.4}
-#hub .hNote{padding:13px 16px;border-radius:16px;background:#fff6d6;border:1px solid #e6cf7d;color:#4a3f17;font-size:14px;line-height:1.5;box-shadow:0 6px 18px #0003}
+#hub .hSkip{display:flex;gap:10px;align-items:flex-start;margin:4px 0 10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.08);font-size:.95rem;line-height:1.35;cursor:pointer}.hSkip input{width:20px;height:20px;flex:none;margin-top:1px}.hSkip small{display:block;opacity:.75;font-size:.8rem}
+.hNote{padding:13px 16px;border-radius:16px;background:#fff6d6;border:1px solid #e6cf7d;color:#4a3f17;font-size:14px;line-height:1.5;box-shadow:0 6px 18px #0003}
 #hub .hNote b{color:#1f4d3a}
 #hub .hFoot{margin-top:auto;padding-top:20px;font-size:12px;color:#cbbf9a;text-align:center}
 @media (max-width:440px){body.school .schLogo{display:none}header .ib{min-width:33px!important;width:33px!important}header .seg button{padding:0 6px!important}}@media (max-width:400px){header .ib{min-width:30px!important;width:30px!important}header .ib svg{width:21px;height:21px}header .seg button{padding:0 4px!important;font-size:12px!important}}@media (max-width:370px){#bView{display:none!important}}
@@ -1248,6 +1249,7 @@ body.mzInTop #surBar .mzTB{display:flex;align-items:center;gap:10px;width:100%;m
     <button class="hCard" data-go="bridge/index.html"><span class="hIco q2" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 17h20M4 17v-4M20 17v-4M2 13c4 0 6-5 10-5s6 5 10 5M8 17v-6M16 17v-6M12 17V8"/></svg></span><span class="hTxt"><b>Bridge to Quraan</b><span>Fluency practice · tap to hear, then tap <em>Read</em> and read aloud</span><i data-t="br"></i></span><span class="hArr" aria-hidden="true">›</span></button>
     <button class="hCard" data-go="quran"><span class="hIco q3" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14c-3-.5-6 0-8 1.5zM12 6v14"/></svg></span><span class="hTxt"><b>The Qur'an</b><span>Recite from the mushaf · the app follows your reading</span><i data-t="qn"></i></span><span class="hArr" aria-hidden="true">›</span></button>
   </div>
+  <label class="hSkip"><input type="checkbox" id="hubSkip"><span>Skip this menu: always open the Qur'an at the last page I read <small>You can switch this back in the Qur'an's Settings. The Menu button still brings this page back.</small></span></label>
   <details class="hMic" id="hubMic" open><summary><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Microphone and voice recognition<small id="hubMicNow">For the Audio Qaaidah and Bridge to Quraan</small></span><span class="chev">›</span></summary>
     <div class="mb">
       <label>Voice recognition<select id="vrEng">
@@ -1276,7 +1278,12 @@ body.mzInTop #surBar .mzTB{display:flex;align-items:center;gap:10px;width:100%;m
     document.getElementById('hubToday').innerHTML = all ? 'Reading time today: <b>' + fmt(all) + '</b>' : 'Bismillah — let’s begin';
   }
   function show() { fill(); hub.hidden = false; }
-  function quran() { hub.hidden = true; go(); try { history.pushState({ hub: 1 }, ''); } catch (e) {} }
+  function quran(quiet) { hub.hidden = true; go(); if (!quiet) try { history.pushState({ hub: 1 }, ''); } catch (e) {} }
+  // "skip this menu": straight to the Qur'an at the last page read; the same switch is in Settings
+  function skipGet() { try { return localStorage.getItem('qr.hubSkip') === '1'; } catch (e) { return false; } }
+  function skipSet(v) { try { localStorage.setItem('qr.hubSkip', v ? '1' : '0'); } catch (e) {} ['hubSkip', 'optHubSkip'].forEach(function (id) { var x = document.getElementById(id); if (x) x.checked = v; }); }
+  document.addEventListener('change', function (e) { if (e.target && (e.target.id === 'hubSkip' || e.target.id === 'optHubSkip')) skipSet(e.target.checked); });
+  document.addEventListener('DOMContentLoaded', function () { skipSet(skipGet()); });
   hub.addEventListener('click', function (e) {
     var b = e.target.closest('[data-go]'); if (!b) return;
     if (b.dataset.go === 'quran') quran(); else location.href = b.dataset.go;
@@ -1305,7 +1312,7 @@ body.mzInTop #surBar .mzTB{display:flex;align-items:center;gap:10px;width:100%;m
     $('vrSt').oninput = function () { c.st = +this.value; save(); };
     draw();
   })();
-  if (/[#&?]quran\b/.test(location.hash + location.search)) quran(); else if (first) hub.hidden = true; else fill();
+  if (/[#&?]quran\b/.test(location.hash + location.search)) quran(); else if (first) hub.hidden = true; else if (skipGet()) quran(true); else fill();
 })();
 </script>
 <div id="surBar" hidden></div>
@@ -1421,6 +1428,7 @@ body.mzInTop #surBar .mzTB{display:flex;align-items:center;gap:10px;width:100%;m
   <div class="row"><select id="optMushaf" aria-label="Mushaf"><option value="15">15-line Madani (clear font)</option><option value="13">13-line IndoPak (Taj Company print, your scanned pages)</option></select></div>
   <label class="tg"><input type="checkbox" id="optTrans"> English under each āyah — the āyāt one under another with their meaning (Talal Itani), scroll down the page</label>
   <h3>Tap to listen</h3>
+  <label class="tg"><input type="checkbox" id="optHubSkip"> Skip the opening menu: always open the Qur'an at the last page I read</label>
   <label class="tg"><input type="checkbox" id="optWordTap"> Tap a word to hear it, tap an āyah number to hear the whole āyah</label>
   <div class="row"><label for="optVRec">Āyah reciter</label><select id="optVRec" aria-label="Reciter for the āyah you tap"></select></div>
   <div class="row"><label for="optVLoop">Loop the āyah</label><select id="optVLoop" aria-label="Loop the āyah"><option value="1">Off (play once)</option><option value="3">3 times</option><option value="5">5 times</option><option value="10">10 times</option><option value="-1">Until I stop it</option></select></div>
