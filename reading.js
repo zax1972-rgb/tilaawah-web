@@ -118,7 +118,7 @@
         sp.onaudioprocess = (e) => { const c = new Float32Array(e.inputBuffer.getChannelData(0)); if (this.inSeg) this.pcm.push(c); else { this.pre.push(c); while (this.pre.length * 4096 > this.ac.sampleRate * 0.4) this.pre.shift(); } };
         VR.load(() => this.vrState()); this.vrState();
       }
-      if (this.seq.length) { const st = this.o.startAt ? this.o.startAt() : this.seq[0]; this.setNext(st || this.seq[0]); }
+      this.noHl = false; if (this.seq.length) { const st = this.o.startAt ? this.o.startAt() : this.seq[0]; if (st || !this.o.startAt) this.setNext(st || this.seq[0]); else this.noHl = true; }   // nothing to highlight on this page: no highlight at all
       this.on = true; this.btn.classList.add('on'); this.btn.querySelector('span').textContent = 'Done';
       this.bar.hidden = false; this.show();
       this.loop = setInterval(() => this.tick(), 100);
@@ -137,7 +137,7 @@
       r.onend = () => { if (this.on && this.sr === r) setTimeout(() => { try { r.start(); } catch (x) {} }, 250); };
       try { r.start(); } catch (e) { toast('Speech recognition could not start in this browser.'); return; }
       this.lastVoice = 0; this.started = performance.now(); this.pending = 0; this.seq = o_seq(this.o); this.idx = -1; this.cur = null;
-      if (this.seq.length) { const st = this.o.startAt ? this.o.startAt() : this.seq[0]; this.setNext(st || this.seq[0]); }
+      this.noHl = false; if (this.seq.length) { const st = this.o.startAt ? this.o.startAt() : this.seq[0]; if (st || !this.o.startAt) this.setNext(st || this.seq[0]); else this.noHl = true; }   // nothing to highlight on this page: no highlight at all
       this.on = true; this.btn.classList.add('on'); this.btn.querySelector('span').textContent = 'Done';
       this.bar.hidden = false; this.show(); this.vrState();
       this.loop = setInterval(() => { if (this.speaking) this.lastVoice = performance.now(); this.bar.classList.toggle('heard', !!this.speaking || performance.now() - this.lastVoice < 400); }, 100);
@@ -195,11 +195,11 @@
     keyOf(el) { return el && (this.o.keyOf ? this.o.keyOf(el) : el.dataset.k); },
     refOf(el) { const k = this.keyOf(el); return k && this.refs[k]; },
     rawOf(el) { const k = this.keyOf(el); return k && this.raw[k]; },
-    checkable() { const e = this.cfg && this.cfg.eng, nx = this.seq[this.idx + 1]; return e === 'web' ? !!this.sr && !!this.refOf(nx) : e === 'model' && VR.state === 'ready' && !!this.rawOf(nx); },
+    checkable() { if (this.noHl) return false; const e = this.cfg && this.cfg.eng, nx = this.seq[this.idx + 1]; return e === 'web' ? !!this.sr && !!this.refOf(nx) : e === 'model' && VR.state === 'ready' && !!this.rawOf(nx); },
     vrState() { const v = this.bar.querySelector('.vr'); if (!v) return;
       v.textContent = this.cfg && this.cfg.eng === 'web' ? (this.netErr ? '· speech recognition needs the internet' : this.lastHeard ? '· ' + this.lastHeard : '· listening') : VR.state === 'loading' ? `· getting voice recognition ready${VR.pc ? ' ' + VR.pc + '%' : ''}` : VR.state === 'error' ? '· voice recognition could not start' : this.lastHeard ? '· ' + this.lastHeard : '· listening'; },
     async heard(chunks) {
-      if (VR.state !== 'ready') return; if (this.busy) { (this.queue = this.queue || []).push(chunks); return; }
+      if (VR.state !== 'ready' || this.noHl) return; if (this.busy) { (this.queue = this.queue || []).push(chunks); return; }
       const first = this.idx + 1, cands = [];
       for (let i = Math.max(0, first - 1); i <= Math.min(this.seq.length - 1, first + 4); i++) { const r = this.rawOf(this.seq[i]); if (r) cands.push([i, r]); }
       if (!cands.length || !this.rawOf(this.seq[first])) return;
@@ -244,7 +244,7 @@
     // ---- the highlight that follows the reading ----
     setNext(el) { if (!this.seq) return; const i = this.seq.indexOf(el); if (i < 0) return; this.idx = i - 1; this.mark(null); this.markNext(el); },
     advance() {
-      if (!this.seq || !this.seq.length) return;
+      if (!this.seq || !this.seq.length || this.noHl) return;
       this.idx = Math.min(this.idx + 1, this.seq.length - 1);
       const el = this.seq[this.idx]; this.mark(el); this.markNext(null);
       const r = el.getBoundingClientRect(), top = 70, bot = innerHeight - 80;

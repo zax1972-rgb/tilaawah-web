@@ -6,13 +6,14 @@
           Diary.init({ book: 'br', pages: ..., side: true }) */
 (function () {
   const css = `@font-face{font-family:KidHand;src:url(../fonts/kidhand.woff2) format('woff2');font-display:swap}
-.dyW{position:absolute;transform:translate(-50%,-50%);font-family:KidHand,'Comic Sans MS',cursive;color:#1d4fb8;white-space:nowrap;pointer-events:none;z-index:2;line-height:1}
+.dyW{position:absolute;transform:translate(-50%,-50%);font-family:KidHand,'Comic Sans MS',cursive;color:#1d4fb8;white-space:nowrap;pointer-events:none;z-index:2;line-height:.85;text-align:center}
+.dyW b{display:block;font-weight:400}.dyW small{display:block;font-size:.42em;line-height:1}
 .dyW.tot{color:#c0392b;font-weight:700}
 .dySide{border:1px solid var(--bd,#d9d4c7);border-radius:10px;background:var(--card,#fff);overflow:hidden;font-size:14px;align-self:start}
 .dySide table{border-collapse:collapse;width:100%}
 .dySide th,.dySide td{border-bottom:1px solid var(--bd,#d9d4c7);padding:5px 8px;text-align:left}
 .dySide th{font-size:12px;color:var(--mut,#6b6b6b)}
-.dySide td.v{font-family:KidHand,'Comic Sans MS',cursive;color:#1d4fb8;font-size:19px;min-width:70px}
+.dySide td.v{font-family:KidHand,'Comic Sans MS',cursive;color:#1d4fb8;font-size:26px;line-height:1;min-width:80px}
 .dySide tr.tot td{font-weight:700}.dySide tr.tot td.v{color:#c0392b}
 .dySide tr.today td{background:rgba(255,214,0,.16)}`;
   const DAYS = ['Mon', 'Tues', 'Wed', 'Thur', 'Fri', 'Sat', 'Sun'];
@@ -37,9 +38,9 @@
         } else {
           const sp = o.spots[+id.replace(/\D/g, '')]; if (!sp) continue;
           pg.el.querySelectorAll(':scope > .dyW').forEach((e) => e.remove());
-          const fs = Math.max(11, pg.el.clientWidth * 0.032);
+          const fs = Math.max(18, pg.el.clientWidth * 0.062);
           vals.concat([tot]).forEach((v, i) => { if (!v) return; const e = document.createElement('span'); e.className = 'dyW' + (i === 7 ? ' tot' : '');
-            e.style.cssText = `left:${sp[0] + 3.95}%;top:${sp[2 + i]}%;font-size:${fs}px`; e.textContent = fmt(v); pg.el.appendChild(e); });
+            e.style.cssText = `left:${sp[0] + 3.95}%;top:${sp[2 + i] + (i === 7 ? 1.3 : 0)}%;font-size:${fs}px`; const m = Math.max(1, Math.round(v / 60)); e.innerHTML = `<b>${m}</b><small>min</small>`; pg.el.appendChild(e); });
         }
       }
     }
