@@ -655,15 +655,18 @@ body.full.rail #mic.on::after{inset:-4px}
 .w.selv{background:rgba(52,152,219,.28);border-radius:4px;box-shadow:0 0 0 2px rgba(52,152,219,.28)}
 .ov .sl{background:rgba(52,152,219,.32);mix-blend-mode:multiply}
 /* translation mode: the meaning of one āyah under the page; the mic gives way to back / next */
-#trmPanel{grid-column:1/-1;max-height:30vh;overflow:auto;margin:-6px -12px 4px;padding:10px 16px 8px;border-bottom:1px solid var(--line);font:17px/1.45 Georgia,"Noto Serif",serif;display:grid;grid-template-columns:auto 1fr;gap:4px 12px}
+footer{position:relative}
+#trmPanel{position:absolute;left:0;right:0;bottom:100%;z-index:6;max-height:30vh;overflow:auto;padding:10px 16px 8px;background:var(--paper);border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(0,0,0,.12);font:17px/1.45 Georgia,"Noto Serif",serif;display:grid;grid-template-columns:auto 1fr;gap:4px 12px}
 #trmPanel[hidden]{display:none}
+#trmPanel.up{position:fixed;bottom:auto;top:var(--trmTop,60px);border-top:0;border-bottom:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.12)}
 #trmPanel .n{font:600 15px/1.6 system-ui,sans-serif;color:var(--green)}
 #trmPanel .t{white-space:pre-line}
 #trmPanel .ld{grid-column:1/-1;opacity:.6}
 body.trMode #mic{display:none!important}
 #trmNav{display:none;gap:14px;align-items:center}
 body.trMode #trmNav{display:flex}
-#trmNav button{width:58px;height:58px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center}
+body.trMode footer .left{white-space:nowrap;text-overflow:ellipsis}
+#trmNav button{width:64px;height:64px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center}
 #trmNav svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .w.trm{background:rgba(245,214,90,.45);border-radius:4px;box-shadow:0 0 0 2px rgba(245,214,90,.45)}
 .ov .trm{background:rgba(245,214,90,.5);mix-blend-mode:multiply}

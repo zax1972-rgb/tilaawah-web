@@ -1466,8 +1466,16 @@ function trmShow() {
   const D = trmData(), s = sOfG(TRM.g), a = TRM.g - VOFF[s] + 1;
   P.innerHTML = D ? `<b class="n">${s}:${a}</b><div class="t"></div>` : '<div class="ld">Loading the translation…</div>';
   if (D) P.querySelector('.t').textContent = String((D[s - 1] || [])[a - 1] || '').trim();
-  P.scrollTop = 0;
-  clearTimeout(trmShow.t); trmShow.t = setTimeout(() => { try { sizeBook(); } catch (e) {} }, 60);   // the page makes room for it
+  P.scrollTop = 0;   // it lies over the foot of the page: the mushaf keeps its size
+  requestAnimationFrame(trmPlace);
+}
+function trmPlace() {      // the āyah being read would be under the panel: the panel moves to the top of the page instead
+  const P = $('#trmPanel'); if (!P || P.hidden) return;
+  P.classList.remove('up'); const hd = document.querySelector('header'); P.style.setProperty('--trmTop', (hd && !document.body.classList.contains('full') ? Math.round(hd.getBoundingClientRect().bottom) : 0) + 'px');
+  const hl = [...book.querySelectorAll('.w.trm, .ov .trm')].map((e) => e.getBoundingClientRect()).filter((r) => r.height);
+  if (!hl.length) return;
+  const pt = P.getBoundingClientRect().top, lo = Math.max(...hl.map((r) => r.bottom)), hi = Math.min(...hl.map((r) => r.top));
+  if (lo > pt) { P.classList.add('up'); const pb = P.getBoundingClientRect().bottom; if (hi < pb) P.classList.remove('up'); }   // too long for either: it stays at the foot
 }
 function trmGo(g, tapped) {
   g = Math.max(0, Math.min(6235, g)); TRM.g = g;
@@ -1490,7 +1498,7 @@ function trmMode(on) {
   }
   const mic = $('#mic'); if (mic && nav.previousElementSibling !== mic) mic.after(nav);   // in the mic's place (also on the side bars)
   if (on) { TRM.prev = opt.mode; if (opt.mode === 'hide') setMode('follow'); TRM.g = trmStartG(); paint(); trmShow(); toast('Translation: the arrows step through the āyāt · tap a word for its āyah'); }
-  else { if (TRM.prev === 'hide') setMode('hide'); trmShow(); paint(); setTimeout(() => { try { sizeBook(); } catch (e) {} }, 60); }
+  else { if (TRM.prev === 'hide') setMode('hide'); trmShow(); paint(); }
 }
 function mmMode(on) {
   if (on === MM.on) return;
