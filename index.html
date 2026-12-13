@@ -1196,7 +1196,7 @@ body.mzInTop #surBar .mzTB{display:flex;align-items:center;gap:10px;width:100%;m
 #surBar .mzTT{flex:none;font:600 12px/1 system-ui,sans-serif;color:#1f5c3a;direction:ltr;white-space:nowrap}
 </style>
 <style id="hubCss">
-#hub{position:fixed;inset:0;z-index:100000;overflow:auto;background:#10306a url(img/menu-velvet.jpg) center/cover no-repeat;color:#fffdf6;
+#hub{position:fixed;inset:0;z-index:100000;overflow:auto;background:url(img/menu-scene-portrait.webp) center bottom/100% auto no-repeat local,#10306a url(img/menu-velvet.jpg) center/cover no-repeat scroll;color:#fffdf6;
  display:flex;flex-direction:column;align-items:center;padding:max(22px,env(safe-area-inset-top)) 16px max(22px,env(safe-area-inset-bottom));font-family:system-ui,-apple-system,'Segoe UI',sans-serif}
 #hub[hidden]{display:none}
 #hub>*{flex-shrink:0}
@@ -1224,9 +1224,8 @@ body.mzInTop #surBar .mzTB{display:flex;align-items:center;gap:10px;width:100%;m
 @keyframes hubShine{0%{background-position:150% 0}16%{background-position:-50% 0}100%{background-position:-50% 0}}
 @keyframes hubGlow{0%,100%{box-shadow:inset 0 0 0 0 #e0b03c00}8%{box-shadow:inset 0 0 1cqw .2cqw #e0b03caa}18%{box-shadow:inset 0 0 0 0 #e0b03c00}}
 @media (prefers-reduced-motion:reduce){#hub .hHot::after,#hub .hHot::before{animation:none}}
-#hub .hScene{margin:auto -16px calc(-1 * max(22px,env(safe-area-inset-bottom)));width:calc(100% + 32px);aspect-ratio:1080/980;background:url(img/menu-scene-portrait.webp) center bottom/100% 100% no-repeat;display:flex;align-items:flex-end;justify-content:center;padding-bottom:max(12px,env(safe-area-inset-bottom));pointer-events:none}
-@media (min-aspect-ratio:1/1){#hub .hScene{aspect-ratio:1920/760;background-image:url(img/menu-scene-landscape.webp)}}
-#hub .hScene .hFoot{margin:0;padding:4px 12px;border-radius:999px;background:#08183acc}
+@media (min-aspect-ratio:1/1){#hub{background-image:url(img/menu-scene-landscape.webp),url(img/menu-velvet.jpg)!important}}
+#hub .hFoot{position:relative;padding:4px 12px!important;border-radius:999px;background:#08183acc}
 #hub .hToday{background:#08183acc!important;color:#e9dcb0!important;box-shadow:0 2px 10px #0005}
 #hub .hSkip{background:#08183ad9!important;box-shadow:0 4px 14px #0005}
 #hub .hFoot{color:#f3e6bd!important;text-shadow:0 1px 3px #000c}
@@ -1290,7 +1289,7 @@ body.mzInTop #surBar .mzTB{display:flex;align-items:center;gap:10px;width:100%;m
       <label>How strict the checking is: <span id="vrStV"></span><input type="range" id="vrSt" min="1" max="10" step="1"><span class="ends"><span>Easy</span><span>Strict</span></span></label>
       <p class="note" id="vrNote"></p>
     </div></details>
-  <div class="hScene" aria-hidden="true"><div class="hFoot">SchoolTilaawah · Noor Ul Islam Primary School</div></div>
+  <div class="hFoot">SchoolTilaawah · Noor Ul Islam Primary School</div>
 </div>
 <script>
 /* Opening menu: Audio Qaaidah, Bridge to Quraan or the Qur'an. The Qur'an app loads underneath and waits until it is chosen. */
