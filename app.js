@@ -402,6 +402,7 @@ function paint13() {
     h += psPaint(p, a, b, front, box, mw, H);
     pe.querySelector('.ov').innerHTML = h;
   }
+  if (TRM.on) requestAnimationFrame(trmPlace);
 }
 function wordAt13(pe, ev) {          // which word was tapped on a scanned page
   const M = IMGM(), r = pe.getBoundingClientRect(), X = (ev.clientX - r.left) / r.width * 1000, Y = (ev.clientY - r.top) / r.height * M.H;
@@ -435,6 +436,7 @@ function paint() {
     if (el.className !== c) el.className = c;
   }
   if (TRANS()) { trHide(); trFollow(); }
+  if (TRM.on) requestAnimationFrame(trmPlace);
 }
 function ensureVisible() {
   if (!opt.turn || ptr >= E.length || MM.on) return;
@@ -1443,7 +1445,7 @@ function mmMenu() {
   t.querySelector('.mmCount').classList.add('open');
 }
 // ---- translation mode: the meaning of one āyah under the page, that āyah highlighted; the mic gives way to back / next ----
-const TRM = { on: false, g: -1 };
+var TRM = { on: false, g: -1 };
 function trmBook() { return EDITION !== 'school' && opt.tfBook === 'usm' ? 'usm' : 'en'; }
 function trmData() {
   const bk = trmBook(), D = bk === 'usm' ? TF.usm : TF.en;
@@ -1469,14 +1471,19 @@ function trmShow() {
   P.scrollTop = 0;   // it lies over the foot of the page: the mushaf keeps its size
   requestAnimationFrame(trmPlace);
 }
-function trmPlace() {      // the āyah being read would be under the panel: the panel moves to the top of the page instead
-  const P = $('#trmPanel'); if (!P || P.hidden) return;
-  P.classList.remove('up'); const hd = document.querySelector('header'); P.style.setProperty('--trmTop', (hd && !document.body.classList.contains('full') ? Math.round(hd.getBoundingClientRect().bottom) : 0) + 'px');
-  const hl = [...book.querySelectorAll('.w.trm, .ov .trm')].map((e) => e.getBoundingClientRect()).filter((r) => r.height);
-  if (!hl.length) return;
-  const pt = P.getBoundingClientRect().top, lo = Math.max(...hl.map((r) => r.bottom)), hi = Math.min(...hl.map((r) => r.top));
-  if (lo > pt) { P.classList.add('up'); const pb = P.getBoundingClientRect().bottom; if (hi < pb) P.classList.remove('up'); }   // too long for either: it stays at the foot
+function trmPlace() {      // the translation always sits at the foot; if it would cover the page, the top bar is hidden and the page slides up into its room (same size)
+  const B = document.body, P = $('#trmPanel'); B.classList.remove('trUp'); mainEl.style.transform = '';
+  if (!P || P.hidden) return;
+  P.style.maxHeight = '';
+  const pgs = [...book.querySelectorAll('.page')].map((e) => e.getBoundingClientRect()).filter((r) => r.height);
+  if (!pgs.length) return;
+  const ft = P.parentElement.getBoundingClientRect().top, low = Math.max(...pgs.map((r) => r.bottom)), need = Math.min(P.scrollHeight, innerHeight * 0.3);
+  let room = ft - low;
+  if (room < need) { const hd = document.querySelector('header'), hh = hd && getComputedStyle(hd).display !== 'none' ? hd.getBoundingClientRect().height : 0;
+    if (hh) { B.classList.add('trUp'); mainEl.style.transform = `translateY(${-Math.round(hh)}px)`; room += hh; } }
+  P.style.maxHeight = Math.max(44, Math.floor(room)) + 'px';   // never over the page: a long meaning scrolls inside the panel
 }
+addEventListener('resize', () => { if (TRM.on) requestAnimationFrame(trmPlace); });
 function trmGo(g, tapped) {
   g = Math.max(0, Math.min(6235, g)); TRM.g = g;
   const k0 = firstK(g); if (k0 < 0) return;
@@ -1498,7 +1505,7 @@ function trmMode(on) {
   }
   const mic = $('#mic'); if (mic && nav.previousElementSibling !== mic) mic.after(nav);   // in the mic's place (also on the side bars)
   if (on) { TRM.prev = opt.mode; if (opt.mode === 'hide') setMode('follow'); TRM.g = trmStartG(); paint(); trmShow(); toast('Translation: the arrows step through the āyāt · tap a word for its āyah'); }
-  else { if (TRM.prev === 'hide') setMode('hide'); trmShow(); paint(); }
+  else { if (TRM.prev === 'hide') setMode('hide'); trmShow(); paint(); trmPlace(); }
 }
 function mmMode(on) {
   if (on === MM.on) return;
