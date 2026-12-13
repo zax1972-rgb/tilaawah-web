@@ -1207,6 +1207,16 @@ body.mzInTop #surBar .mzTB{display:flex;align-items:center;gap:10px;width:100%;m
 #hub .hSub{margin:0;color:#e7dcbc;font-size:15px}
 #hub .hToday{margin-top:10px;font-size:13px;color:#d6c79a;background:#0003;border-radius:999px;padding:4px 12px}
 #hub .hToday b{color:#fff;font-variant-numeric:tabular-nums}
+#hub .hPoster{position:relative;container-type:inline-size;width:min(100%,1100px,calc((100dvh - 40px) * 1448 / 1086));margin:-6px 0 4px;border-radius:18px;overflow:hidden;box-shadow:0 10px 34px #0007}
+#hub .hPoster img{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
+#hub .hHot{position:absolute;padding:0;margin:0;border:0;background:transparent;border-radius:2.2cqw;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .12s,box-shadow .12s,transform .12s}
+#hub .hHot:hover{box-shadow:0 0 0 .35cqw #f2c94c}
+#hub .hHot:active{background:#ffffff40;transform:scale(.985)}
+#hub .hHot:focus-visible{outline:3px solid #f2c94c;outline-offset:2px}
+#hub .hHot i{position:absolute;right:2.5%;top:12%;font:600 max(9px,1.25cqw)/1.2 system-ui,sans-serif;color:#1f4d3a;background:#e8f1ea;border:1px solid #bcd6c4;border-radius:999px;padding:.25cqw .8cqw}
+#hub .hHot i[hidden]{display:none}@container (max-width:620px){#hub .hHot i{display:none}}
+#hub .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#hub .hToday{margin:12px 0 14px}
 #hub .hList{display:grid;gap:14px;width:min(100%,560px)}
 #hub .hCard{display:flex;align-items:center;gap:16px;width:100%;text-align:left;padding:16px 18px;border-radius:18px;border:1px solid #d9cfae;background:#fffdf6;color:#1b1b1b;
  cursor:pointer;box-shadow:0 8px 24px #0004;font:inherit;transition:transform .12s,box-shadow .12s}
@@ -1242,12 +1252,17 @@ body.mzInTop #surBar .mzTB{display:flex;align-items:center;gap:10px;width:100%;m
 </head>
 <body class="school">
 <div id="hub" role="dialog" aria-modal="true" aria-labelledby="hubTitle">
-  <div class="hTop"><img src="img/school-logo.png" alt="Noor Ul Islam Primary School"><h1 id="hubTitle" lang="ar" dir="rtl" class="hSalam">السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللهِ وَبَرَكَاتُهُ</h1><p class="hSub">What are you reading today?</p><div class="hToday" id="hubToday"></div></div>
+  <div class="hPoster">
+    <img src="img/menu.jpg" width="1448" height="1086" alt="SchoolTilaawah at Noor Ul Islam Primary School: Learn, Memorise, Revise">
+    <h1 id="hubTitle" class="vh">SchoolTilaawah menu</h1>
+    <button class="hHot" style="left:30.6%;top:48.2%;width:37.7%;height:8.3%" data-go="qaaidah/index.html" aria-label="Audio Qaaidah"><i data-t="qd"></i></button>
+    <button class="hHot" style="left:30.6%;top:57.1%;width:37.7%;height:7.8%" data-go="bridge/index.html" aria-label="Bridge to Quraan"><i data-t="br"></i></button>
+    <button class="hHot" style="left:30.6%;top:65.3%;width:37.7%;height:7.7%" data-go="quran" aria-label="The Qur'an"><i data-t="qn"></i></button>
+    <button class="hHot" style="left:30.5%;top:73.4%;width:37.9%;height:11.1%" id="hubMicGo" aria-label="Recitation and voice recognition settings"></button>
+  </div>
+  <div class="hToday" id="hubToday"></div>
   <div class="hList">
     <div class="hNote"><b>Please note:</b> the voice recognition is here to encourage your child to read every day, for at least 15 minutes. It cannot pick out mistakes and it does not replace a teacher. It works as a diary of your child's reading.</div>
-    <button class="hCard" data-go="qaaidah/index.html"><span class="hIco q1" aria-hidden="true">ا ب ت</span><span class="hTxt"><b>Audio Qaaidah</b><span>Letters and words · tap to hear, then tap <em>Read</em> and read aloud</span><i data-t="qd"></i></span><span class="hArr" aria-hidden="true">›</span></button>
-    <button class="hCard" data-go="bridge/index.html"><span class="hIco q2" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 17h20M4 17v-4M20 17v-4M2 13c4 0 6-5 10-5s6 5 10 5M8 17v-6M16 17v-6M12 17V8"/></svg></span><span class="hTxt"><b>Bridge to Quraan</b><span>Fluency practice · tap to hear, then tap <em>Read</em> and read aloud</span><i data-t="br"></i></span><span class="hArr" aria-hidden="true">›</span></button>
-    <button class="hCard" data-go="quran"><span class="hIco q3" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14c-3-.5-6 0-8 1.5zM12 6v14"/></svg></span><span class="hTxt"><b>The Qur'an</b><span>Recite from the mushaf · the app follows your reading</span><i data-t="qn"></i></span><span class="hArr" aria-hidden="true">›</span></button>
   </div>
   <label class="hSkip"><input type="checkbox" id="hubSkip"><span>Skip this menu: always open the Qur'an at the last page I read <small>You can switch this back in the Qur'an's Settings. The Menu button still brings this page back.</small></span></label>
   <details class="hMic" id="hubMic" open><summary><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Microphone and voice recognition<small id="hubMicNow">For the Audio Qaaidah and Bridge to Quraan</small></span><span class="chev">›</span></summary>
@@ -1285,6 +1300,7 @@ body.mzInTop #surBar .mzTB{display:flex;align-items:center;gap:10px;width:100%;m
   document.addEventListener('change', function (e) { if (e.target && (e.target.id === 'hubSkip' || e.target.id === 'optHubSkip')) skipSet(e.target.checked); });
   document.addEventListener('DOMContentLoaded', function () { skipSet(skipGet()); });
   hub.addEventListener('click', function (e) {
+    if (e.target.closest('#hubMicGo')) { var m = document.getElementById('hubMic'); m.open = true; m.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     var b = e.target.closest('[data-go]'); if (!b) return;
     if (b.dataset.go === 'quran') quran(); else location.href = b.dataset.go;
   });
