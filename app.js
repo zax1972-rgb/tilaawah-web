@@ -610,7 +610,7 @@ function ghLoad() {
   fetch('data/siraj.json').then((r) => r.json()).then((j) => { j.byG = new Map(); j.e.forEach((x, i) => { if (!j.byG.has(x[0])) j.byG.set(x[0], []); j.byG.get(x[0]).push(i); }); GH = j; ghLast = ''; ghUpdate(); TF.last = ''; tfUpdate(); }).catch(() => { GH = null; });
 }
 // ---- tafseer mode (two-page view): the page opposite the one being recited or played shows the tafseer ----
-const TFB = EDITION === 'school' ? [['en', 'The Qur’an in Modern English — Talal Itani'], ['siraj', 'السراج في بيان غريب القرآن — al-Sirāj, with Lane’s Lexicon']]
+const TFB = EDITION === 'school' ? [['en', 'The Qur’an in Modern English — Talal Itani'], ['usm', 'The Meanings of the Noble Qur’an — Mufti Taqi Usmani'], ['siraj', 'السراج في بيان غريب القرآن — al-Sirāj, with Lane’s Lexicon'], ['root', 'الجذور — Root word meanings (Quranic Arabic Corpus · Lane)']]
   : [['en', 'English translation — Talal Itani'], ['words', 'السراج في بيان غريب القرآن — al-Sirāj, Arabic only'], ['siraj', 'al-Sirāj with Lane’s Lexicon'], ['jal', 'تفسير الجلالين — Tafsīr al-Jalālayn'], ['irab', 'إعراب القرآن — al-Daʿʿās, Ḥumaydān & Qāsim'], ['asbab', 'أسباب النزول — al-Wāḥidī'], ['ahkam', 'أحكام الآيات — al-Suyūṭī, al-Iklīl'], ['jassas', 'أحكام القرآن — al-Jaṣṣāṣ'], ['root', 'الجذور — Root words (Quranic Arabic Corpus · Lane)']];
 const TFB_AR = { root: 'الجذور', en: 'English', words: 'معاني الكلمات', siraj: 'السراج · Lane', jal: 'الجلالين' };
 const tfIsSj = () => opt.tfBook === 'siraj' || opt.tfBook === 'words';
@@ -1446,7 +1446,7 @@ function mmMenu() {
 }
 // ---- translation mode: the meaning of one āyah under the page, that āyah highlighted; the mic gives way to back / next ----
 var TRM = { on: false, g: -1 };
-function trmBook() { return EDITION !== 'school' && opt.tfBook === 'usm' ? 'usm' : 'en'; }
+function trmBook() { return opt.tfBook === 'usm' ? 'usm' : 'en'; }
 function trmData() {
   const bk = trmBook(), D = bk === 'usm' ? TF.usm : TF.en;
   if (Array.isArray(D)) return D;
@@ -1835,6 +1835,8 @@ function tfLoad() {
     fetch('data/asbab.json').then((r) => r.json()).then((j) => { TF.asbab = j; TF.last = ''; tfUpdate(); }).catch(() => { TF.asbab = null; }); return; }
   if (opt.tfBook === 'irab') { if (TF.irab) return; TF.irab = 'loading';
     fetch('data/irab.json').then((r) => r.json()).then((j) => { TF.irab = j; TF.last = ''; tfUpdate(); }).catch(() => { TF.irab = null; }); return; }
+  if (opt.tfBook === 'usm') { if (TF.usm) return; TF.usm = 'loading';
+    fetch('data/usmani.json').then((r) => r.json()).then((j) => { TF.usm = j; TF.last = ''; tfUpdate(); }).catch(() => { TF.usm = null; }); return; }
   if (opt.tfBook === 'jal') { if (TF.jal) return; TF.jal = 'loading';
     fetch('data/jalalayn.json').then((r) => r.json()).then((j) => { TF.jal = j; TF.last = ''; tfUpdate(); }).catch(() => { TF.jal = null; }); return; }
   if (TF.en) return; TF.en = 'loading';
@@ -1897,7 +1899,7 @@ function tfUpdate(fresh) {
   if (P.parentElement !== other) { other.appendChild(P); }
   other.classList.add('tfCover'); P.classList.add('on');
   const r = other.getBoundingClientRect();
-  const book_ = TJ.on ? 'tj' : ['siraj', 'words', 'jal', 'irab', 'asbab', 'ahkam', 'jassas', 'root'].includes(opt.tfBook) ? opt.tfBook : 'en', key = (TJ.on ? 'tj:' + g + ':' + tjUpTo(g) : book_ + ':' + pNow + (book_ === 'root' ? ':' + TF.rootK : '')) + ':' + Math.round(r.width) + 'x' + Math.round(r.height);
+  const book_ = TJ.on ? 'tj' : ['siraj', 'words', 'jal', 'irab', 'asbab', 'ahkam', 'jassas', 'root', 'usm'].includes(opt.tfBook) ? opt.tfBook : 'en', key = (TJ.on ? 'tj:' + g + ':' + tjUpTo(g) : book_ + ':' + pNow + (book_ === 'root' ? ':' + TF.rootK : book_ === 'usm' ? ':' + TF.usmK : '')) + ':' + Math.round(r.width) + 'x' + Math.round(r.height);
   if (key !== TF.last) {
     if (book_ === 'tj') { if (!Array.isArray(TJ.data)) { P.innerHTML = '<div class="tfLoading">…</div>'; return; } TF.last = key; const same = TF.g === g && P.classList.contains('tjOn') && TF.tjSel === tjSel && P.querySelector('.tjRows');
       P.classList.add('tjOn'); P.style.fontSize = (Math.max(13, Math.min(20, r.width / 26)) * (store.get('tjSz', 100) / 100)).toFixed(1) + 'px';
@@ -1909,7 +1911,7 @@ function tfUpdate(fresh) {
       const nw = P.querySelector('.tjRow.now');          // scroll only when the word being read is about to leave the view
       if (nw) { const top = nw.offsetTop - P.scrollTop, bot = top + nw.offsetHeight; if (bot > P.clientHeight * 0.8 || top < 0) P.scrollTo({ top: Math.max(0, nw.offsetTop - P.clientHeight * 0.12), behavior: 'smooth' }); }
       return; }
-    const data = book_ === 'root' ? true : book_ === 'siraj' || book_ === 'words' ? (GH && GH.e ? GH : null) : book_ === 'jal' ? (Array.isArray(TF.jal) ? TF.jal : null) : book_ === 'irab' ? (Array.isArray(TF.irab) ? TF.irab : null) : book_ === 'asbab' ? (TF.asbab && typeof TF.asbab === 'object' ? TF.asbab : null) : book_ === 'ahkam' ? (TF.ahkam && typeof TF.ahkam === 'object' ? TF.ahkam : null) : book_ === 'jassas' ? (TF.jassas && typeof TF.jassas === 'object' ? TF.jassas : null) : (Array.isArray(TF.en) ? TF.en : null);
+    const data = book_ === 'root' ? true : book_ === 'usm' ? (Array.isArray(TF.usm) ? TF.usm : null) : book_ === 'siraj' || book_ === 'words' ? (GH && GH.e ? GH : null) : book_ === 'jal' ? (Array.isArray(TF.jal) ? TF.jal : null) : book_ === 'irab' ? (Array.isArray(TF.irab) ? TF.irab : null) : book_ === 'asbab' ? (TF.asbab && typeof TF.asbab === 'object' ? TF.asbab : null) : book_ === 'ahkam' ? (TF.ahkam && typeof TF.ahkam === 'object' ? TF.ahkam : null) : book_ === 'jassas' ? (TF.jassas && typeof TF.jassas === 'object' ? TF.jassas : null) : (Array.isArray(TF.en) ? TF.en : null);
     if (!data) { P.innerHTML = '<div class="tfLoading">…</div>'; return; }
     TF.last = key; P.classList.remove('tjOn');
     const [a, b] = pageRange[pNow], gs = []; for (let x = a; x < b; x++) if (W[x].s && gs[gs.length - 1] !== W[x].v) gs.push(W[x].v);
@@ -1919,6 +1921,12 @@ function tfUpdate(fresh) {
       h += `<div class="tfHead">Root words<small>Quranic Arabic Corpus · Lane’s Lexicon</small></div>`;
       h += here ? `<div class="rootWH"><span lang="ar">${ilmEsc(W[k].n)}</span><small>${ilmRef(W[k].v)}</small></div><div class="rootP">${rootHTML(k)}</div>`
         : '<div class="tfNone">Tap any word on the page to see its root: the root\'s meaning, this word\'s form, the other words made from the root, and where else it comes in the Qur\'an.</div>';
+    } else if (book_ === 'usm') {                    // Mufti Taqi Usmani: tap a word for its āyah's meaning
+      const k = TF.usmK, here = k >= 0 && W[k] && W[k].p === pNow;
+      h += `<div class="tfHead">The Meanings of the Noble Qur’an<small>Mufti Taqi Usmani</small></div>`;
+      if (here) { const x = W[k].v, s = sOfG(x), ay = x - VOFF[s] + 1, esc = (t) => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+        h += `<div class="rootWH"><span lang="ar">${ilmEsc(W[k].n)}</span><small>${NAMES[s - 1]} ${s}:${ay}</small></div><p class="tfV usmV" data-g="${x}"><span class="tfN">${ay}</span>${esc((TF.usm[s - 1] || [])[ay - 1])}</p>`; }
+      else h += '<div class="tfNone">Tap any word on the page to see the meaning of its āyah here.</div>';
     } else if (book_ === 'en') {
       h += `<div class="tfHead">${[...new Set(gs.map(sOfG))].map((s) => NAMES[s - 1]).join(' · ')}<small>The Qur’an in Modern English · Talal Itani</small></div>`;
       for (const x of gs) { const s = sOfG(x), ay = x - VOFF[s] + 1; if (ay === 1) h += `<div class="tfSur">${s}. ${NAMES[s - 1]} <span lang="ar">${AR[s - 1]}</span></div>`; h += `<p class="tfV" data-g="${x}"><span class="tfN">${ay}</span>${(TF.en[s - 1] || [])[ay - 1] || ''}</p>`; }
@@ -5082,15 +5090,15 @@ async function copyText(t) {
   ta.remove(); return ok;
 }
 // the selected tafseer book's text for one āyah, as plain text
-const TF_SHORT = { en: 'English', words: 'معاني الكلمات', siraj: 'al-Sirāj', jal: 'الجلالين', irab: 'الإعراب', asbab: 'أسباب النزول', ahkam: 'الأحكام', jassas: 'الجصاص' };
+const TF_SHORT = { en: 'English', usm: 'Usmani', words: 'معاني الكلمات', siraj: 'al-Sirāj', jal: 'الجلالين', irab: 'الإعراب', asbab: 'أسباب النزول', ahkam: 'الأحكام', jassas: 'الجصاص' };
 function tfBookData(bk) {
-  return bk === 'siraj' || bk === 'words' ? (GH && GH.e && GH.byG ? GH : null) : bk === 'jal' ? (Array.isArray(TF.jal) ? TF.jal : null) : bk === 'irab' ? (Array.isArray(TF.irab) ? TF.irab : null)
+  return bk === 'usm' ? (Array.isArray(TF.usm) ? TF.usm : null) : bk === 'siraj' || bk === 'words' ? (GH && GH.e && GH.byG ? GH : null) : bk === 'jal' ? (Array.isArray(TF.jal) ? TF.jal : null) : bk === 'irab' ? (Array.isArray(TF.irab) ? TF.irab : null)
     : bk === 'asbab' ? (TF.asbab && TF.asbab !== 'loading' ? TF.asbab : null) : bk === 'ahkam' ? (TF.ahkam && TF.ahkam !== 'loading' ? TF.ahkam : null)
     : bk === 'jassas' ? (TF.jassas && TF.jassas !== 'loading' ? TF.jassas : null) : (Array.isArray(TF.en) ? TF.en : null);
 }
 function tfPlain(bk, D, g) {
   const s = sOfG(g), a = g - VOFF[s] + 1, key = s + ':' + a, braces = (t) => String(t || '').replace(/\{([^{}]*)\}/g, '﴿$1﴾');
-  if (bk === 'en' || bk === 'jal' || bk === 'irab') return String((D[s - 1] || [])[a - 1] || '').trim();
+  if (bk === 'en' || bk === 'usm' || bk === 'jal' || bk === 'irab') return String((D[s - 1] || [])[a - 1] || '').trim();
   if (bk === 'asbab' || bk === 'jassas') return (D[key] || []).map((e) => braces(e.h) + '\n' + braces(e.t)).join('\n\n').trim();
   if (bk === 'ahkam') return (D[key] || []).map(braces).join('\n').trim();
   return (D.byG.get(g) || []).map((i) => {           // al-Sirāj: word — meaning (root), with Lane's English for "siraj"
@@ -5112,7 +5120,7 @@ async function selText(withTf) {
     for (let g = lo; g <= hi; g++) {
       const a = g - VOFF[s] + 1, ar = TJ.data[g][0].join(' ') + ' ﴿' + arNum(a) + '﴾';
       if (!withTf) { v.push(ar); continue; }
-      const t = tfPlain(bk, D, g); v.push(ar + (t ? '\n' + (bk === 'en' ? a + '. ' : '') + t : ''));
+      const t = tfPlain(bk, D, g); v.push(ar + (t ? '\n' + (bk === 'en' || bk === 'usm' ? a + '. ' : '') + t : ''));
     }
     parts.push(v.join(withTf ? '\n\n' : ' ') + '\n— ' + ref);
   }
@@ -5593,7 +5601,7 @@ function wire() {
     }
   };
   $('#bStats').onclick = () => { showStats(); openSheet('#sStats'); };
-  $('#tfBtn').onclick = () => EDITION === 'school' ? tfToggle() : tfMenu();
+  $('#tfBtn').onclick = () => tfMenu();   // the list of books (the school version now has four too)
   $('#anBtn').onclick = () => annMode(!AN.on);
   ilmInit(); if (EDITION === 'school') $('#ilmBtn').remove();
   $('#mmBtn').onclick = () => mmMode(!MM.on);
@@ -5634,7 +5642,7 @@ function wire() {
   const pickWord = (e) => {
     if (ILM.on) { if (ILM.tool === 'read') { const t = tapTarget(e); if (t) ilmWord(t[1]); } return; }
     if (TRM.on) { const t = tapTarget(e); if (t) trmGo(W[t[1]].v, true); return; }
-    if (TF.on && opt.tfBook === 'root' && !listening && !TJ.on) { const t = tapTarget(e); if (t) { TF.rootK = t[1]; TF.last = null; tfUpdate();
+    if (TF.on && (opt.tfBook === 'root' || opt.tfBook === 'usm') && !listening && !TJ.on) { const t = tapTarget(e); if (t) { if (opt.tfBook === 'usm') TF.usmK = t[1]; else TF.rootK = t[1]; TF.last = null; tfUpdate();
       book.querySelectorAll('.ilmHit').forEach((x) => x.classList.remove('ilmHit')); const we = book.querySelector(`.w[data-k="${t[1]}"]`); if (we) we.classList.add('ilmHit'); } return; }
     if (TJ.on && !listening) { const t = tapTarget(e); if (t) { tjStopAny(); TJ.g = W[t[1]].v; const kk = firstK(TJ.g); if (eOf[kk] >= 0) ptr = eOf[kk]; TJ.sig = ''; tjTick(); } return; }
     if (MM.on) { const t = tapTarget(e); if (t && !listening) { mmAudioStop(); tapPlay(t[0], t[1]); } return; }
