@@ -4224,9 +4224,11 @@ async function schFetch(k, sid, want = {}) {
   if (!S.cls || now - (S.at || 0) > LG_CLS_TTL || want.force) {
     const m = monKey(), cls = await fsList(k, `/schools/${sid}/classes`), old = new Map((S.cls || []).map((c) => [c.id, c]));
     S.cls = await Promise.all(cls.map(async (c) => {
-      let agg = { rd: 0, mem: 0, n: 0 };
-      try { const [t, n] = await Promise.all([fsAgg(k, c.id, 'm', 'EQUAL', m, [fsSum('rd'), fsSum('mem')]), fsAgg(k, c.id, 'dev', 'NOT_EQUAL', '', [{ alias: 'n', count: {} }])]); agg = { ...t, n: n.n || 0 }; } catch (e) {}
-      const o = old.get(c.id); return { ...c, agg, kids: o && o.kids }; }));
+      let agg = { rd: 0, mem: 0, n: 0 }, kids = null;
+      try { const [t, n] = await Promise.all([fsAgg(k, c.id, 'm', 'EQUAL', m, [fsSum('rd'), fsSum('mem')]), fsAgg(k, c.id, 'dev', 'NOT_EQUAL', '', [{ alias: 'n', count: {} }])]); agg = { ...t, n: n.n || 0 }; }
+      catch (e) {   // Firestore refused the sum (e.g. its index is missing): read the pupils and add them up here instead
+        try { kids = await fsList(k, `/classes/${c.id}/students`); agg = kids.reduce((a, x) => { if (x.m === m) { a.rd += x.rd || 0; a.mem += x.mem || 0; } if (x.dev) a.n++; return a; }, { rd: 0, mem: 0, n: 0 }); } catch (e2) {} }
+      const o = old.get(c.id); return { ...c, agg, kids: kids || (o && o.kids) }; }));
     S.at = now;
   }
   if (want.kids && (!S.kat || now - S.kat > LG_KIDS_TTL || want.force || S.cls.some((c) => !c.kids))) {
@@ -4305,7 +4307,8 @@ async function weekTop() {
   store.set('wkSeen', lw); if (!L.S) return false;
   const v = (k) => (k.w === lw ? k.wrd || 0 : k.pw === lw ? k.pwrd || 0 : 0);
   let cls; try { cls = await fsList('kid', `/schools/${L.S.sid}/classes`); } catch (e) { return false; }
-  const tot = (await Promise.all(cls.map(async (c) => { try { const [a, b] = await Promise.all([fsAgg('kid', c.id, 'w', 'EQUAL', lw, [fsSum('wrd')]), fsAgg('kid', c.id, 'pw', 'EQUAL', lw, [fsSum('pwrd')])]); return { c, t: (a.wrd || 0) + (b.pwrd || 0) }; } catch (e) { return { c, t: 0 }; } }))).sort((a, b) => b.t - a.t);
+  const tot = (await Promise.all(cls.map(async (c) => { try { const [a, b] = await Promise.all([fsAgg('kid', c.id, 'w', 'EQUAL', lw, [fsSum('wrd')]), fsAgg('kid', c.id, 'pw', 'EQUAL', lw, [fsSum('pwrd')])]); return { c, t: (a.wrd || 0) + (b.pwrd || 0) }; }
+    catch (e) { try { const ks = await fsList('kid', `/classes/${c.id}/students`); return { c, t: ks.reduce((n, k) => n + (k.w === lw ? k.wrd || 0 : k.pw === lw ? k.pwrd || 0 : 0), 0) }; } catch (e2) { return { c, t: 0 }; } } }))).sort((a, b) => b.t - a.t);
   if (!tot.length || !tot[0].t || tot[0].c.id !== CLS.cid) return false;
   const c = { ...tot[0].c, kids: L.kids }, top = c.kids.filter((k) => v(k) > 0).sort((a, b) => v(b) - v(a)).slice(0, 3).map((k) => k.name), time = fmtRd(tot[0].t).replace(/<[^>]+>/g, '');
   return new Promise((done) => Celebrate.show('week', { cls: c.name, names: top, name: c.name, top: `Top class of the week – ${c.name}`, title: 'Top class of the week!',
