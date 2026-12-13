@@ -95,6 +95,21 @@
       bar.innerHTML = '<span class="dot"></span><span><small>' + this.name + ' today</small> <b class="t">0:00</b></span><small class="vr"></small>';
       document.body.appendChild(bar); this.bar = bar;
       addEventListener('pagehide', () => this.flush());
+      // time also counts without the microphone: tapping boxes to hear them (and the sound playing) keeps the clock going;
+      // after 20 s with no tap and nothing playing it stops
+      this.act = 0; this.actEl = null; this.playing = 0;
+      const touch = (e) => { if (e.target.closest && e.target.closest('#rdBar, #rdBtn, .rdBtn, header, #bar, nav, .dySide')) return; this.act = performance.now(); this.actEl = e.target; };
+      document.addEventListener('pointerdown', touch, true);
+      const R = this, pl = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function () { R.act = performance.now(); if (!this._rdHook) { this._rdHook = 1; this.addEventListener('playing', () => { R.playing++; }); const off = () => { R.playing = Math.max(0, R.playing - 1); R.act = performance.now(); }; this.addEventListener('pause', off); this.addEventListener('ended', off); } return pl.apply(this, arguments); };
+      setInterval(() => {
+        if (this.on || document.hidden || !this.act) return;            // while Read is on, the voice counts the time instead
+        if (!this.playing && performance.now() - this.act > 20000) return;
+        this.pending = (this.pending || 0) + 1;
+        const sec = this.actEl && this.actEl.closest && this.actEl.closest('section[id]'), pg = sec ? sec.id : this.pageNow();
+        if (pg) { this.pgPend = this.pgPend || {}; this.pgPend[pg] = (this.pgPend[pg] || 0) + 1; }
+        if (this.pending >= 5) this.flush();
+      }, 1000);
       document.addEventListener('visibilitychange', () => { if (document.hidden && this.on) this.stop(true); });
     },
     async start() {
