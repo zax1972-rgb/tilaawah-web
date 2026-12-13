@@ -5,7 +5,7 @@
    Usage: Passes.init({ ty: 'q' | 'b', items: () => [elements in reading order], posOf: (test) => index, labelAt: (test) => element }) */
 (function () {
   const css = `
-.psOk{background:rgba(110,200,120,.30)!important;box-shadow:inset 0 0 0 1px rgba(60,160,80,.35)}
+.psOk{background:rgba(140,210,145,.16)!important;box-shadow:inset 0 0 0 1px rgba(80,170,100,.18)}
 .psLbl{display:inline-block;font:600 11px/1.3 system-ui,sans-serif;background:#e6f6e6;color:#1d6b35;border:1px solid #9fd5a8;border-radius:8px;padding:1px 7px;white-space:nowrap;margin:2px 4px}
 .psLbl.abs{position:absolute;top:4px;right:4px;z-index:3}
 .psGo{animation:psGo 1s infinite;outline:3px solid #ff8a00!important;outline-offset:-1px}
