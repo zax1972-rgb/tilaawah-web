@@ -4173,6 +4173,7 @@ const fruitImg = (k) => (k && /^[a-z]+$/.test(k) ? `<img class="av fr" src="img/
 const lgDelB = (a, v, t) => `<button class="lgDel" data-${a}="${clsEsc(v)}" title="${clsEsc(t)}" aria-label="${clsEsc(t)}"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
 const LG = { tab: 't', sv: 'c', sc: 'c', cl: '', ed: null };   // ed: set while a teacher's own league is drawn (their classes can be deleted from it)   // … and the class opened from the school league   // metric, school view (classes / pupils), scope (my class / whole school)
 const lgTch = () => opt.role === 'teacher' && !!FBS.tch;   // teachers see every pupil of every class; pupils see the top 10
+const lgEx = (c) => /^\s*ex[\s-]*(students?|pupils?)\b/i.test((c && c.name) || '');   // the Ex-Students group: only its class total shows to the rest of the madrasah
 function lgTop(rows, n = 10) { if (lgTch() || rows.length <= n) return rows; const top = rows.slice(0, n), mi = rows.findIndex((r) => r.me); if (mi >= n) top.push({ ...rows[mi], gap: 1, pos: mi + 1 }); return top; }
 function lgView(c, kids, me, at) {
   const m = monKey(), key = LG.tab === 't' ? 'rd' : 'mem', joined = kids.filter((k) => k.dev);
@@ -4273,7 +4274,7 @@ function schView(S, myCid, mySid) {
   const m = monKey(), key = LG.tab === 't' ? 'rd' : 'mem', val = (k) => (k.m === m ? (k[key] || 0) : 0), byC = LG.sv === 'c';
   const rows = byC
     ? S.cls.map((c) => { const j = c.kids ? c.kids.filter((k) => k.dev) : { length: (c.agg && c.agg.n) || 0 }, tot = c.kids ? c.kids.reduce((a, k) => a + val(k), 0) : ((c.agg && c.agg[key]) || 0), avg = j.length ? Math.round(tot / j.length) : 0; return { id: c.id, own: !!(LG.ed && LG.ed.own.has(c.id)), n: c.name, sub: `${c.teacher ? c.teacher + ' · ' : ''}${j.length} pupil${j.length === 1 ? '' : 's'}${j.length ? ' · ' + (LG.tab === 't' ? fmtRd(avg).replace(/<[^>]+>/g, '') : avg + ' āyāt') + ' each' : ''}`, v: tot, me: c.id === myCid }; })
-    : S.cls.flatMap((c) => c.kids.filter((k) => !k.teacher && (k.dev || val(k))).map((k) => ({ n: k.name, sub: c.name, v: val(k), me: c.id === myCid && k.id === mySid, f: k.fruit, dk: LG.ed && LG.ed.own.has(c.id) ? c.id + '|' + k.id + '|' + k.name : '' })));
+    : S.cls.filter((c) => !lgEx(c) || lgTch() || c.id === myCid).flatMap((c) => c.kids.filter((k) => !k.teacher && (k.dev || val(k))).map((k) => ({ n: k.name, sub: c.name, v: val(k), me: c.id === myCid && k.id === mySid, f: k.fruit, dk: LG.ed && LG.ed.own.has(c.id) ? c.id + '|' + k.id + '|' + k.name : '' })));
   rows.sort((a, b) => b.v - a.v || a.n.localeCompare(b.n));
   const show = byC ? rows : lgTop(rows);
   const pupils = S.cls.reduce((a, c) => a + (c.kids ? c.kids.filter((k) => k.dev).length : (c.agg && c.agg.n) || 0), 0);
