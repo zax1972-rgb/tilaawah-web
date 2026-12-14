@@ -334,6 +334,14 @@ function psBuild() {
   if (PS.mt && VOFF[PS.mt[0]]) PSG.mt = VOFF[PS.mt[0]] + Math.max(1, PS.mt[1]) - 1;
   if (PS.rt && VOFF[PS.rt[0]]) PSG.rt = VOFF[PS.rt[0]] + Math.max(1, PS.rt[1]) - 1;
 }
+// a whole surah passed at school (memorised or recited, in one or more tests): the date it was completed, else ''
+function psSurah(s) {
+  if (EDITION !== 'school') return '';
+  if (!PSG) psBuild(); if (!PSG || (!PSG.m.size && !PSG.r.size) || !VOFF[s]) return '';
+  const g1 = s < 114 ? VOFF[s + 1] : 6236; let last = '';
+  for (let g = VOFF[s]; g < g1; g++) { const i = PSG.m.get(g) || PSG.r.get(g); if (!i) return ''; if (String(i.d) > last) last = String(i.d); }
+  try { return new Date(last).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return last; }
+}
 async function psLoad(force) {   // this pupil's passes, copied onto their SchoolTilaawah record by Fruitful Deeds
   if (!CLS.cid || !CLS.sid || !FBS.kid) return;
   if (!force && Date.now() - store.get('psAt', 0) < 20 * 60000) return;
@@ -5556,7 +5564,8 @@ function buildGo() {
   const fill = (p) => `style="--p:${p}%"${p >= 100 ? ' class="full"' : ''}`;
   const pc = (p) => p ? `<span class="pc">${p}%</span>` : '';
   $('#tS').innerHTML = NAMES.map((n, i) => { const p = share(VOFF[i + 1], i < 113 ? VOFF[i + 2] : 6236);
-    return `<button data-s="${i + 1}" ${fill(p)}><span class="n">${i + 1}</span><span>${n}<small>${VC[i]} āyāt · page ${PN(Q.sp[i])}${p ? ' · ' + pc(p) : ''}</small></span><span class="ar">${AR[i]}</span></button>`; }).join('');
+    const ok = psSurah(i + 1);   // passed at school: Ustaadh's stamp under the name, with the date
+    return `<button data-s="${i + 1}" ${fill(p)}><span class="n">${i + 1}</span><span>${n}<small>${VC[i]} āyāt · page ${PN(Q.sp[i])}${p ? ' · ' + pc(p) : ''}</small></span><span class="ar${ok ? ' psd' : ''}">${AR[i]}${ok ? `<span class="psSt"><img src="${clsEsc((schLook() || {}).stamp || 'img/stamp.png')}" alt="Passed"><small>${ok}</small></span>` : ''}</span></button>`; }).join('');
   $('#tJ').innerHTML = JUZ.map((j, i) => { const p = share(juzStartG[i], i < 29 ? juzStartG[i + 1] : 6236);
     return `<button data-j="${i}" ${fill(p)}>Juz ${i + 1}<br><small class="note">p. ${PN(j[2])}</small>${p ? '<br>' + pc(p) : ''}</button>`; }).join('');
   const wk = manzilWeek();
