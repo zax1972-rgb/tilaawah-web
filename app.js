@@ -66,7 +66,7 @@ async function loadData() {
 const BIG_DEVICE = Math.min(screen.width, screen.height) >= 600;   // a large tablet (or a PC screen)
 let NP = 604, M13 = null, MS = null, PR15, SP15, JP15, surahLastW;
 // the scanned-page map in use for the pages on screen: 13-line IndoPak, or the personal scans (pages without a scan use the font pages)
-const SCANM = () => opt.mushaf === 'scan' || opt.mushaf === 'print', MSS = {};
+const SCANM = () => opt.mushaf === 'scan' || opt.mushaf === 'print' || opt.mushaf === 'diary', MSS = {};
 const IMGM = (p) => (opt.trans ? null : opt.mushaf === '13' && M13 ? M13 : SCANM() && MS && (p || shown[0] || page) <= MS.n ? MS : null);
 const IS13 = () => opt.mushaf === '13' && !!M13;
 const PN = (p) => (IS13() ? p + 1 : p);        // printed page number (the 13-line print starts al-Fātiḥah on page 2)
@@ -330,7 +330,8 @@ function psBuild() {
   PSG = { m: new Map(), r: new Map(), mt: -1, rt: -1 };
   if (!PS || !Array.isArray(PS.t) || !VOFF.length) return;
   for (const x of PS.t) { const [ty, d, by, s, a, b] = x; if ((ty !== 'm' && ty !== 'r') || !s || !b || !VOFF[s]) continue;
-    const info = { ty, d, by, g0: VOFF[s] + (a || 1) - 1, g1: VOFF[s] + b - 1 }; for (let g = info.g0; g <= info.g1; g++) PSG[ty].set(g, info); }
+    const info = { ty, d, by, g0: VOFF[s] + (a || 1) - 1, g1: VOFF[s] + b - 1 }; for (let g = info.g0; g <= info.g1; g++) PSG[ty].set(g, info);
+    if (x[6]) { const k = firstK(info.g1); if (k >= 0 && W[k]) { PSG.cm = PSG.cm || {}; PSG.cm[W[k].p] = x[6]; } } }
   if (PS.mt && VOFF[PS.mt[0]]) PSG.mt = VOFF[PS.mt[0]] + Math.max(1, PS.mt[1]) - 1;
   if (PS.rt && VOFF[PS.rt[0]]) PSG.rt = VOFF[PS.rt[0]] + Math.max(1, PS.rt[1]) - 1;
 }
@@ -343,6 +344,53 @@ function psSurah(s) {
   if (!PSG) psBuild(); if (!PSG || (!PSG.m.size && !PSG.r.size) || !VOFF[s]) return '';
   const g1 = s < 114 ? VOFF[s + 1] : 6236; let last = '';
   for (let g = VOFF[s]; g < g1; g++) { const i = PSG.m.get(g) || PSG.r.get(g); if (!i) return ''; if (String(i.d) > last) last = String(i.d); }
+  try { return new Date(last).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return last; }
+}
+// ---- the school's diary mushaf (15-line pages with a weekly time diary, comments box and pass-stamp box) ----
+const PGQ = store.get('pgq', {});   // seconds read on each page, each day: { page: { 'YYYY-MM-DD': secs } }
+function pgTick() {
+  if (EDITION !== 'school') return;
+  const k = E.length ? E[Math.min(ptr, E.length - 1)] : -1, p = k >= 0 && W[k] ? W[k].p : page; if (!p) return;
+  const d = today(), o = PGQ[p] || (PGQ[p] = {}); o[d] = (o[d] || 0) + 1;
+}
+const DYG = {   // in px of the 1000 x 1415 page; odd pages have the diary on the right, even pages on the left
+  R: { wk: [811, 872], dy: [872, 922], tm: [922, 986], cm: [13, 811], st: [811, 986] },
+  L: { wk: [13, 73], dy: [73, 124], tm: [124, 187], cm: [187, 986], st: [13, 187] },
+  top: 76, row: (1282 - 76) / 28, box: [1282, 1400], W: 1000, H: 1415 };
+const dyD = (k) => { const [y, m, dd] = k.split('-').map(Number); return new Date(y, m - 1, dd); };
+const dyK = (t) => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+function diaryHTML(p) {
+  if (opt.mushaf !== 'diary' || EDITION !== 'school') return '';
+  const g = DYG[p % 2 ? 'R' : 'L'], X = (x) => (x / DYG.W * 100).toFixed(2) + '%', Y = (y) => (y / DYG.H * 100).toFixed(2) + '%';
+  let h = '';
+  // time spent each day: week 1 starts on the Monday of the first week this page was read (the latest four weeks are shown)
+  const o = PGQ[p] || {}, days = Object.keys(o).filter((k) => o[k] >= 30).sort();
+  if (days.length) {
+    const mon = (t) => { const d = new Date(t); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); d.setHours(0, 0, 0, 0); return d; };
+    let w0 = mon(dyD(days[0])); const wl = mon(dyD(days[days.length - 1])); while ((wl - w0) / 864e5 / 7 > 3) w0.setDate(w0.getDate() + 7);
+    for (let w = 0; w < 4; w++) {
+      const ws = new Date(w0); ws.setDate(ws.getDate() + 7 * w); let any = false;
+      for (let dd = 0; dd < 7; dd++) {
+        const t = new Date(ws); t.setDate(t.getDate() + dd); const s = o[dyK(t)] || 0; if (s < 30) continue; any = true;
+        const y0 = DYG.top + (w * 7 + dd) * DYG.row;
+        h += `<i class="dyT" style="left:${X(g.tm[0])};width:${X(g.tm[1] - g.tm[0])};top:${Y(y0)};height:${Y(DYG.row)}">${Math.round(s / 60)}<small>min</small></i>`;
+      }
+      if (any || w === 0) { const yb = DYG.top + (w * 7 + 7) * DYG.row; h += `<i class="dyW" style="left:${X(g.wk[0])};width:${X(g.wk[1] - g.wk[0])};top:${Y(yb - DYG.row * 1.05)};height:${Y(DYG.row * 0.7)}">${ws.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</i>`; }
+    }
+  }
+  // teacher's comment from Fruitful Deeds (the newest test ending on this page)
+  if (!PSG) psBuild();
+  if (PSG && PSG.cm && PSG.cm[p]) h += `<i class="dyC" style="left:${X(g.cm[0] + 110)};width:${X(g.cm[1] - g.cm[0] - 125)};top:${Y(DYG.box[0] + 6)};height:${Y(DYG.box[1] - DYG.box[0] - 12)}">${clsEsc(PSG.cm[p])}</i>`;
+  // the stamp when every āyah on the page has been passed
+  const st = psPage(p);
+  if (st) h += `<i class="dyS" style="left:${X(g.st[0])};width:${X(g.st[1] - g.st[0])};top:${Y(DYG.box[0])};height:${Y(DYG.box[1] - DYG.box[0])}"><img src="${clsEsc((schLook() || {}).stamp || 'img/stamp.png')}" alt="Passed"><small>${st}</small></i>`;
+  return h;
+}
+function psPage(p) {   // the date the last āyah on page p was passed, if all of them have been
+  if (!PSG) psBuild(); if (!PSG || (!PSG.m.size && !PSG.r.size)) return '';
+  let last = '', any = false;
+  for (let k = 0; k < W.length; k++) { if (W[k].p !== p || W[k].s === 0) continue; any = true; const i = PSG.m.get(W[k].v) || PSG.r.get(W[k].v); if (!i) return ''; if (String(i.d) > last) last = String(i.d); }
+  if (!any) return '';
   try { return new Date(last).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return last; }
 }
 async function psLoad(force) {   // this pupil's passes, copied onto their SchoolTilaawah record by Fruitful Deeds
@@ -410,7 +458,7 @@ function paint13() {
       if (playK >= a && playK < b && mw[4 * playK + 1]) h += box(mw[4 * playK + 2], mw[4 * playK + 3], mw[4 * playK + 1], 'cur', 6);
       if (lastHeardW >= a && lastHeardW < b) h += box(mw[4 * lastHeardW + 2], mw[4 * lastHeardW + 3], mw[4 * lastHeardW + 1], 'cur', 6);
     }
-    h += psPaint(p, a, b, front, box, mw, H);
+    h += psPaint(p, a, b, front, box, mw, H) + diaryHTML(p);
     pe.querySelector('.ov').innerHTML = h;
   }
   if (TRM.on) requestAnimationFrame(trmPlace);
@@ -2790,7 +2838,7 @@ async function startListening() {
   listening = true; $('#mic').classList.add('on'); showAcc(); $('#mic').setAttribute('aria-label', 'Stop reciting');
   if ((!WATCH && (opt.engine === 'web' || opt.engine === 'native')) || modelState === 'ready') status(WATCH ? 'Listening to your watch…' : 'Listening…');
   idleP = ptr; idleT = performance.now();
-  tick = setInterval(() => { if (!document.hidden) { day().t++; timerTick(); if (day().t % 10 === 0) { saveLog(); renderRail(); } } idleCheck(); }, 1000);
+  tick = setInterval(() => { if (!document.hidden) { day().t++; pgTick(); timerTick(); if (day().t % 10 === 0) { saveLog(); store.set('pgq', PGQ); renderRail(); } } idleCheck(); }, 1000);
 }
 // (school) the microphone switches itself off after 20 seconds with no recitation; those idle seconds don't count as reading time
 let idleP = -1, idleT = 0;
@@ -5850,11 +5898,14 @@ function wire() {
   if (!IN_APP && $('#optDevice')) { bind('#optDevice', 'device'); $('#optDevice').addEventListener('change', () => { store.set('gpuBad', false); forceCpu = false; }); }
   bind('#optQuality', 'quality'); bind('#optSens', 'sens', true);
   // the scanned mushafs this copy carries: the printed 15-line pages, and (personal copies) My mushaf
-  [['scan', 'My mushaf (my own scanned pages)'], ['print', '15-line Madani (printed pages)']].forEach(([v, t]) => fetch(v + '/map.json', { method: 'HEAD' }).then((x) => {
+  [['scan', 'My mushaf (my own scanned pages)'], ['print', '15-line Madani (printed pages)'], ['diary', '15-line with weekly reading diary (school)']].forEach(([v, t]) => fetch(v + '/map.json', { method: 'HEAD' }).then((x) => {
     if (!x.ok || $(`#optMushaf option[value=${v}]`)) return;
     const o = document.createElement('option'); o.value = v; o.textContent = t; $('#optMushaf').prepend(o);
     if (v === 'scan' && !store.get('scanFirst')) {   // My mushaf add-on just installed: open on it once
       store.set('scanFirst', 1); const keepW = ptr < E.length ? E[ptr] : 0; opt.mushaf = 'scan'; store.set('opt', opt);
+      setLayout().then(() => { page = W[keepW].p; return render(); }).then(() => { renderRail(); $('#optMushaf').value = opt.mushaf; }).catch(() => {}); }
+    if (v === 'diary' && EDITION === 'school' && !store.get('diaryFirst')) {   // the school's diary pages: the default, once
+      store.set('diaryFirst', 1); const keepW = ptr < E.length ? E[ptr] : 0; opt.mushaf = 'diary'; store.set('opt', opt);
       setLayout().then(() => { page = W[keepW].p; return render(); }).then(() => { renderRail(); $('#optMushaf').value = opt.mushaf; }).catch(() => {}); }
     if (v === 'print' && PRINT15) { const f = $('#optMushaf option[value="15"]'); if (f) f.remove(); if (opt.mushaf === '15') { opt.mushaf = 'print'; store.set('opt', opt); } }
     $('#optMushaf').value = opt.mushaf; }).catch(() => {}));
