@@ -167,6 +167,7 @@
       try { this.stream.getTracks().forEach((t) => t.stop()); } catch (e) {}
       try { this.ac.close(); } catch (e) {} this.sp = null; this.inSeg = false;
       this.flush(); this.btn.classList.remove('on'); this.btn.querySelector('span').textContent = 'Read';
+      if (window.dayGoalCheck) setTimeout(() => window.dayGoalCheck(true), 700);   // daily reading fireworks the moment Read is stopped
       this.bar.classList.remove('heard'); this.mark(null); this.markNext(null);
       const s = todayOf(this.book).book;
       if (!quiet) toast(`Well done! ${this.name} time today: ${fmt(s)}`, 3500);

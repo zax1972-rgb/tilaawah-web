@@ -2794,6 +2794,7 @@ function idleCheck() {
 function stopListening() {
   if (!listening) return;
   listening = false; clearInterval(tick); store.set('log', log); store.set('rtimer', rtime);
+  if (window.dayGoalCheck) setTimeout(() => window.dayGoalCheck(true), 700);   // daily reading fireworks (15 min / 30 min / 1 hour) the moment they stop
   if (rec) { const r = rec; rec = null; try { r.stop(); } catch (e) {} }
   if (NATIVE) { try { QRApp.stopSpeech(); } catch (e) {} }
   stopMic();

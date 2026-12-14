@@ -30,6 +30,7 @@ section.hasDiary{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:8px 
 @media(max-width:700px){section.hasDiary{grid-template-columns:1fr}section.hasDiary>.dySide{grid-column:1;grid-row:2;position:static}section.hasDiary>.grid{grid-row:3}section.hasDiary>.dySide table{font-size:13px}}
 </style><script src="../fullscreen.js"></script>
 <script src="../wakelock.js"></script>
+<link rel="stylesheet" href="../celebrate.css">
 </head><body>
 <div id="bar"><a id="home" href="../index.html" aria-label="Back to the menu" title="Back to the menu"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10"/></svg></a><span class="sp"></span><span id="rdMount"></span></div>
 <header><h1>Bridge to Quraan</h1><p>Noor ul Islam Primary School · Fluency practice</p><p style="font-size:.9rem">Tap any box to hear it. Read each example in one breath without stopping.</p></header>
@@ -72,4 +73,6 @@ P.forEach(p=>{const first=!seen[p.words];seen[p.words]=1;
 <script>Reading.init({book:"br",name:"Bridge",mount:document.getElementById("rdMount"),refs:"vref.json",raw:"vraw.json",
   seq:()=>[...document.querySelectorAll('.cell')],
   startAt:()=>{const cs=[...document.querySelectorAll('.cell')];return cs.find(c=>{const r=c.getBoundingClientRect();return r.top>110&&r.bottom<innerHeight})||cs[0]}});document.getElementById("rdMount").replaceWith(...document.getElementById("rdMount").childNodes);</script>
+<script src="../celebrate.js"></script>
+<script src="../daygoal.js"></script>
 </body></html>

@@ -551,7 +551,7 @@
     const i = cur, c = root.querySelector('.cbCard');
     c.className = 'cbCard ' + i.level;
     const esc = (x) => String(x).replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
-    c.innerHTML = (Celebrate.logo ? `<img class="cbLogo" src="${Celebrate.logo}" alt="">` : '') + `<div class="cbAr" lang="ar" dir="rtl">بَارَكَ ٱللَّهُ فِيكَ</div>${i.name ? `<div class="cbName">${esc(i.name)}</div>` : ''}<h2>${i.title}</h2>${i.big ? `<div class="cbBig" lang="ar" dir="rtl">${i.big}</div>` : ''}<p>${i.line || ''}</p><small>${new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}</small><button class="cbGo">Continue</button>`;
+    c.innerHTML = (Celebrate.logo ? `<img class="cbLogo" src="${Celebrate.logo}" alt="">` : '') + `<div class="cbAr" lang="ar" dir="rtl">بَارَكَ ٱللَّهُ فِيكَ</div>${i.name ? `<div class="cbName">${esc(i.name)}</div>` : ''}<h2>${i.title}</h2>${i.big ? `<div class="cbBig" lang="ar" dir="rtl"${i.arFont ? ` style="font-family:${esc(i.arFont)};font-weight:700;font-size:clamp(40px,10vw,64px)"` : ''}>${i.big}</div>` : ''}<p>${i.line || ''}</p><small>${new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}</small><button class="cbGo">Continue</button>`;
     c.hidden = false; root.querySelector('.cbSkip').hidden = true; root.querySelector('.cbTop').classList.add('hide');
     c.querySelector('.cbGo').onclick = close;
     sChime();

@@ -26,6 +26,7 @@ main{display:flex;flex-direction:column;align-items:center;gap:18px;padding:16px
 #home{display:inline-flex;align-items:center;justify-content:center;width:36px;height:34px;border-radius:7px;border:1px solid #8886;background:#fff;color:#1f4d3a}#home svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 </style><script src="../fullscreen.js"></script>
 <script src="../wakelock.js"></script>
+<link rel="stylesheet" href="../celebrate.css">
 </head><body>
 <header><a id="home" href="../index.html" aria-label="Back to the menu" title="Back to the menu"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10"/></svg></a><h1>Audio Qaaidah</h1>
 <span class="hint">Tap any letter or word to hear it</span>
@@ -103,4 +104,6 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')stopAll()});
   // only the boxes the recogniser can check are highlighted (not single letters and short sounds)
   seq:()=>[...document.querySelectorAll('.page')].flatMap(sec=>ordered(sec)).filter(b=>Reading.raw&&Reading.raw[b.dataset.k]),
   startAt:()=>{let best=null,bv=0;for(const sec of document.querySelectorAll('.page')){const r=sec.getBoundingClientRect(),v=Math.min(r.bottom,innerHeight)-Math.max(r.top,60);if(v>bv){bv=v;best=sec}}const s=(Reading.seq||[]).filter(b=>best&&best.contains(b));return s[0]||null}});document.getElementById("rdMount").replaceWith(...document.getElementById("rdMount").childNodes);</script>
+<script src="../celebrate.js"></script>
+<script src="../daygoal.js"></script>
 </body></html>
