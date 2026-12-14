@@ -100,6 +100,12 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')stopAll()});
   items:()=>[...document.querySelectorAll('.page')].flatMap(sec=>[...sec.querySelectorAll('.hs')]),
   posOf:(t)=>{const pg=+t.a[0]||1,bx=+t.a[1]||0;let n=0;for(const sec of document.querySelectorAll('.page')){const hs=sec.querySelectorAll('.hs'),k=+sec.id.slice(1);if(k<pg){n+=hs.length;continue}if(k===pg)return n+(bx>0?Math.min(bx,hs.length):hs.length)-1;break}return n-1},
   labelAt:(t)=>document.getElementById('p'+(+t.a[0]||1))});</script>
+<script>/* the teacher's stamp in the "Pass Stamp" box of every page passed */
+(function(){let ps=null;try{ps=JSON.parse(localStorage.getItem('qr.passes'))}catch(e){}
+const T=(ps&&Array.isArray(ps.t)?ps.t:[]).filter(x=>x[0]==='q').map(x=>({d:x[1],pg:+x[3]||0,bx:+x[4]||0}));if(!T.length)return;
+const done=(t)=>{const sec=document.getElementById('p'+t.pg);const n=sec?sec.querySelectorAll('.hs').length:0;return !t.bx||t.bx>=n};
+let far=0;for(const t of T){const f=done(t)?t.pg:t.pg-1;if(f>far)far=f}
+fetch('stamp.json').then(r=>r.json()).then(B=>Passes.stamps({units:()=>[...document.querySelectorAll('.page')].filter(el=>{const k=+el.id.slice(1);return k>0&&k<=far}).map(el=>{const k=+el.id.slice(1),hit=T.filter(t=>t.pg>=k).sort((a,b)=>String(a.d).localeCompare(String(b.d)))[0];return{el,box:B[el.id.slice(1)]||B[String(k).padStart(2,'0')],d:hit&&hit.d}})})).catch(()=>{});})();</script>
 <script>Reading.init({book:"qd",name:"Qaaidah",mount:document.getElementById("rdMount"),refs:"vref.json",lenient:true,raw:"vraw.json",
   // only the boxes the recogniser can check are highlighted (not single letters and short sounds)
   seq:()=>[...document.querySelectorAll('.page')].flatMap(sec=>ordered(sec)).filter(b=>Reading.raw&&Reading.raw[b.dataset.k]),
