@@ -337,6 +337,9 @@ function psBuild() {
 // a whole surah passed at school (memorised or recited, in one or more tests): the date it was completed, else ''
 function psSurah(s) {
   if (EDITION !== 'school') return '';
+  const fmt = (d) => { try { return d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ' '; } catch (e) { return d; } };
+  const sd = PS && Array.isArray(PS.sd) ? PS.sd.find((x) => +x[0] === s) : null;   // surahs memorised in full, sent by Fruitful Deeds (date when recorded)
+  if (sd) return fmt(sd[1] || '');
   if (!PSG) psBuild(); if (!PSG || (!PSG.m.size && !PSG.r.size) || !VOFF[s]) return '';
   const g1 = s < 114 ? VOFF[s + 1] : 6236; let last = '';
   for (let g = VOFF[s]; g < g1; g++) { const i = PSG.m.get(g) || PSG.r.get(g); if (!i) return ''; if (String(i.d) > last) last = String(i.d); }
@@ -3439,8 +3442,19 @@ function estTimings(it, dur) {
   t.est = true; return t;
 }
 let dlJob = null;
+// (website) downloads are kept by the service worker: make sure the up-to-date one is in charge before starting
+async function swAudioReady() {
+  if (IN_APP || !('serviceWorker' in navigator)) return true;
+  try {
+    if ((await fetch('audio-list/_check', { cache: 'no-store' })).ok) return true;
+    const reg = await navigator.serviceWorker.getRegistration();
+    if (reg) { await reg.update().catch(() => {}); await new Promise((res) => { navigator.serviceWorker.addEventListener('controllerchange', res, { once: true }); setTimeout(res, 8000); }); }
+    return (await fetch('audio-list/_check', { cache: 'no-store' })).ok;
+  } catch (e) { return false; }
+}
 async function download(rec, surahs, label) {
   if (dlJob) { toast('A download is already running'); return; }
+  if (!(await swAudioReady())) { toast('Please close the app completely and open it again, then try the download once more', 6000); return; }
   const have = await haveSet(rec, true), need = [...new Set(surahs)].filter((s) => !hasSurah(have, s));
   if (!need.length) { toast('Already downloaded'); lsRender(); return; }
   dlJob = { label, done: 0, total: need.length, fail: 0, stop: false };

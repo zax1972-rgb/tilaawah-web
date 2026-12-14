@@ -10,6 +10,10 @@
 .psLbl.abs{position:absolute;top:4px;right:4px;z-index:3}
 .psGo{animation:psGo 1s infinite;outline:3px solid #ff8a00!important;outline-offset:-1px}
 .psGo::before{content:'Read up to here';position:absolute;top:-20px;left:50%;transform:translateX(-50%);font:700 10px/1.3 system-ui,sans-serif;background:#ff8a00;color:#fff;border-radius:7px;padding:1px 6px;white-space:nowrap;z-index:4}
+.psCm{font-family:KidHand,'Segoe Print','Bradley Hand','Comic Sans MS',cursive;color:#1f3c96;font-size:15px;line-height:1.25;margin:4px 0 2px;padding:6px 10px;background:#f4f7ff;border-left:3px solid #1f3c96;border-radius:6px;flex-basis:100%}
+.psCm::before{content:'Teacher: ';font-weight:700}
+.psCm.on{position:absolute;z-index:4;margin:0;padding:0;background:none;border:0;border-radius:0;display:flex;align-items:center;overflow:hidden;line-height:1.1;pointer-events:none}
+.psCm.on::before{content:none}
 .psStampBg{position:absolute;z-index:3;background:rgba(255,255,255,.82);pointer-events:none}
 .psStamp{position:absolute;z-index:4;pointer-events:none;mix-blend-mode:multiply;opacity:.88;object-fit:contain;filter:saturate(1.1)}
 .psStampB{position:absolute;right:14px;top:64px;width:128px;z-index:4;pointer-events:none;mix-blend-mode:multiply;opacity:.88}
@@ -19,6 +23,16 @@
   // the teacher's stamp on every page / section a pupil has passed
   const STAMP = (document.currentScript && document.currentScript.src ? new URL('img/stamp.png', document.currentScript.src).href : 'img/stamp.png');
   window.Passes = {
+    comments(o) {   // the teacher's comment from Fruitful Deeds, written on the page (o.units(): [{ el, c, d, by, pos: [l, t, w, h] in % (optional) }])
+      let us = []; try { us = o.units() || []; } catch (e) {}
+      for (const u of us) {
+        if (!u || !u.el || !u.c) continue;
+        if (getComputedStyle(u.el).position === 'static') u.el.style.position = 'relative';
+        const n = document.createElement('div'); n.className = u.pos ? 'psCm on' : 'psCm'; n.textContent = u.c; n.title = 'Teacher\'s comment' + (u.d ? ' · ' + date(u.d) : '') + (u.by ? ' · ' + u.by : '');
+        if (u.pos) { const [l, t, w, h] = u.pos; n.style.cssText = `left:${l}%;top:${t}%;width:${w}%;height:${h}%;font-size:${Math.max(10, u.el.clientWidth * 0.022)}px`; }
+        u.el.appendChild(n);
+      }
+    },
     stamps(o) {   // o.units(): [{ el, box: [left, top, width, height] in % of el (optional), d: date }]
       let us = []; try { us = o.units() || []; } catch (e) {}
       us.forEach((u, i) => {

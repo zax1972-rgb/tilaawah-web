@@ -72,7 +72,8 @@ P.forEach(p=>{const first=!seen[p.words];seen[p.words]=1;
   labelAt:(t)=>{const n=parseInt(t.a[0])||0,sec=document.querySelector('section.w'+(n-1));return sec&&sec.querySelector('.top h2')}});</script>
 <script>/* the teacher's stamp on every section passed */
 (function(){let ps=null;try{ps=JSON.parse(localStorage.getItem('qr.passes'))}catch(e){}
-const T=(ps&&Array.isArray(ps.t)?ps.t:[]).filter(x=>x[0]==='b').map(x=>({d:x[1],n:parseInt(x[3])||0}));if(!T.length)return;
+const T=(ps&&Array.isArray(ps.t)?ps.t:[]).filter(x=>x[0]==='b').map(x=>({d:x[1],by:x[2],n:parseInt(x[3])||0,c:x[4]||''}));if(!T.length)return;
+Passes.comments({units:()=>{const last={};for(const t of T)if(t.c&&(!last[t.n]||String(t.d)>=String(last[t.n].d)))last[t.n]=t;return Object.values(last).map(t=>{const el=document.querySelector('section.w'+(t.n-1)+' .top');return el?{el,c:t.c,d:t.d,by:t.by}:null}).filter(Boolean)}});
 const far=Math.max(...T.map(t=>t.n));
 Passes.stamps({units:()=>{const u=[];for(let n=1;n<=far;n++){const hit=T.filter(t=>t.n>=n).sort((a,b)=>String(a.d).localeCompare(String(b.d)))[0];document.querySelectorAll('section.w'+(n-1)).forEach(el=>u.push({el,d:hit&&hit.d}))}return u}});})();</script>
 <script>Reading.init({book:"br",name:"Bridge",mount:document.getElementById("rdMount"),refs:"vref.json",raw:"vraw.json",
