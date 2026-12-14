@@ -4172,6 +4172,8 @@ const medal = (n) => { const c = [['#f6c445', '#c98a14'], ['#d9dde3', '#8d949e']
 const fruitImg = (k) => (k && /^[a-z]+$/.test(k) ? `<img class="av fr" src="img/fruit/${k}.png" alt="">` : '');   // a pupil's fruit from Fruitful Deeds
 const lgDelB = (a, v, t) => `<button class="lgDel" data-${a}="${clsEsc(v)}" title="${clsEsc(t)}" aria-label="${clsEsc(t)}"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
 const LG = { tab: 't', sv: 'c', sc: 'c', cl: '', ed: null };   // ed: set while a teacher's own league is drawn (their classes can be deleted from it)   // … and the class opened from the school league   // metric, school view (classes / pupils), scope (my class / whole school)
+const lgTch = () => opt.role === 'teacher' && !!FBS.tch;   // teachers see every pupil of every class; pupils see the top 10
+function lgTop(rows, n = 10) { if (lgTch() || rows.length <= n) return rows; const top = rows.slice(0, n), mi = rows.findIndex((r) => r.me); if (mi >= n) top.push({ ...rows[mi], gap: 1, pos: mi + 1 }); return top; }
 function lgView(c, kids, me, at) {
   const m = monKey(), key = LG.tab === 't' ? 'rd' : 'mem', joined = kids.filter((k) => k.dev);
   const ed = LG.ed && c.id && LG.ed.own.has(c.id);
@@ -4184,7 +4186,7 @@ function lgView(c, kids, me, at) {
     <div class="lgTot"><span>Class total this month</span><b>${fmtRd(kids.reduce((a, k) => a + (k.m === m ? k.rd || 0 : 0), 0))}</b><b>${kids.reduce((a, k) => a + (k.m === m ? k.mem || 0 : 0), 0)} <small>āyāt memorised</small></b></div>
     <div class="lgTabs"><button data-lt="t" class="${LG.tab === 't' ? 'on' : ''}">Reading time</button><button data-lt="m" class="${LG.tab === 'm' ? 'on' : ''}">Memorised</button></div>
     <table class="lgT"><thead><tr><th>Pos</th><th>Name</th><th>${LG.tab === 't' ? 'Time' : 'Āyāt'}</th></tr></thead><tbody>
-    ${rows.map((r, i) => `<tr class="${r.me ? 'me' : ''}"><td class="pos">${i < 3 && r.v ? medal(i + 1) : i + 1}</td><td class="who">${fruitImg(r.f) || `<span class="av" style="background:${col(r.n)}">${clsEsc(ini(r.n))}</span>`}<span class="nm">${clsEsc(r.n)}${r.me ? ' <span class="you">(you)</span>' : ''}${r.t ? ' <span class="tBadge">teacher</span>' : ''}</span>${ed && !r.t ? lgDelB('dk', c.id + '|' + r.kid + '|' + r.n, 'Delete ' + r.n) : ''}</td>
+    ${lgTop(rows).map((r, i) => `${r.gap ? '<tr class="gap"><td colspan="3">⋯</td></tr>' : ''}<tr class="${r.me ? 'me' : ''}"><td class="pos">${r.pos || (i < 3 && r.v ? medal(i + 1) : i + 1)}</td><td class="who">${fruitImg(r.f) || `<span class="av" style="background:${col(r.n)}">${clsEsc(ini(r.n))}</span>`}<span class="nm">${clsEsc(r.n)}${r.me ? ' <span class="you">(you)</span>' : ''}${r.t ? ' <span class="tBadge">teacher</span>' : ''}</span>${ed && !r.t ? lgDelB('dk', c.id + '|' + r.kid + '|' + r.n, 'Delete ' + r.n) : ''}</td>
       <td class="v">${LG.tab === 't' ? fmtRd(r.v) : `${r.v} <small>āyāt</small>`}</td></tr>`).join('') || '<tr><td colspan="3" class="note">Nobody yet this month.</td></tr>'}</tbody></table>`;
 }
 function lgWire(el, again) { LG.again = again;
@@ -4256,9 +4258,9 @@ function schEnsure(S, kids) {
 }
 function schView(S, myCid, mySid) {
   // only your own class shows its pupils; every other class shows just its class total
-  const own = (id) => !!id && (id === myCid || (LG.ed && LG.ed.own && LG.ed.own.has(id)) || ((TC && TC.cls) || []).some((c) => c.id === id && c.owner === TC.uid));
+  const own = (id) => !!id && (lgTch() || id === myCid || (LG.ed && LG.ed.own && LG.ed.own.has(id)) || ((TC && TC.cls) || []).some((c) => c.id === id && c.owner === TC.uid));
   if (LG.cl && !own(LG.cl)) LG.cl = '';
-  LG.sv = 'c';
+  if (LG.sv !== 'p') LG.sv = 'c';
   const wait = (t) => `<p class="note" style="text-align:center;margin:12vh 0">${S.err ? clsEsc(S.err) : t}</p>`;
   if (!S.cls || Date.now() - (S.at || 0) > LG_CLS_TTL) { schEnsure(S, false); if (!S.cls) return wait('Loading the madrasah league…'); }
   if (!S.sch) { schEnsure(S, false); return wait('Loading the madrasah…'); }
@@ -4271,19 +4273,21 @@ function schView(S, myCid, mySid) {
   const m = monKey(), key = LG.tab === 't' ? 'rd' : 'mem', val = (k) => (k.m === m ? (k[key] || 0) : 0), byC = LG.sv === 'c';
   const rows = byC
     ? S.cls.map((c) => { const j = c.kids ? c.kids.filter((k) => k.dev) : { length: (c.agg && c.agg.n) || 0 }, tot = c.kids ? c.kids.reduce((a, k) => a + val(k), 0) : ((c.agg && c.agg[key]) || 0), avg = j.length ? Math.round(tot / j.length) : 0; return { id: c.id, own: !!(LG.ed && LG.ed.own.has(c.id)), n: c.name, sub: `${c.teacher ? c.teacher + ' · ' : ''}${j.length} pupil${j.length === 1 ? '' : 's'}${j.length ? ' · ' + (LG.tab === 't' ? fmtRd(avg).replace(/<[^>]+>/g, '') : avg + ' āyāt') + ' each' : ''}`, v: tot, me: c.id === myCid }; })
-    : S.cls.flatMap((c) => c.kids.filter((k) => k.dev || val(k) || (LG.ed && LG.ed.own.has(c.id))).map((k) => ({ n: k.name, sub: c.name, v: val(k), me: c.id === myCid && k.id === mySid, f: k.fruit, dk: LG.ed && LG.ed.own.has(c.id) && !k.teacher ? c.id + '|' + k.id + '|' + k.name : '' })));
+    : S.cls.flatMap((c) => c.kids.filter((k) => !k.teacher && (k.dev || val(k))).map((k) => ({ n: k.name, sub: c.name, v: val(k), me: c.id === myCid && k.id === mySid, f: k.fruit, dk: LG.ed && LG.ed.own.has(c.id) ? c.id + '|' + k.id + '|' + k.name : '' })));
   rows.sort((a, b) => b.v - a.v || a.n.localeCompare(b.n));
+  const show = byC ? rows : lgTop(rows);
   const pupils = S.cls.reduce((a, c) => a + (c.kids ? c.kids.filter((k) => k.dev).length : (c.agg && c.agg.n) || 0), 0);
   const ini = (n) => n.split(/\s+/).map((w) => w[0] || '').join('').slice(0, 2).toUpperCase(), col = (n) => AVC[[...n].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % AVC.length];
   const when = new Date(S.at || Date.now()).toLocaleString(undefined, { weekday: 'long', month: 'long', day: '2-digit', hour: 'numeric', minute: '2-digit' });
   return `<div class="lgTitle"><h2>${S.sch.logo ? `<img class="lgLogo" src="${clsEsc(S.sch.logo)}" alt="">` : ''}${clsEsc(S.sch.name || 'Whole school')}</h2><span class="cnt"><svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="3"/><circle cx="5" cy="18" r="3"/><circle cx="19" cy="18" r="3"/><path d="M12 9v4M12 13l-6 4M12 13l6 4" stroke="currentColor" stroke-width="2" fill="none"/></svg>${pupils}</span></div>
     <p class="lgUpd"><b>Last updated:</b> ${clsEsc(when)} <span>(local time)</span> · ${S.cls.length} classes · ${monName(m)}, starts again on ${nextMon(m)}</p>
     
+    <div class="lgTabs sm"><button data-sv="c" class="${byC ? 'on' : ''}">Classes</button><button data-sv="p" class="${byC ? '' : 'on'}">${lgTch() ? 'All pupils' : 'Top 10 pupils'}</button></div>
     <div class="lgTabs sm"><button data-lt="t" class="${LG.tab === 't' ? 'on' : ''}">Reading time</button><button data-lt="m" class="${LG.tab === 'm' ? 'on' : ''}">Memorised</button></div>
     <table class="lgT"><thead><tr><th>Pos</th><th>${byC ? 'Class' : 'Name'}</th><th>${byC ? (LG.tab === 't' ? 'Class total' : 'Class total') : LG.tab === 't' ? 'Time' : 'Āyāt'}</th></tr></thead><tbody>
-    ${rows.map((r, i) => `<tr class="${r.me ? 'me' : ''}${r.id && own(r.id) ? ' clk' : ''}"${r.id && own(r.id) ? ` data-cl="${clsEsc(r.id)}" title="See the pupils"` : ''}><td class="pos">${i < 3 && r.v ? medal(i + 1) : i + 1}</td><td class="who">${fruitImg(r.f) || `<span class="av" style="background:${col(r.n)}">${clsEsc(ini(r.n))}</span>`}<span class="nm">${clsEsc(r.n)}${r.me ? ` <span class="you">(${byC ? 'your class' : 'you'})</span>` : ''}<small class="sub">${clsEsc(r.sub || '')}</small></span>${r.own ? lgDelB('dc', r.id + '|' + r.n, 'Delete the class ' + r.n) : ''}${r.dk ? lgDelB('dk', r.dk, 'Delete ' + r.n) : ''}${r.id ? '<span class="chev">›</span>' : ''}</td>
+    ${show.map((r, i) => `${r.gap ? '<tr class="gap"><td colspan="3">⋯</td></tr>' : ''}<tr class="${r.me ? 'me' : ''}${r.id && own(r.id) ? ' clk' : ''}"${r.id && own(r.id) ? ` data-cl="${clsEsc(r.id)}" title="See the pupils"` : ''}><td class="pos">${r.pos || (i < 3 && r.v ? medal(i + 1) : i + 1)}</td><td class="who">${fruitImg(r.f) || `<span class="av" style="background:${col(r.n)}">${clsEsc(ini(r.n))}</span>`}<span class="nm">${clsEsc(r.n)}${r.me ? ` <span class="you">(${byC ? 'your class' : 'you'})</span>` : ''}<small class="sub">${clsEsc(r.sub || '')}</small></span>${r.own ? lgDelB('dc', r.id + '|' + r.n, 'Delete the class ' + r.n) : ''}${r.dk ? lgDelB('dk', r.dk, 'Delete ' + r.n) : ''}${r.id ? '<span class="chev">›</span>' : ''}</td>
       <td class="v">${LG.tab === 't' ? fmtRd(r.v) : `${r.v} <small>āyāt</small>`}</td></tr>`).join('') || '<tr><td colspan="3" class="note">Nobody yet this month.</td></tr>'}</tbody></table>
-    ${byC ? '<p class="note">Classes are ranked by their total for the month — everyone in the class added together. Under each class is the average for each pupil. Tap your own class to see its pupils.</p>' : ''}`;
+    ${byC ? `<p class="note">Classes are ranked by their total for the month — everyone in the class added together. Under each class is the average for each pupil. ${lgTch() ? 'Tap any class to see its pupils.' : 'Tap your own class to see its top 10.'}</p>` : `<p class="note">${lgTch() ? 'Every pupil in the madrasah, ranked for the month.' : 'The 10 pupils who have read or memorised the most in the whole madrasah this month.'}</p>`}`;
 }
 function lgAny(L, me) {
   const sc = L.S ? `<div class="lgTabs lgScope"><button data-sc="c" class="${LG.sc !== 's' ? 'on' : ''}">My class</button><button data-sc="s" class="${LG.sc === 's' ? 'on' : ''}">Whole school</button></div>` : '';
