@@ -5799,7 +5799,7 @@ function wire() {
   // settings
   const bind = (id, key, num) => { const el = $(id); el.onchange = () => { opt[key] = el.type === 'checkbox' ? el.checked : num ? +el.value : el.value; store.set('opt', opt); onOpt(key); }; };
   if (IN_APP && NATIVE) bind('#optEngine', 'engine');
-  if (IS_PC) { bind('#optDevice', 'device'); $('#optDevice').addEventListener('change', () => { store.set('gpuBad', false); forceCpu = false; }); }
+  if (IS_PC || (IN_APP && !IS_IOS)) { bind('#optDevice', 'device'); $('#optDevice').addEventListener('change', () => { store.set('gpuBad', false); forceCpu = false; }); }
   if (!IN_APP && $('#optEngine')) bind('#optEngine', 'engine');
   if (!IN_APP && $('#optDevice')) { bind('#optDevice', 'device'); $('#optDevice').addEventListener('change', () => { store.set('gpuBad', false); forceCpu = false; }); }
   bind('#optQuality', 'quality'); bind('#optSens', 'sens', true);
@@ -5844,7 +5844,7 @@ function wire() {
 function syncSet() {
   $('#optWordTap').checked = !!opt.wordTap; $('#optVRec').value = opt.vrec || VREC[0][0]; $('#optVLoop').value = opt.vloop || 1;
   if (!IN_APP) { if ($('#optEngine')) $('#optEngine').value = opt.engine; if ($('#optDevice')) $('#optDevice').value = opt.device; }
-  if (IS_PC && $('#optDevice')) $('#optDevice').value = opt.device;
+  if ((IS_PC || (IN_APP && !IS_IOS)) && $('#optDevice')) $('#optDevice').value = opt.device;
   else if (NATIVE) $('#optEngine').value = opt.engine;
   $('#optQuality').value = opt.quality; $('#optSens').value = opt.sens;
   fxSettings();
@@ -5881,9 +5881,9 @@ function onOpt(k) {
   if (!IN_APP && $('#optEngine')) { const o = $('#optEngine').querySelector('option[value="web"]'); if (o) { if (!WEB_SR) o.remove(); else o.textContent = 'Browser speech recognition (Chrome/Edge/Safari, very fast, needs internet)'; } }   // a browser without speech recognition: the Qur'an model only
   // multi-threaded recognition needs cross-origin isolation; a small service worker provides it
   if (IN_APP) {
-    if (opt.engine !== 'native' || !NATIVE) opt.engine = 'model'; if (!IS_PC) { opt.device = 'wasm'; $('#optDevice').remove(); }
+    if (opt.engine !== 'native' || !NATIVE) opt.engine = 'model'; if (!IS_PC && !store.get('devAnd', 0)) { opt.device = 'wasm'; store.set('devAnd', 1); store.set('opt', opt); }   // Android: processor by default, the graphics chip can be chosen (it falls back by itself if it is slower)
     if (NATIVE) $('#optEngine').innerHTML = '<option value="model">Qur\'an model on this phone (works offline)</option><option value="native">Phone\'s speech recognition (Google/Samsung, very fast)</option>';
-    else $('#optEngine').remove(); $('#optQuality').options[1].text = 'Accurate (downloads ~110 MB extra, needs internet once)'; }
+    else $('#optEngine').remove(); $('#optQuality').options[1].text = 'Accurate (larger Tarteel Qur\'an model, best)'; }
   else if ('serviceWorker' in navigator && window.isSecureContext) {
     try {
       await navigator.serviceWorker.register('sw.js');
