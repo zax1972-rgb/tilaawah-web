@@ -5620,6 +5620,18 @@ function showStats() {
 }
 
 // ---------- go-to lists ----------
+function goFit() {   // the surah-name calligraphy draws well outside its letter box, so size and centre each name by its ink to sit inside its card
+  const go = () => { const cv = goFit.cv || (goFit.cv = document.createElement('canvas').getContext('2d'));
+    document.querySelectorAll('#tS .arT').forEach((t) => { const box = t.parentNode, bw = box.clientWidth - 8; if (bw <= 0) return;
+      const stamped = box.classList.contains('psd'), bh = stamped ? 30 : Math.min(46, box.clientHeight - 10);
+      cv.font = '100px surahs'; const m = cv.measureText(t.textContent), iw = m.actualBoundingBoxLeft + m.actualBoundingBoxRight, ih = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+      if (!iw || !ih) return; const k = Math.min(bw / iw, bh / ih), fs = 100 * k;
+      const dx = (m.width / 2 - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2) * k, dy = ((m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2 - (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2) * k;
+      t.style.fontSize = fs.toFixed(1) + 'px'; t.style.height = (ih * k).toFixed(1) + 'px'; t.style.lineHeight = (ih * k).toFixed(1) + 'px';
+      t.style.transform = `translate(${(-dx).toFixed(1)}px, ${dy.toFixed(1)}px)`; }); };
+  (document.fonts && document.fonts.load ? document.fonts.load('40px surahs').catch(() => {}) : Promise.resolve()).then(go);
+}
+addEventListener('resize', () => { if ($('#sGo') && $('#sGo').offsetParent) goFit(); });
 function buildGo() {
   // share of each surah / juz / manzil recited so far (all time, from the reading log)
   const ever = new Set(); for (const k in log) for (const v of log[k].v) ever.add(v);
@@ -5628,7 +5640,7 @@ function buildGo() {
   const pc = (p) => p ? `<span class="pc">${p}%</span>` : '';
   $('#tS').innerHTML = NAMES.map((n, i) => { const p = share(VOFF[i + 1], i < 113 ? VOFF[i + 2] : 6236);
     const ok = psSurah(i + 1);   // passed at school: Ustaadh's stamp under the name, with the date
-    return `<button data-s="${i + 1}" ${fill(p)}><span class="n">${i + 1}</span><span>${n}<small>${VC[i]} āyāt · page ${PN(Q.sp[i])}${p ? ' · ' + pc(p) : ''}</small></span><span class="ar${ok ? ' psd' : ''}">${AR[i]}${ok ? `<span class="psSt"><img src="${clsEsc((schLook() || {}).stamp || 'img/stamp.png')}" alt="Passed"><small>${ok}</small></span>` : ''}</span></button>`; }).join('');
+    return `<button data-s="${i + 1}" ${fill(p)}><span class="n">${i + 1}</span><span>${n}<small>${VC[i]} āyāt · page ${PN(Q.sp[i])}${p ? ' · ' + pc(p) : ''}</small></span><span class="ar${ok ? ' psd' : ''}"><span class="arT">${AR[i]}</span>${ok ? `<span class="psSt"><img src="${clsEsc((schLook() || {}).stamp || 'img/stamp.png')}" alt="Passed"><small>${ok}</small></span>` : ''}</span></button>`; }).join('');
   $('#tJ').innerHTML = JUZ.map((j, i) => { const p = share(juzStartG[i], i < 29 ? juzStartG[i + 1] : 6236);
     return `<button data-j="${i}" ${fill(p)}>Juz ${i + 1}<br><small class="note">p. ${PN(j[2])}</small>${p ? '<br>' + pc(p) : ''}</button>`; }).join('');
   const wk = manzilWeek();
@@ -5672,8 +5684,8 @@ function wire() {
   const fmUp = () => { if (!fmDown) return; fmDown = false; clearTimeout(fmT); if (!fmLong || fmRv) holdShow(false); };
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => fm.addEventListener(t, fmUp));
   $('#mHide').onclick = () => setMode('hide'); $('#mFollow').onclick = () => setMode('follow');
-  $('#bGo').onclick = () => { buildGo(); document.querySelectorAll('#tM [data-today]').forEach((b) => b.classList.add('today')); openSheet('#sGo');
-    if (EDITION === 'school' && Date.now() - store.get('psAt', 0) > 60000) { const was = JSON.stringify(PS); psLoad(true).then(() => { if (JSON.stringify(PS) !== was) buildGo(); }); } };   // fresh stamps from Fruitful Deeds
+  $('#bGo').onclick = () => { buildGo(); document.querySelectorAll('#tM [data-today]').forEach((b) => b.classList.add('today')); openSheet('#sGo'); requestAnimationFrame(goFit);
+    if (EDITION === 'school' && Date.now() - store.get('psAt', 0) > 60000) { const was = JSON.stringify(PS); psLoad(true).then(() => { if (JSON.stringify(PS) !== was) { buildGo(); goFit(); } }); } };   // fresh stamps from Fruitful Deeds
   $('#tM').onclick = (e) => { const b = e.target.closest('[data-m]'); if (!b) return; const [a] = PLANS[7][+b.dataset.m]; const k = W.findIndex((w) => w.s === a); page = W[k].p; ptr = eOf[k]; lastHeardW = -1; render(); $('#sGo').classList.remove('open'); };
   $('#bPlan').onclick = () => { showPlan(); planTab(EDITION === 'school' ? store.get('ptab', 'h').replace('r', 'v') : 'v'); openSheet('#sPlan'); const sc = $('#sPlan > div'); if (sc) sc.scrollTop = 0; };
   if (EDITION !== 'school') { $('#planTabs').onclick = (e) => { const b = e.target.closest('[data-t]'); if (b) { store.set('ptabM', b.dataset.t); planTab(b.dataset.t); } }; $('#sPlan h2').textContent = 'Plans';
