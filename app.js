@@ -174,7 +174,8 @@ function trHide() {        // memorising (hidden words): the meaning of āyāt n
 }
 const img13 = (p) => (SCANM() ? `${opt.mushaf}/p${String(p).padStart(3, '0')}.${(MS && MS.ext) || 'jpg'}` : `m13/p${String(p).padStart(3, '0')}.png`);
 function pageHTML13(p) {
-  return `<div class="page img13" data-p="${p}"><img src="${img13(p)}" alt="Page ${p}" draggable="false"><div class="ov"></div></div>`;
+  const fb = opt.mushaf === 'diary' ? ` onerror="if(!this.dataset.w){this.dataset.w=1;this.src='https://zax1972-rgb.github.io/tilaawah-web/'+this.getAttribute('src')}"` : '';   // the phone APK fetches the diary pages from the website
+  return `<div class="page img13" data-p="${p}"><img src="${img13(p)}" alt="Page ${p}" draggable="false"${fb}><div class="ov"></div></div>`;
 }
 
 // real-page look: how much of the mushaf lies on each side, and how strong the shading is
