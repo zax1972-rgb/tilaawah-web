@@ -1,4 +1,4 @@
-/* Daily reading goals (school web app): fireworks when a child reaches 15 minutes of reading in a day, a bigger show for
+/* Daily reading goals (school web app, pupils and teachers): fireworks when a child or teacher reaches 15 minutes of reading in a day, a bigger show for
    30 minutes and the biggest for an hour (Qur'an, Qaaidah and Bridge added together). They play when the child finishes:
    on going back to the menu, on coming back to the app after leaving it, or — if the app was closed — the next time it opens. */
 (function () {
@@ -9,7 +9,7 @@
   var busy = false;
   function check() {
     if (busy || !window.Celebrate || document.hidden || document.body.classList.contains('celebrating')) return;
-    var o = J('qr.opt') || {}; if (!o.role || o.role === 'teacher') return;
+    var o = J('qr.opt') || {}; if (!o.role) return;   // pupils and teachers alike
     var L = J('qr.log') || {}, seen = J('qr.dayGoal') || {};
     var days = [day(0), day(-1)];
     for (var i = 0; i < days.length; i++) {
@@ -19,7 +19,7 @@
       seen[k] = tier[0];
       Object.keys(seen).sort().slice(0, -7).forEach(function (x) { delete seen[x]; });
       try { localStorage.setItem('qr.dayGoal', JSON.stringify(seen)); } catch (e) {}
-      var nm = (o.student || '').trim(), when = i ? 'yesterday' : 'today';
+      var nm = (o.student || (o.role === 'teacher' ? J('qr.tchName') : '') || '').trim(), when = i ? 'yesterday' : 'today';
       busy = true;
       window.Celebrate.show(tier[1], { name: nm, ar: tier[3], arFont: "system-ui,'Segoe UI',Roboto,sans-serif", big: tier[3],
         top: (tier[0] >= 3600 ? 'An hour' : tier[2]) + ' of reading ' + when + (nm ? ' – Masha’Allah, ' + nm + '!' : ' – Masha’Allah!'),
