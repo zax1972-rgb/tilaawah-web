@@ -511,38 +511,41 @@
     const mx = W * 0.86, my = GY * 0.14, mr = Math.min(W, H) * 0.035;      // crescent moon
     bgx.fillStyle = 'rgba(255,244,214,.9)'; bgx.beginPath(); bgx.arc(mx, my, mr, 0, TAU); bgx.fill();
     bgx.globalCompositeOperation = 'destination-out'; bgx.beginPath(); bgx.arc(mx + mr * 0.45, my - mr * 0.2, mr * 0.88, 0, TAU); bgx.fill(); bgx.globalCompositeOperation = 'source-over';
-    // skyline
+    // skyline: Noor Ul Islam Primary School (traced from the menu picture), its windows lit, trees either side
     skx.clearRect(0, 0, W, H); seed = 11;
-    const base = GY, u = Math.min(W, H * 1.4) / 100, col = '#03050d';
+    const base = GY, col = '#03050d';
+    const sc = Math.min(W * 0.88 / 1230, GY * 0.42 / 340), x0 = W / 2 - 615 * sc;
+    const PX = (x) => x0 + (x - 105) * sc, PY = (y) => base - (330 - y) * sc, R = (x1, y1, x2, y2) => [PX(x1), PY(y1), (x2 - x1) * sc, (y2 - y1) * sc];
     skx.fillStyle = col;
-    let x = -u * 2; const win = [];
-    while (x < W + u * 4) {
-      const kind = rnd();
-      if (kind < 0.16) {                                  // masjid: dome, drum and two minarets
-        const w = u * (14 + rnd() * 8), h = u * (5 + rnd() * 3), dr = w * 0.3;
-        skx.fillRect(x, base - h, w, h);
-        skx.fillRect(x + w / 2 - dr * 1.05, base - h - dr * 0.35, dr * 2.1, dr * 0.4);
-        skx.beginPath(); skx.ellipse(x + w / 2, base - h - dr * 0.3, dr, dr * 1.1, 0, Math.PI, 0); skx.fill();
-        skx.fillRect(x + w / 2 - 0.2 * u, base - h - dr * 1.65, 0.4 * u, dr * 0.35);
-        const cy = base - h - dr * 1.85; skx.beginPath(); skx.arc(x + w / 2, cy, 0.9 * u, 0, TAU); skx.fill();
-        skx.globalCompositeOperation = 'destination-out'; skx.beginPath(); skx.arc(x + w / 2 + 0.45 * u, cy - 0.15 * u, 0.75 * u, 0, TAU); skx.fill(); skx.globalCompositeOperation = 'source-over';
-        for (const mxp of [x - u * 0.4, x + w - u * 1.6]) {
-          const mh = h + dr * (2.2 + rnd() * 0.6);
-          skx.fillRect(mxp, base - mh, u * 2, mh); skx.fillRect(mxp - u * 0.5, base - mh * 0.72, u * 3, u * 0.7); skx.fillRect(mxp - u * 0.4, base - mh + u * 1.2, u * 2.8, u * 0.6);
-          skx.beginPath(); skx.moveTo(mxp - u * 0.1, base - mh); skx.lineTo(mxp + u, base - mh - u * 3.2); skx.lineTo(mxp + u * 2.1, base - mh); skx.fill();
-          win.push([mxp + u * 0.7, base - mh * 0.55, u * 0.6, u * 1.1]);
-        }
-        for (let i = 0; i < 5; i++) win.push([x + w * (0.15 + i * 0.16), base - h * 0.6, u * 0.8, u * 1.6]);
-        x += w + u * (1 + rnd() * 3);
-      } else {                                            // houses and blocks
-        const w = u * (4 + rnd() * 7), h = u * (2.5 + rnd() * 7);
-        skx.fillRect(x, base - h, w, h);
-        if (rnd() < 0.3) { skx.beginPath(); skx.arc(x + w / 2, base - h, w * 0.32, Math.PI, 0); skx.fill(); }
-        for (let yy = base - h + u; yy < base - u; yy += u * 1.8) for (let xx = x + u * 0.8; xx < x + w - u; xx += u * 1.6) if (rnd() < 0.22) win.push([xx, yy, u * 0.7, u * 0.8]);
-        x += w + u * rnd() * 1.5;
-      }
-    }
-    for (const [a, b, c, d] of win) { skx.fillStyle = `rgba(255,${200 + rnd() * 40 | 0},${120 + rnd() * 60 | 0},${0.35 + rnd() * 0.4})`; skx.fillRect(a, b, c, d); }
+    const box = (x1, y1, x2, y2) => { const r = R(x1, y1, x2, y2); skx.fillRect(r[0], r[1], r[2], r[3] + 1); };
+    // trees on both sides, then the school in front of them
+    const tree = (cx, h, r) => { skx.fillRect(cx - r * 0.12, base - h * 0.55, r * 0.24, h * 0.55); for (let k = 0; k < 7; k++) { skx.beginPath(); skx.arc(cx + (rnd() - 0.5) * r * 1.3, base - h * 0.62 + (rnd() - 0.5) * r * 0.9, r * (0.5 + rnd() * 0.3), 0, TAU); skx.fill(); } };
+    for (let tx = PX(105) - 30 * sc; tx > -80 * sc; tx -= (70 + rnd() * 50) * sc) tree(tx, (210 + rnd() * 140) * sc, (60 + rnd() * 30) * sc);
+    for (let tx = PX(1335) + 30 * sc; tx < W + 80 * sc; tx += (70 + rnd() * 50) * sc) tree(tx, (210 + rnd() * 140) * sc, (60 + rnd() * 30) * sc);
+    box(105, 140, 445, 330); box(98, 138, 452, 152); box(116, 124, 162, 330); box(393, 124, 442, 330);          // left wing, cornice, pilasters
+    box(1005, 140, 1335, 330); box(998, 138, 1342, 152); box(1008, 124, 1052, 330); box(1283, 124, 1330, 330);  // right wing
+    box(440, 128, 1010, 330);                                                                                    // centre block
+    box(460, 90, 490, 136); box(456, 86, 494, 94); box(956, 90, 986, 136); box(952, 86, 990, 94);                // chimneys
+    skx.beginPath(); skx.moveTo(PX(432), PY(136)); skx.lineTo(PX(725), PY(-10)); skx.lineTo(PX(1018), PY(136)); skx.closePath(); skx.fill();   // gable roof
+    // lights inside
+    const glow = (x1, y1, x2, y2, a) => { const r = R(x1, y1, x2, y2), g2 = skx.createLinearGradient(0, r[1], 0, r[1] + r[3]);
+      g2.addColorStop(0, `rgba(255,214,140,${a})`); g2.addColorStop(1, `rgba(255,176,90,${a * 0.85})`); skx.fillStyle = g2; skx.fillRect(r[0], r[1], r[2], r[3]); };
+    const bars = (x1, y1, x2, y2, nx, ny) => { skx.fillStyle = col; const r = R(x1, y1, x2, y2), t = Math.max(1, 2.2 * sc);
+      for (let k = 1; k < nx; k++) skx.fillRect(r[0] + r[2] * k / nx - t / 2, r[1], t, r[3]); for (let k = 1; k < ny; k++) skx.fillRect(r[0], r[1] + r[3] * k / ny - t / 2, r[2], t); };
+    const wins = [[220, 205, 265, 290, 2, 3], [285, 205, 330, 290, 2, 3], [350, 205, 395, 290, 2, 3], [1055, 205, 1097, 290, 2, 3], [1115, 205, 1157, 290, 2, 3], [1172, 205, 1214, 290, 2, 3],
+      [460, 205, 492, 285, 1, 4], [510, 205, 590, 285, 3, 4], [610, 205, 642, 285, 1, 4], [808, 205, 840, 285, 1, 4], [860, 205, 940, 285, 3, 4], [958, 205, 990, 285, 1, 4]];
+    for (const w of wins) { glow(w[0], w[1], w[2], w[3], 0.55 + rnd() * 0.35); bars(...w); }
+    glow(682, 228, 768, 305, 0.5); bars(682, 228, 768, 305, 2, 1);                                                // the door
+    const fx = PX(725), fy = PY(130), fr = 66 * sc, fg = skx.createRadialGradient(fx, fy, fr * 0.1, fx, fy, fr);   // the round window in the gable
+    fg.addColorStop(0, 'rgba(255,224,160,.95)'); fg.addColorStop(1, 'rgba(255,170,80,.75)'); skx.fillStyle = fg;
+    skx.beginPath(); skx.arc(fx, fy, fr, Math.PI, 0); skx.closePath(); skx.fill();
+    skx.strokeStyle = col; skx.lineWidth = Math.max(1, 2.2 * sc);
+    for (let k = 1; k < 6; k++) { const a = Math.PI + Math.PI * k / 6; skx.beginPath(); skx.moveTo(fx, fy); skx.lineTo(fx + Math.cos(a) * fr, fy + Math.sin(a) * fr); skx.stroke(); }
+    skx.beginPath(); skx.arc(fx, fy, fr * 0.5, Math.PI, 0); skx.stroke();
+    const sg = R(505, 158, 945, 192); skx.fillStyle = 'rgba(20,32,70,.95)'; skx.fillRect(sg[0], sg[1], sg[2], sg[3]);   // the name board, glowing
+    skx.save(); skx.font = `700 ${Math.max(6, 22 * sc)}px system-ui,'Segoe UI',Roboto,sans-serif`; skx.textAlign = 'center'; skx.textBaseline = 'middle';
+    skx.shadowColor = 'rgba(255,230,170,.9)'; skx.shadowBlur = 8 * sc; skx.fillStyle = '#fff3d2'; skx.fillText('NOOR UL ISLAM PRIMARY SCHOOL', PX(725), sg[1] + sg[3] / 2 + sc, sg[2] * 0.94); skx.restore();
+    for (const [lx, ly] of [[160, 196], [1285, 196]]) { const g3 = skx.createRadialGradient(PX(lx), PY(ly), 0, PX(lx), PY(ly), 26 * sc); g3.addColorStop(0, 'rgba(255,220,150,.7)'); g3.addColorStop(1, 'rgba(255,200,120,0)'); skx.fillStyle = g3; skx.fillRect(PX(lx) - 26 * sc, PY(ly) - 26 * sc, 52 * sc, 52 * sc); }   // wall lamps
     skx.fillStyle = col; skx.fillRect(0, base - 1, W, 2);
   }
   let cur = null;
