@@ -4272,8 +4272,9 @@ function schView(S, myCid, mySid) {
     LG.cl = '';
   }
   const m = monKey(), key = LG.tab === 't' ? 'rd' : 'mem', val = (k) => (k.m === m ? (k[key] || 0) : 0), byC = LG.sv === 'c';
+  S = { ...S, cls: S.cls.filter((c) => !c.hid || lgTch() || c.id === myCid) };   // classes a teacher has hidden
   const rows = byC
-    ? S.cls.map((c) => { const j = c.kids ? c.kids.filter((k) => k.dev) : { length: (c.agg && c.agg.n) || 0 }, tot = c.kids ? c.kids.reduce((a, k) => a + val(k), 0) : ((c.agg && c.agg[key]) || 0), avg = j.length ? Math.round(tot / j.length) : 0; return { id: c.id, own: !!(LG.ed && LG.ed.own.has(c.id)), n: c.name, sub: `${c.teacher ? c.teacher + ' · ' : ''}${j.length} pupil${j.length === 1 ? '' : 's'}${j.length ? ' · ' + (LG.tab === 't' ? fmtRd(avg).replace(/<[^>]+>/g, '') : avg + ' āyāt') + ' each' : ''}`, v: tot, me: c.id === myCid }; })
+    ? S.cls.map((c) => { const hidT = c.hid && lgTch(); const j = c.kids ? c.kids.filter((k) => k.dev) : { length: (c.agg && c.agg.n) || 0 }, tot = c.kids ? c.kids.reduce((a, k) => a + val(k), 0) : ((c.agg && c.agg[key]) || 0), avg = j.length ? Math.round(tot / j.length) : 0; return { id: c.id, own: !!(LG.ed && LG.ed.own.has(c.id)), n: c.name + (hidT ? ' (hidden from pupils)' : ''), sub: `${c.teacher ? c.teacher + ' · ' : ''}${j.length} pupil${j.length === 1 ? '' : 's'}${j.length ? ' · ' + (LG.tab === 't' ? fmtRd(avg).replace(/<[^>]+>/g, '') : avg + ' āyāt') + ' each' : ''}`, v: tot, me: c.id === myCid }; })
     : S.cls.filter((c) => !lgEx(c) || lgTch() || c.id === myCid).flatMap((c) => c.kids.filter((k) => !k.teacher && (k.dev || val(k))).map((k) => ({ n: k.name, sub: c.name, v: val(k), me: c.id === myCid && k.id === mySid, f: k.fruit, dk: LG.ed && LG.ed.own.has(c.id) ? c.id + '|' + k.id + '|' + k.name : '' })));
   rows.sort((a, b) => b.v - a.v || a.n.localeCompare(b.n));
   const show = byC ? rows : lgTop(rows);
@@ -4322,7 +4323,7 @@ async function weekTop() {
   let L; try { L = await lgFetch(); } catch (e) { return false; }
   store.set('wkSeen', lw); if (!L.S) return false;
   const v = (k) => (k.w === lw ? k.wrd || 0 : k.pw === lw ? k.pwrd || 0 : 0);
-  let cls; try { cls = await fsList('kid', `/schools/${L.S.sid}/classes`); } catch (e) { return false; }
+  let cls; try { cls = (await fsList('kid', `/schools/${L.S.sid}/classes`)).filter((c) => !c.hid); } catch (e) { return false; }
   const tot = (await Promise.all(cls.map(async (c) => { try { const [a, b] = await Promise.all([fsAgg('kid', c.id, 'w', 'EQUAL', lw, [fsSum('wrd')]), fsAgg('kid', c.id, 'pw', 'EQUAL', lw, [fsSum('pwrd')])]); return { c, t: (a.wrd || 0) + (b.pwrd || 0) }; }
     catch (e) { try { const ks = await fsList('kid', `/classes/${c.id}/students`); return { c, t: ks.reduce((n, k) => n + (k.w === lw ? k.wrd || 0 : k.pw === lw ? k.pwrd || 0 : 0), 0) }; } catch (e2) { return { c, t: 0 }; } } }))).sort((a, b) => b.t - a.t);
   if (!tot.length || !tot[0].t || tot[0].c.id !== CLS.cid) return false;
@@ -4522,7 +4523,7 @@ async function tchRender() {
     const n = $('#tCls').value.trim(); if (!n) return ($('#tErr').textContent = 'Type a name for the class.');
     try { const s = await fbTok('tch'), id = newCid(), c = { id, name: n, teacher: store.get('tchName', ''), school: sid };
       await fsReq('tch', 'POST', '/classes', fsF({ owner: s.uid, name: n, teacher: c.teacher, school: sid, made: Date.now() }), '?documentId=' + id);
-      await fsReq('tch', 'PATCH', `/schools/${sid}/classes/${id}`, fsF({ name: n, teacher: c.teacher }));
+      await fsPatch('tch', `/schools/${sid}/classes/${id}`, { name: n, teacher: c.teacher });
       TC.cur = c; tchClass(); } catch (e) { $('#tErr').textContent = e.message; }
   };
   $('#sShow').onclick = async () => { $('#sLg').innerHTML = '<p class="note">Sending your reading, then loading…</p>'; try { await tchPush(true).catch(() => {}); const SS = await schFetch('tch', sid, { force: true }); const draw = () => { if (!$('#sLg')) return; LG.ed = LG.edW = { own: new Set(TC.cls.map((x) => x.id)), S: SS, redraw: () => draw() }; $('#sLg').innerHTML = `<div class="lgv">${schView(SS, '', '')}</div>`; LG.ed = null; lgWire($('#sLg'), draw); }; draw(); } catch (e) { $('#sLg').innerHTML = `<p class="note err">${clsEsc(e.message)}</p>`; } };
@@ -4652,7 +4653,7 @@ async function fdImport(file, sid) {
           if (!mc) {
             const id = newCid(); msg(`Making ${c.name}…`);
             await fsReq('tch', 'POST', '/classes', fsF({ owner: s.uid, name: c.name, teacher: store.get('tchName', ''), school: sid, made: Date.now(), fd: c.id }), '?documentId=' + id);
-            await fsReq('tch', 'PATCH', `/schools/${sid}/classes/${id}`, fsF({ name: c.name, teacher: store.get('tchName', '') }));
+            await fsPatch('tch', `/schools/${sid}/classes/${id}`, { name: c.name, teacher: store.get('tchName', '') });
             mc = { id, name: c.name, school: sid, fd: c.id }; TC.cls.push(mc); nc++;
           }
           const have = await fsList('tch', `/classes/${mc.id}/students`), ids = new Set(have.map((k) => k.id)), fds = new Set(have.map((k) => k.fd).filter(Boolean)), names = new Set(have.map((k) => fdKey(k.name)));
@@ -4671,7 +4672,7 @@ async function fdImport(file, sid) {
   });
 }
 async function linkCls(sid, c) {
-  await fsReq('tch', 'PATCH', `/schools/${sid}/classes/${c.id}`, fsF({ name: c.name, teacher: c.teacher || store.get('tchName', '') }));
+  await fsPatch('tch', `/schools/${sid}/classes/${c.id}`, { name: c.name, teacher: c.teacher || store.get('tchName', '') });
   await fsPatch('tch', `/classes/${c.id}`, { school: sid }, 1); c.school = sid;
 }
 async function tchClass() {
@@ -4681,6 +4682,7 @@ async function tchClass() {
     <div class="qrWrap"><div><p class="note">Pupils type this class code in the app (Settings → Student → Join a class):</p><div class="code">${cidShow(c.id)}</div>
       <p class="note">Keep it within your class: anyone with this code can pick an unclaimed name. You can unlink a name at any time.</p><div class="row"><button class="btn alt" id="tBig">Show it full screen</button></div></div></div>
     <label class="tg tIn"><input type="checkbox" id="tInMe" ${tchIn().some((t) => t.cid === c.id) ? 'checked' : ''}> Show my own reading and memorisation in this class's league</label>
+    ${c.school ? `<label class="tg tIn"><input type="checkbox" id="tHide"> Hide this class from the madrasah league (pupils of other classes won't see it; its own pupils and teachers still do)</label><p class="note" id="tHideOk"></p>` : ''}
     <div class="row"><label for="tInNm">Your name in the league</label><input type="text" id="tInNm" maxlength="40" placeholder="e.g. Ustaadh Ishaaq" value="${clsEsc(store.get('tchName', ''))}"></div><p class="note" id="tInOk"></p>
     <h3>Message to the class</h3><p class="note">Shown at the top of the class league on every student's phone.</p>
     <textarea id="tMsg" rows="3" maxlength="400" placeholder="e.g. So for such a reward, let everyone race to compete. (83:26)">${clsEsc(c.msg || '')}</textarea>
@@ -4691,6 +4693,11 @@ async function tchClass() {
     <h3>League</h3><div id="tLg"></div>
     <details class="tDel"><summary>Delete this class</summary><p class="note">This removes the class, its QR code and the league for everyone in it.</p><button class="btn alt" id="tDelGo">Delete ${clsEsc(c.name)}</button></details>`;
   $('#tBack').onclick = () => { TC.cur = null; tchRender(); };
+  if (c.school && $('#tHide')) {
+    const sp = `/schools/${c.school}/classes/${c.id}`, hb = $('#tHide'), ok = (m) => { const e = $('#tHideOk'); if (e) e.textContent = m; };
+    fsReq('tch', 'GET', sp).then((j) => { hb.checked = !!fsO(j).hid; }).catch(() => {});
+    hb.onchange = async () => { const on = hb.checked; try { await fsPatch('tch', sp, { hid: on }); if (schoolScreen.S) schoolScreen.S.at = 0; ok(on ? 'Hidden from the madrasah league ✓' : 'Shown in the madrasah league ✓'); } catch (x) { hb.checked = !on; ok(x.message); } };
+  }
   $('#tInNm').onchange = async () => { const ok = (m) => { $('#tInOk').textContent = m; }; try { await tchNameSet($('#tInNm').value); ok(tchIn().some((t) => t.cid === c.id) ? 'Your name in the league is changed ✓' : 'Saved ✓'); loadKids(); } catch (x) { ok(x.message); } };
   $('#tInMe').onchange = async (e) => {
     const on = e.target.checked, s = await fbTok('tch'), sid = 'T' + s.uid.slice(0, 27), ok = (m) => { $('#tInOk').textContent = m; };
