@@ -1197,6 +1197,7 @@ body.mzInTop #surBar .mzTB{display:flex;align-items:center;gap:10px;width:100%;m
 #hub{position:fixed;inset:0;z-index:100000;overflow:auto;background:url(img/menu-scene-portrait.webp) center bottom/100% auto no-repeat local,#10306a url(img/menu-velvet.jpg) center/cover no-repeat scroll;color:#fffdf6;
  display:flex;flex-direction:column;align-items:center;padding:max(22px,env(safe-area-inset-top)) 16px max(22px,env(safe-area-inset-bottom));font-family:system-ui,-apple-system,'Segoe UI',sans-serif}
 #hub[hidden]{display:none}
+body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play over the menu */
 #hub>*{flex-shrink:0}
 #hub .hTop{display:flex;flex-direction:column;align-items:center;text-align:center;margin:6px 0 18px}
 #hub .hTop img{height:74px;width:auto;filter:drop-shadow(0 2px 4px #0005);background:#fffdf6;border-radius:14px;padding:6px 8px}
@@ -1512,6 +1513,7 @@ body.mzInTop #surBar .mzTB{display:flex;align-items:center;gap:10px;width:100%;m
 <button id="fsMode" aria-label="Hide or show the words" title="Hide / show the words"><svg viewBox="0 0 24 24"><g class="ic-eye"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g><path class="ic-heart" d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.9 3.7 4.6 7 4.6c2.1 0 3.6 1.2 5 3 1.4-1.8 2.9-3 5-3 3.3 0 5.4 3.3 4.2 6.6-1.7 4.7-9.2 9.3-9.2 9.3z"/></svg></button>
 <div class="toast" id="toast"></div>
 <script src="celebrate.js"></script>
+<script src="daygoal.js"></script>
 <script src="sync.js"></script>
 </body>
 </html>

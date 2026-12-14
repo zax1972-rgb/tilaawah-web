@@ -413,7 +413,7 @@
     at(10.6, () => { comets(14, false); comets(14, true); });
     at(11.6, () => rainbowFountains(5.5));
     at(12.2, () => { rocket(X(0.3), Y(0.3), 'palm', 'green', 1.15); rocket(X(0.7), Y(0.3), 'palm', 'purple', 1.15, 0.45); });
-    at(14.8, () => textBurst(info.ar || '', Y(0.46), 'gold', 190, 4, 'surahs'));
+    at(14.8, () => textBurst(info.ar || '', Y(0.46), 'gold', info.arFont ? 130 : 190, 4, info.arFont || 'surahs'));
     at(19.8, () => { rocket(X(0.25), Y(0.3), 'heart', 'pink', 1.15); rocket(X(0.5), Y(0.24), 'star', 'gold', 1.2, 0.3); rocket(X(0.75), Y(0.3), 'heart', 'red', 1.15, 0.6); });
     mines(21.4, 8, 0.14);
     volley(22.2, 5, 'spiral', 'mix', 1.05);

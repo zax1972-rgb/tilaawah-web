@@ -1,0 +1,36 @@
+/* Daily reading goals (school web app): fireworks when a child reaches 15 minutes of reading in a day, a bigger show for
+   30 minutes and the biggest for an hour (Qur'an, Qaaidah and Bridge added together). They play when the child finishes:
+   on going back to the menu, on coming back to the app after leaving it, or — if the app was closed — the next time it opens. */
+(function () {
+  var TIERS = [[3600, 'juz', '1 hour', 'ساعة كاملة'], [1800, 'surah', '30 minutes', '٣٠ دقيقة'], [900, 'plan', '15 minutes', '١٥ دقيقة']];
+  function J(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  function day(n) { var d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function fmt(s) { var m = Math.round(s / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60 ? (m % 60) + ' min' : ''); }
+  var busy = false;
+  function check() {
+    if (busy || !window.Celebrate || document.hidden || document.body.classList.contains('celebrating')) return;
+    var o = J('qr.opt') || {}; if (!o.role || o.role === 'teacher') return;
+    var L = J('qr.log') || {}, seen = J('qr.dayGoal') || {};
+    var days = [day(0), day(-1)];
+    for (var i = 0; i < days.length; i++) {
+      var k = days[i], t = (L[k] && L[k].t) || 0, tier = null;
+      for (var j = 0; j < TIERS.length; j++) if (t >= TIERS[j][0]) { tier = TIERS[j]; break; }
+      if (!tier || (seen[k] || 0) >= tier[0]) continue;
+      seen[k] = tier[0];
+      Object.keys(seen).sort().slice(0, -7).forEach(function (x) { delete seen[x]; });
+      try { localStorage.setItem('qr.dayGoal', JSON.stringify(seen)); } catch (e) {}
+      var nm = (o.student || '').trim(), when = i ? 'yesterday' : 'today';
+      busy = true;
+      window.Celebrate.show(tier[1], { name: nm, ar: tier[3], arFont: "system-ui,'Segoe UI',Roboto,sans-serif", big: tier[3],
+        top: (tier[0] >= 3600 ? 'An hour' : tier[2]) + ' of reading ' + when + (nm ? ' – Masha’Allah, ' + nm + '!' : ' – Masha’Allah!'),
+        title: tier[2] + ' of reading ' + when + '!', line: 'You read for ' + fmt(t) + ' ' + when + '. Keep it up every day!',
+        onClose: function () { busy = false; } });
+      return;
+    }
+  }
+  function soon(ms) { setTimeout(check, ms || 400); }
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#bHub')) soon(600); }, true);   // back to the menu from the Qur'an
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) soon(800); });
+  addEventListener('pageshow', function () { soon(2500); });                                               // opening the app, or back from the Qaaidah / Bridge
+  window.dayGoalCheck = check;
+})();
