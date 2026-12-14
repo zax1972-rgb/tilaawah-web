@@ -5672,7 +5672,8 @@ function wire() {
   const fmUp = () => { if (!fmDown) return; fmDown = false; clearTimeout(fmT); if (!fmLong || fmRv) holdShow(false); };
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => fm.addEventListener(t, fmUp));
   $('#mHide').onclick = () => setMode('hide'); $('#mFollow').onclick = () => setMode('follow');
-  $('#bGo').onclick = () => { buildGo(); document.querySelectorAll('#tM [data-today]').forEach((b) => b.classList.add('today')); openSheet('#sGo'); };
+  $('#bGo').onclick = () => { buildGo(); document.querySelectorAll('#tM [data-today]').forEach((b) => b.classList.add('today')); openSheet('#sGo');
+    if (EDITION === 'school' && Date.now() - store.get('psAt', 0) > 60000) { const was = JSON.stringify(PS); psLoad(true).then(() => { if (JSON.stringify(PS) !== was) buildGo(); }); } };   // fresh stamps from Fruitful Deeds
   $('#tM').onclick = (e) => { const b = e.target.closest('[data-m]'); if (!b) return; const [a] = PLANS[7][+b.dataset.m]; const k = W.findIndex((w) => w.s === a); page = W[k].p; ptr = eOf[k]; lastHeardW = -1; render(); $('#sGo').classList.remove('open'); };
   $('#bPlan').onclick = () => { showPlan(); planTab(EDITION === 'school' ? store.get('ptab', 'h').replace('r', 'v') : 'v'); openSheet('#sPlan'); const sc = $('#sPlan > div'); if (sc) sc.scrollTop = 0; };
   if (EDITION !== 'school') { $('#planTabs').onclick = (e) => { const b = e.target.closest('[data-t]'); if (b) { store.set('ptabM', b.dataset.t); planTab(b.dataset.t); } }; $('#sPlan h2').textContent = 'Plans';
