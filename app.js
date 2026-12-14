@@ -4051,12 +4051,22 @@ async function qrSvg(text) { await lib('lib/qrcode.js'); const q = window.qrcode
 
 // --- the child's side ---
 let clsPushT = 0;
-function clsSoon() { if (!fbOn() || (!CLS.cid && !tchIn().length) || clsPushT) return; const wait = Math.max(15000, (store.get('clsAt', 0) || 0) + 600000 - Date.now()); clsPushT = setTimeout(() => { clsPushT = 0; clsPush(); }, wait); }   // at most every 10 minutes
+function clsSoon() { if (!fbOn() || (!CLS.cid && !tchIn().length && !FBS.tch) || clsPushT) return; const wait = Math.max(15000, (store.get('clsAt', 0) || 0) + 600000 - Date.now()); clsPushT = setTimeout(() => { clsPushT = 0; clsPush(); }, wait); }   // at most every 10 minutes
 document.addEventListener('visibilitychange', () => { if (document.hidden && clsPushT) { clearTimeout(clsPushT); clsPushT = 0; clsPush(); } if (!document.hidden) psLoad(); });
 setTimeout(() => psLoad(), 4000);
 const tchIn = () => store.get('tchIn', []);   // [{ cid, sid }] — classes whose league shows the teacher's own reading
+// the teacher's own line in their classes' leagues: found again from the server on any device they sign in on
+// (it used to be remembered only on the device where "show me in the league" was ticked)
+async function tchInFind() {
+  const s = await fbTok('tch'), sid = 'T' + s.uid.slice(0, 27);
+  const r = await fsReq('tch', 'POST', ':runQuery', { structuredQuery: { from: [{ collectionId: 'classes' }], where: { fieldFilter: { field: { fieldPath: 'owner' }, op: 'EQUAL', value: { stringValue: s.uid } } } } });
+  const ids = (Array.isArray(r) ? r : []).filter((x) => x.document).map((x) => x.document.name.split('/').pop()), found = [];
+  await Promise.all(ids.map(async (cid) => { try { await fsReq('tch', 'GET', `/classes/${cid}/students/${sid}`); found.push({ cid, sid }); } catch (e) {} }));
+  store.set('tchIn', found); store.set('tchInAt', Date.now()); return found;
+}
 async function tchPush(force) {
   if (!fbOn() || !FBS.tch || !navigator.onLine) return;
+  if (force || Date.now() - (store.get('tchInAt', 0) || 0) > 6 * 3600000) { try { await tchInFind(); } catch (e) {} }
   const o = myStats(), sig = `${o.m}|${o.mem}|${o.rd}|${o.w}|${o.wrd}|${o.wmem}`;
   if (!force && store.get('tchSig', '') === sig) return;
   for (const t of tchIn()) { try { await fsPatch('tch', `/classes/${t.cid}/students/${t.sid}`, o, 1); } catch (e) { if (e.code === 404) store.set('tchIn', tchIn().filter((x) => x.cid !== t.cid)); } }
@@ -4326,7 +4336,8 @@ function schoolScreen() {          // tapping the madrasah's logo: the whole-mad
   const body = $('#lgOvBody'), mine = tchIn(), sid = store.get('tchSch', '') || L.id;   // the madrasah the Teacher page found (it may have been made again)
   const draw = (S) => { try { const me = (Array.isArray(mine) ? mine : []).find((t) => (S.cls || []).some((c) => c.id === t.cid && LG.cl === c.id)); body.innerHTML = schView(S, me ? me.cid : '', me ? me.sid : ''); lgWire(body, () => draw(S)); }
     catch (e) { body.innerHTML = `<p class="note" style="text-align:center;margin-top:20vh">The madrasah league couldn't be shown: ${clsEsc(e.message || String(e))}</p><div class="row" style="justify-content:center"><button class="btn" id="lgRetry">Try again</button></div>`; $('#lgRetry').onclick = () => { schoolScreen.S = null; schoolScreen(); }; } };
-  const S = (schoolScreen.S && schoolScreen.S.sid === sid) ? schoolScreen.S : (schoolScreen.S = { k: 'tch', sid }); draw(S);
+  const S = (schoolScreen.S && schoolScreen.S.sid === sid) ? schoolScreen.S : (schoolScreen.S = { k: 'tch', sid });
+  tchPush(true).then(() => { S.at = 0; S.kat = 0; draw(S); }, () => {}); draw(S);
 }
 function leagueScreen(school) {          // full screen, straight after the report card (or the whole madrasah, from its logo)
   if (!school) { LG.sc = 'c'; LG.cl = ''; }
@@ -4509,7 +4520,7 @@ async function tchRender() {
       await fsReq('tch', 'PATCH', `/schools/${sid}/classes/${id}`, fsF({ name: n, teacher: c.teacher }));
       TC.cur = c; tchClass(); } catch (e) { $('#tErr').textContent = e.message; }
   };
-  $('#sShow').onclick = async () => { $('#sLg').innerHTML = '<p class="note">Loading…</p>'; try { const SS = await schFetch('tch', sid); const draw = () => { if (!$('#sLg')) return; LG.ed = LG.edW = { own: new Set(TC.cls.map((x) => x.id)), S: SS, redraw: () => draw() }; $('#sLg').innerHTML = `<div class="lgv">${schView(SS, '', '')}</div>`; LG.ed = null; lgWire($('#sLg'), draw); }; draw(); } catch (e) { $('#sLg').innerHTML = `<p class="note err">${clsEsc(e.message)}</p>`; } };
+  $('#sShow').onclick = async () => { $('#sLg').innerHTML = '<p class="note">Sending your reading, then loading…</p>'; try { await tchPush(true).catch(() => {}); const SS = await schFetch('tch', sid, { force: true }); const draw = () => { if (!$('#sLg')) return; LG.ed = LG.edW = { own: new Set(TC.cls.map((x) => x.id)), S: SS, redraw: () => draw() }; $('#sLg').innerHTML = `<div class="lgv">${schView(SS, '', '')}</div>`; LG.ed = null; lgWire($('#sLg'), draw); }; draw(); } catch (e) { $('#sLg').innerHTML = `<p class="note err">${clsEsc(e.message)}</p>`; } };
 }
 // Delete account (App Store rule): checks the password, removes the teacher's madrasahs, classes and pupils' entries, then the login itself
 document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#tDel')) tchDelAsk(); });

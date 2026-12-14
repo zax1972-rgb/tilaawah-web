@@ -1,5 +1,5 @@
 // Enables multi-threaded recognition (cross-origin isolation) and keeps the app usable offline.
-const CACHE = 'schooltilaawah-v54';   // the web app keeps everything it has opened, so it works offline
+const CACHE = 'schooltilaawah-v55';   // the web app keeps everything it has opened, so it works offline
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil((async () => { for (const k of await caches.keys()) if (k !== CACHE && k.startsWith('schooltilaawah-')) await caches.delete(k);   // the voice model's own cache stays: no new 100 MB download after each update await self.clients.claim(); })()));
 function isolate(res) {
