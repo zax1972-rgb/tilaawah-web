@@ -403,7 +403,7 @@ async function psLoad(force) {   // this pupil's passes, copied onto their Schoo
   if (!force && Date.now() - store.get('psAt', 0) < 20 * 60000) return;
   store.set('psAt', Date.now());
   try { const k = fsO(await fsReq('kid', 'GET', `/classes/${CLS.cid}/students/${CLS.sid}`)); const v = k.ps ? JSON.parse(k.ps) : null;
-    if (JSON.stringify(v) !== JSON.stringify(PS)) { PS = v; store.set('passes', v); psBuild(); if (IMGM()) paint13(); } } catch (e) {}
+    if (JSON.stringify(v) !== JSON.stringify(PS)) { PS = v; store.set('passes', v); psBuild(); if (IMGM()) paint13(); if (rvLocked()) { rvSync(); if ($('#sPlan') && $('#sPlan').classList.contains('open')) showRv(); } } } catch (e) {}
 }
 function psPaint(p, a, b, front, box, mw, H) {
   if (!PSG) psBuild(); if (!PSG || (!PSG.m.size && !PSG.r.size && PSG.mt < 0 && PSG.rt < 0)) return '';
@@ -4977,7 +4977,15 @@ addEventListener('online', () => rvSend());
 function rvSync() {                                    // daily reminders on the phone (the next 60 days; not today's if it is done)
   if (!canNotify()) return;
   const out = [], P = rvParts();
-  if (RV.notify && (P.length || rvNew().length) && RV.start) {
+  if (rvLocked()) {   // a pupil: reminders from the teacher's plan in Fruitful Deeds
+    const R = PS && PS.rv, n = R && Array.isArray(R.d) ? R.d.length : 0, now = Date.now(), ep = Date.UTC(2026, 0, 5);
+    if (n) for (let d = 0; d < 60; d++) {
+      const x = new Date(); x.setDate(x.getDate() + d); const at = new Date(x.getFullYear(), x.getMonth(), x.getDate(), 7, 0).getTime(); if (at <= now) continue;
+      const di = Math.floor((Date.UTC(x.getFullYear(), x.getMonth(), x.getDate()) - ep) / 864e5), its = R.d[((di % n) + n) % n] || []; if (!its.length) continue;
+      const k = W.findIndex((w) => w.s === its[0][0] && w.a >= (its[0][1] || 1));
+      out.push([at, '📖 Start revision', its.map((x2) => NAMES[x2[0] - 1]).join(', ') + ' — tap to open.', k >= 0 ? W[k].v : 0]);
+    }
+  } else if (RV.notify && (P.length || rvNew().length) && RV.start) {
     const [hh, mm] = (RV.time || '07:00').split(':').map(Number), now = Date.now(), nm = (RV.name || '').trim();
     for (let d = 0; d < 60; d++) {
       const x = new Date(); x.setDate(x.getDate() + d); const dk = rvDK(x); if (RV.done[dk] || rvDayN(dk) < 0) continue;
@@ -5001,8 +5009,22 @@ function rvOpenToday() {
   const TG = rvTodayGs(); if (!TG.length) return; const H = new Set(RV.heard[today()] || []), g = TG.find((x) => !H.has(x)) ?? TG[0];
   if (opt.mode !== 'hide') setMode('hide'); window.__goVerse(g);
 }
+const rvLocked = () => EDITION === 'school' && opt.role === 'student' && !!CLS.cid;   // a pupil in a class: the revision plan comes from the teacher (Fruitful Deeds)
+function showRvTeacher(B) {
+  const R = PS && PS.rv, T = psRevToday();
+  if (!R || !T) { B.innerHTML = `<div class="rvToday empty"><div><b>No revision plan yet</b><span>Your teacher sets your revision plan. It appears here once they have made it.</span></div></div>`; return; }
+  const lab = (x) => `${NAMES[x[0] - 1]}${x[1] === 1 && x[2] >= VC[x[0] - 1] ? '' : ` ${x[1]}–${x[2]}`}`;
+  B.innerHTML = `<div class="rvToday"><div class="rvTT">Today's revision<small>Day ${T.i + 1} of ${T.n} · from your teacher's plan</small></div>
+      <div class="rvTS" lang="ar" dir="rtl">${T.items.map((x) => AR[x[0] - 1]).join(' · ')}</div>
+      <div class="rvTL">${T.items.map(lab).join(', ') || 'Rest day'}</div>
+      ${T.items.length ? '<button class="btn rvGoB" id="rvGoT">▶ Start revision</button>' : ''}</div>
+    <h3>The plan</h3><p class="note">Set by your teacher in the school tracker — it changes when they change it.</p>
+    <ol class="rvList" style="list-style:none;padding:0">${R.d.map((its, n2) => `<li class="${n2 === T.i ? 'cur' : ''}"><b>Day ${n2 + 1}</b> <span>${its.map(lab).join(', ') || 'Rest'}</span></li>`).join('')}</ol>`;
+  const g = $('#rvGoT'); if (g) g.onclick = () => { const [s2, a] = T.items[0]; const k = W.findIndex((w) => w.s === s2 && w.a >= (a || 1)); if (k < 0) return; document.querySelectorAll('.sheet.open').forEach((x) => x.classList.remove('open')); page = W[k].p; ptr = eOf[k]; lastHeardW = -1; render(); toast(`Revision: ${NAMES[s2 - 1]} ${a || 1}`); };
+}
 function showRv() {
-  const B = $('#rvBox'); if (!B) return; const P = rvParts(), dk = today(), i = rvTodayIdx(dk), done = !!RV.done[dk];
+  const B = $('#rvBox'); if (!B) return;
+  if (rvLocked()) return showRvTeacher(B); const P = rvParts(), dk = today(), i = rvTodayIdx(dk), done = !!RV.done[dk];
   const [a, b] = rvProgress(dk), pct = b ? Math.round(a / b * 100) : 0;
   const who = `<h3>About you</h3><div class="rvWho"><label>Your name<input id="rvName" type="text" autocomplete="off" placeholder="e.g. Ishaaq" value="${(RV.name || '').replace(/"/g, '&quot;')}"></label>
     <label>Email when a day is done <small>(optional)</small><input id="rvEmail" type="email" autocomplete="off" placeholder="leave empty to send nothing" value="${(RV.email || '').replace(/"/g, '&quot;')}"></label></div>
@@ -5053,6 +5075,7 @@ function showRv() {
   const mc = $('#rvMClr'); if (mc) mc.onclick = () => { if (confirm('Remove the āyāt added from Memorise mode from the daily revision?')) { RV.mAuto = []; ch(); } };
 }
 function rvGreet() {                                   // on opening the app: today's portion, once a day (computers have no reminders)
+  if (rvLocked()) return;   // pupils get the teacher's plan (revReminder)
   if (!RV.start || RV.done[today()] || store.get('rvGreet') === today()) return;
   if (!rvTodayGs().length || rvDayN() < 0) return; store.set('rvGreet', today());
   toast(`📖 Today's revision: ${rvDayLabel(today())} — open Plan → Revision`, 7000);
