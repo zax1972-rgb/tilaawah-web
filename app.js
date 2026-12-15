@@ -3874,10 +3874,11 @@ const JZN = [['الم', 'Alif Lām Mīm'], ['سيقول', 'Sayaqūl'], ['تلك 
 function reportCard(force) {
   return new Promise((done) => {
     if (EDITION !== 'school' || (!force && (opt.card === false || opt.role !== 'student')) || !juzStartG || !juzStartG.length) return done(false);
-    const K = hzKnown(), have = (g) => K[g] || HZD.has(g) || MEM.has(g), pc = [];
+    if (!PSG) psBuild(); const SD = new Set(PS && Array.isArray(PS.sd) ? PS.sd.map((x) => +x[0]) : []);   // memorised at school: from Fruitful Deeds
+    const K = hzKnown(), have = (g) => K[g] || HZD.has(g) || MEM.has(g) || (PSG && PSG.m.has(g)) || SD.has(SOF(g)), pc = [];
     for (let j = 1; j <= 30; j++) { const a = juzStartG[j - 1], b = j < 30 ? juzStartG[j] : 6236; let n = 0; for (let g = a; g < b; g++) if (have(g)) n++; pc.push(n / (b - a)); }
     let got = []; for (let j = 1; j <= 30; j++) if (pc[j - 1] >= 1) got.push(j); if (HZ.dir !== 'fwd') got.reverse();
-    const nm = (opt.student || '').trim(), d = new Date(), LK = schLook() || {}, tch = LK.teacher || CLS.teacher || '', stampSrc = LK.stamp || genStamp(LK.name || CLS.cname || '', tch);
+    const nm = (opt.student || '').trim(), d = new Date(), LK = schLook() || {}, tch = LK.teacher || CLS.teacher || '', stampSrc = LK.stamp || (EDITION === 'school' ? 'img/stamp.png' : genStamp(LK.name || CLS.cname || '', tch));   // Ustaadh's own stamp
     const ov = document.createElement('div'); ov.id = 'rcOv';
     ov.innerHTML = `<div class="rc"><div class="rcHd">${LK.logo ? `<img src="${clsEsc(LK.logo)}" alt="">` : ''}<div class="rcT"><h1>Hifdth Report Card<span lang="ar">بطاقة الحفظ</span></h1><div>${LK.name ? clsEsc(LK.name) + ' · ' : ''}${d.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}</div></div><div class="rcName">${nm ? nm.replace(/[<&>]/g, '') : 'Student'}<small>Student</small></div></div>
       <div class="rcG">${JZN.map(([ar, en], i) => `<div class="bx" data-j="${i + 1}" style="animation-delay:${0.5 + i * 0.03}s"><b>Juz ${i + 1}</b><span class="ar" lang="ar">${ar}</span><i>${en}</i><span class="pb"><s style="width:${Math.round(pc[i] * 100)}%"></s></span></div>`).join('')}</div>
@@ -4269,12 +4270,12 @@ function lgView(c, kids, me, at) {
       const tg = (i) => at.has(i) ? `<span class="lgTg">${at.get(i).map(card).join('')}</span>` : '';
       const tr = (i) => at.has(i) ? `<tr class="tchRow"><td colspan="3"><div>${at.get(i).map(card).join('')}</div></td></tr>` : '';
       if (!pupils.length) return T.length ? `<tr class="tchRow on"><td colspan="3"><div>${T.map(card).join('')}</div></td></tr>` : '<tr><td colspan="3" class="note">Nobody yet this month.</td></tr>';
-      return pupils.map((r, i) => `${r.gap ? '<tr class="gap"><td colspan="3">⋯</td></tr>' : ''}${tr(i)}<tr class="${r.me ? 'me' : ''}"><td class="pos">${r.pos || (i < 3 && r.v ? medal(i + 1) : i + 1)}${tg(i)}</td><td class="who">${fruitImg(r.f) || `<span class="av" style="background:${col(r.n)}">${clsEsc(ini(r.n))}</span>`}<span class="nm">${clsEsc(r.n)}${r.me ? ' <span class="you">(you)</span>' : ''}${r.t ? ' <span class="tBadge">teacher</span>' : ''}</span>${ed && !r.t ? lgDelB('dk', c.id + '|' + r.kid + '|' + r.n, 'Delete ' + r.n) : ''}</td>
-      <td class="v">${LG.tab === 't' ? fmtRd(r.v) : `${r.v} <small>āyāt</small>`}</td></tr>`).join('');
+      return pupils.map((r, i) => `${r.gap ? '<tr class="gap"><td colspan="3">⋯</td></tr>' : ''}${tr(i)}<tr class="${r.me ? 'me' : ''}"><td class="pos">${r.pos || (i < 3 && r.v ? medal(i + 1) : i + 1)}</td><td class="who">${fruitImg(r.f) || `<span class="av" style="background:${col(r.n)}">${clsEsc(ini(r.n))}</span>`}<span class="nm">${clsEsc(r.n)}${r.me ? ' <span class="you">(you)</span>' : ''}${r.t ? ' <span class="tBadge">teacher</span>' : ''}</span>${ed && !r.t ? lgDelB('dk', c.id + '|' + r.kid + '|' + r.n, 'Delete ' + r.n) : ''}</td>
+      <td class="v">${LG.tab === 't' ? fmtRd(r.v) : `${r.v} <small>āyāt</small>`}${tg(i)}</td></tr>`).join('');
     })()}</tbody></table>`;
 }
 function lgWire(el, again) { LG.again = again;
-  requestAnimationFrame(() => el.querySelectorAll('table.lgT').forEach((t) => t.classList.toggle('gut', t.getBoundingClientRect().left >= 226)));   // room on the left for the teacher's card
+  requestAnimationFrame(() => el.querySelectorAll('table.lgT').forEach((t) => t.classList.toggle('gut', document.documentElement.clientWidth - t.getBoundingClientRect().right >= 226)));   // room on the left for the teacher's card
   el.querySelectorAll('[data-dk],[data-dc]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); const ED = LG.edW; if (!ED) return; if (b.dataset.dk) { const [cid, kid, ...n] = b.dataset.dk.split('|'); lgDelKid(ED, cid, kid, n.join('|')); } else { const [cid, ...n] = b.dataset.dc.split('|'); lgDelCls(ED, cid, n.join('|')); } }); el.querySelectorAll('[data-lt],[data-sv],[data-sc],[data-cl],[data-clx]').forEach((b) => b.onclick = () => { if (b.dataset.lt) LG.tab = b.dataset.lt; if (b.dataset.sv) { LG.sv = b.dataset.sv; LG.cl = ''; } if (b.dataset.sc) { LG.sc = b.dataset.sc; LG.cl = ''; } if (b.dataset.cl) LG.cl = b.dataset.cl; if (b.dataset.clx) LG.cl = ''; again(); if (b.dataset.cl || b.dataset.clx) { const t = el.closest('#lgOv') || el; t.scrollTop = 0; } }); }
 // (teacher) delete a pupil or a whole class from the league, after confirming
 function lgSure(title, msg, yes, go) {
@@ -4429,14 +4430,35 @@ function schoolScreen() {          // tapping the madrasah's logo: the whole-mad
   const S = (schoolScreen.S && schoolScreen.S.sid === sid) ? schoolScreen.S : (schoolScreen.S = { k: 'tch', sid });
   tchPush(true).then(() => { S.at = 0; S.kat = 0; draw(S); }, () => {}); draw(S);
 }
+// today's revision from the pupil's plan in Fruitful Deeds: once a day, after the report card and the league
+function psRevToday() {
+  const R = PS && PS.rv; if (!R || !Array.isArray(R.d) || !R.d.length) return null;
+  const n = R.d.length, ep = Date.UTC(2026, 0, 5), now = new Date(), day = Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - ep) / 864e5);
+  const i = ((day % n) + n) % n; return { i, n, items: R.d[i] || [] };
+}
+async function revReminder(force) {
+  if (EDITION !== 'school' || (!force && (opt.role !== 'student' || !CLS.cid))) return;
+  if (!force && store.get('rvDay', '') === today()) return;
+  try { await psLoad(); } catch (e) {}
+  const T = psRevToday(); if (!T || !T.items.length) return; store.set('rvDay', today());
+  const lab = (x) => `${NAMES[x[0] - 1]}${x[1] === 1 && x[2] >= VC[x[0] - 1] ? '' : ` <small>āyāt ${x[1]}–${x[2]}</small>`}`;
+  let ov = $('#rvOv'); if (!ov) { ov = document.createElement('div'); ov.id = 'rvOv'; document.body.appendChild(ov); }
+  ov.innerHTML = `<div class="rvC"><div class="rvH"><h2>Start revision</h2><span>Day ${T.i + 1} of ${T.n} · from your teacher's plan</span></div>
+    <ol>${T.items.map((x) => `<li><span class="ar" lang="ar">${clsEsc(AR[x[0] - 1] || '')}</span><span>${lab(x)}</span></li>`).join('')}</ol>
+    <div class="row"><button class="btn" id="rvGo">Start</button><button class="btn alt" id="rvLater">Later</button></div></div>`;
+  ov.classList.add('open');
+  const close = () => ov.classList.remove('open');
+  $('#rvLater').onclick = close; ov.onclick = (e) => { if (e.target === ov) close(); };
+  $('#rvGo').onclick = () => { close(); const [s2, a] = T.items[0]; const k = W.findIndex((w) => w.s === s2 && w.a >= (a || 1)); if (k < 0) return; page = W[k].p; ptr = eOf[k]; lastHeardW = -1; render(); toast(`Revision: ${NAMES[s2 - 1]} ${a || 1}`); };
+}
 function leagueScreen(school) {          // full screen, straight after the report card (or the whole madrasah, from its logo)
   if (!school) { LG.sc = 'c'; LG.cl = ''; }
   let ov = $('#lgOv'); if (!ov) { ov = document.createElement('div'); ov.id = 'lgOv'; document.body.appendChild(ov); }
   ov.innerHTML = `<div class="lgBar"><button class="lgBack" aria-label="Back">‹</button><h1>League</h1></div><div class="lgv" id="lgOvBody"></div>`;
-  ov.classList.add('open'); ov.querySelector('.lgBack').onclick = () => { ov.classList.remove('open'); };
-  const body = $('#lgOvBody'), draw = (L, note) => { body.innerHTML = lgAny(L, CLS.sid) + (note ? `<p class="note">${clsEsc(note)}</p>` : '') + `<div class="row" style="justify-content:center"><button class="btn" id="lgGo">Continue reading</button></div>`; lgWire(body, () => draw(L, note)); $('#lgGo').onclick = () => ov.classList.remove('open'); };
+  ov.classList.add('open'); const lgClose = () => { ov.classList.remove('open'); const f = LG.after; LG.after = null; if (f) f(); }; ov.querySelector('.lgBack').onclick = lgClose;
+  const body = $('#lgOvBody'), draw = (L, note) => { body.innerHTML = lgAny(L, CLS.sid) + (note ? `<p class="note">${clsEsc(note)}</p>` : '') + `<div class="row" style="justify-content:center"><button class="btn" id="lgGo">Continue reading</button></div>`; lgWire(body, () => draw(L, note)); $('#lgGo').onclick = lgClose; };
   const C = store.get('lgCache', null); if (C && C.c) draw(C, 'Updating…'); else body.innerHTML = '<p class="note" style="text-align:center;margin-top:30vh">Loading the league…</p>';
-  lgFetch().then((L) => { if (ov.classList.contains('open')) draw(L); }).catch((e) => { if (!ov.classList.contains('open')) return; if (C && C.c) draw(C, 'Offline — showing the last league.'); else ov.classList.remove('open'); });
+  lgFetch().then((L) => { if (ov.classList.contains('open')) draw(L); }).catch((e) => { if (!ov.classList.contains('open')) return; if (C && C.c) draw(C, 'Offline — showing the last league.'); else lgClose(); });
 }
 
 // --- each madrasah's own look: its logo and name (and report-card stamp) on this phone ---
@@ -6022,7 +6044,7 @@ function onOpt(k) {
   if (window.hubWait) await window.hubWait;   // (web) the opening menu: wait until the Qur'an is chosen
   const rcP = reportCard();   // (school) the report card plays while the mushaf opens underneath at the last page
   if (EDITION === 'school' && !opt.role && (CLS.cid || FBS.tch)) { opt.role = CLS.cid ? 'student' : 'teacher'; store.set('opt', opt); }
-  rcP.then(async (shown) => { const wk = await weekTop().catch(() => false); if ((shown || wk) && EDITION === 'school' && fbOn() && CLS.cid) leagueScreen(); else roleAsk(); });   // then straight to the class league, or (first time) who is using the app
+  rcP.then(async (shown) => { const wk = await weekTop().catch(() => false); if ((shown || wk) && EDITION === 'school' && fbOn() && CLS.cid) { LG.after = revReminder; leagueScreen(); } else { roleAsk(); revReminder(); } });   // … and then today's revision   // then straight to the class league, or (first time) who is using the app
   await setLayout();
   { const pw = store.get('posW', null); if (pw != null && W[pw]) page = W[pw].p; }   // open where you last were, on this or (with sync) any device
   const sp = store.get('ptr', null);

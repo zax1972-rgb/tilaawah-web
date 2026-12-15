@@ -959,9 +959,20 @@ body.school div.notSchool{display:none}#syncBox input[type=text],#tchBox input[t
 table.lgT{width:100%;border-collapse:collapse}table.lgT th{text-align:start;font-weight:400;opacity:.65;padding:6px 8px;border-top:2px solid #e6e6e6;border-bottom:2px solid #e6e6e6}table.lgT th:last-child,table.lgT td.v{text-align:end}
 .lgT tr.gap td{text-align:center;color:#9a9a9a;padding:2px 0;border:0;letter-spacing:4px}
 table.lgT td{padding:10px 8px;border-bottom:2px solid #ececec;vertical-align:middle}table.lgT td.pos{width:52px;text-align:center;font-size:18px;opacity:.85}
-.lgT td.pos{position:relative}
-.lgT .lgTg{display:none;position:absolute;right:calc(100% + 14px);top:50%;transform:translateY(-50%);flex-direction:column;gap:6px;text-align:start;opacity:1;font-size:14px}
+.lgT td.pos,.lgT td.v{position:relative}
+.lgT .lgTg{display:none;position:absolute;left:calc(100% + 14px);top:50%;transform:translateY(-50%);flex-direction:column;gap:6px;text-align:start;opacity:1;font-size:14px}
 .lgT.gut .lgTg{display:flex}.lgT.gut tr.tchRow:not(.on){display:none}
+.lgT td.v .lgTg{text-align:start;font-size:14px}
+#rvOv{position:fixed;inset:0;z-index:9000;background:rgba(10,30,20,.55);display:none;align-items:center;justify-content:center;padding:16px}
+#rvOv.open{display:flex}
+#rvOv .rvC{background:var(--bg,#fffdf6);border-radius:22px;max-width:440px;width:100%;max-height:86vh;overflow:auto;padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.35);border-top:6px solid #2f6b3a}
+#rvOv .rvH h2{margin:0;color:#2f6b3a;font-size:26px}
+#rvOv .rvH span{font-size:13px;opacity:.7}
+#rvOv ol{margin:14px 0 18px;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+#rvOv li{display:flex;align-items:center;gap:12px;background:#eef5ea;border-radius:12px;padding:8px 12px;font-size:17px;font-weight:600}
+#rvOv li .ar{font-family:surahs;font-size:30px;line-height:1;color:#2f6b3a;font-weight:400;min-width:80px;text-align:center}
+#rvOv li small{display:block;font-weight:400;font-size:13px;opacity:.75}
+#rvOv .row{display:flex;gap:10px}#rvOv #rvGo{flex:1;font-size:18px}
 .lgT tr.tchRow td{padding:6px 8px;border-bottom:2px solid #ececec;background:#f4f8f2}
 .lgT tr.tchRow td>div{display:flex;flex-wrap:wrap;gap:8px 18px}
 .lgTc{display:flex;align-items:center;gap:8px;width:204px;background:#f4f8f2;border:2px solid #cfe3c6;border-radius:14px;padding:6px 10px}
