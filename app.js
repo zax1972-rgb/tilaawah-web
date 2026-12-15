@@ -4315,7 +4315,7 @@ function lgDelCls(ED, cid, name) {
 // To stay inside Firestore's free daily reads, the whole-madrasah league is built from totals per class (Firestore
 // adds them up: one read per class, however many pupils) and kept for 30 minutes; every pupil's own line is only
 // read when someone opens the Pupils view or a class, and is then kept for 6 hours.
-const LG_CLS_TTL = 30 * 60000, LG_KIDS_TTL = 6 * 3600000;
+const LG_CLS_TTL = 5 * 60000, LG_KIDS_TTL = 10 * 60000;   // the madrasah league: class totals every 5 minutes, every pupil's line (Top 10, Ex-Students, teachers' view) every 10
 async function fsAgg(k, cid, field, op, val, aggs) {
   const r = await fsReq(k, 'POST', `/classes/${cid}:runAggregationQuery`, { structuredAggregationQuery: { structuredQuery: { from: [{ collectionId: 'students' }],
     where: { fieldFilter: { field: { fieldPath: field }, op, value: { stringValue: val } } } }, aggregations: aggs } });
