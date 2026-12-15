@@ -387,11 +387,15 @@ function diaryHTML(p) {
   if (st) h += `<i class="dyS" style="left:${X(g.st[0])};width:${X(g.st[1] - g.st[0])};top:${Y(DYG.box[0])};height:${Y(DYG.box[1] - DYG.box[0])}"><img src="${clsEsc((schLook() || {}).stamp || 'img/stamp.png')}" alt="Passed"><small>${st}</small></i>`;
   return h;
 }
+const SOF = (g) => { let lo = 1, hi = 114; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (VOFF[m] <= g) lo = m; else hi = m - 1; } return lo; };   // global āyah → surah
 function psPage(p) {   // the date the last āyah on page p was passed, if all of them have been
-  if (!PSG) psBuild(); if (!PSG || (!PSG.m.size && !PSG.r.size)) return '';
+  if (!PSG) psBuild(); const sd = PS && Array.isArray(PS.sd) ? new Map(PS.sd.map((x) => [+x[0], x[1] || ''])) : new Map();
+  if ((!PSG || (!PSG.m.size && !PSG.r.size)) && !sd.size) return '';
   let last = '', any = false;
-  for (let k = 0; k < W.length; k++) { if (W[k].p !== p || W[k].s === 0) continue; any = true; const i = PSG.m.get(W[k].v) || PSG.r.get(W[k].v); if (!i) return ''; if (String(i.d) > last) last = String(i.d); }
-  if (!any) return '';
+  for (let k = 0; k < W.length; k++) { if (W[k].p !== p || W[k].s === 0) continue; any = true; const v = W[k].v;
+    const i = PSG && (PSG.m.get(v) || PSG.r.get(v)); if (i) { if (String(i.d) > last) last = String(i.d); continue; }
+    const s2 = SOF(v); if (!sd.has(s2)) return ''; if (String(sd.get(s2)) > last) last = String(sd.get(s2)); }   // surahs memorised in full / known
+  if (!any) return ''; if (!last) return ' ';
   try { return new Date(last).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return last; }
 }
 async function psLoad(force) {   // this pupil's passes, copied onto their SchoolTilaawah record by Fruitful Deeds
