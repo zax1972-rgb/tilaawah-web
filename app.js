@@ -2425,6 +2425,7 @@ function wlev(a, b) {
 }
 function same(r, e) {
   if (r === e) return true;
+  if (wsim(r, e) >= MATCH) return true;
   const k = r + '|' + e;
   if ((VOICE[k] || 0) >= 2 || (VL.vref[k] || 0) >= 3) return true;
   const L = Math.max(r.length, e.length);
@@ -2466,22 +2467,72 @@ function vlJudge(plain, tuned, anc) {
   if (was !== VL.on) vlTune(true);
   vlStore();
 }
-// Align recognised words with the text, starting at the anchor. Returns new pointer and matched indices.
-function align(words, anchor) {
-  let pos = anchor, started = false; const hits = [], pairs = [];
-  for (let i = 0; i < words.length; i++) {
-    const r = words[i];
-    const lo = started ? pos : Math.max(0, anchor - 6);
-    const hi = Math.min(E.length, pos + (started ? 4 : 5));
-    let f = -1;
-    for (let j = lo; j < hi; j++) {
-      const e = W[E[j]].n;
-      if (same(r, e)) { f = j; break; }
-      if (i + 1 < words.length && same(r + words[i + 1], e)) { f = j; i++; break; }   // split word
+// How alike a heard word and a Qur'an word are (0..1). Besides the letters themselves, letters that sound alike and that
+// speech recognisers mix up (س ص ث · ز ذ ظ · ت ط · د ض · ك ق · ه ح · ا ء ع) count as the same, and long vowels may be missing.
+const PNM = { 'ص': 'س', 'ث': 'س', 'ذ': 'ز', 'ظ': 'ز', 'ط': 'ت', 'ض': 'د', 'ق': 'ك', 'ح': 'ه', 'ء': 'ا', 'ع': 'ا', 'غ': 'خ' };
+const pn = (w) => { let o = ''; for (const c of w) o += PNM[c] || c; return o.replace(/(.)\1+/g, '$1'); };
+const pnv = (w) => { const x = pn(w); return x.length > 3 ? x[0] + x.slice(1).replace(/[اوي]/g, '') : x; };   // without long vowels
+const SIMC = new Map();
+function wsim(r, e) {
+  if (r === e) return 1;
+  const key = r + '|' + e; let v = SIMC.get(key); if (v !== undefined) return v;
+  if ((VOICE[key] || 0) >= 2 || (VL.vref[key] || 0) >= 3) v = 1;
+  else {
+    const L = Math.max(r.length, e.length);
+    if (e.length <= 2 || r.length <= 2) v = lev(r, e) === 0 || pn(r) === pn(e) ? 1 : (L <= 3 && lev(r, e) <= 1 && r[0] === e[0]) ? 0.7 : 0;
+    else {
+      const a = 1 - (ccAny ? wlev(r, e) : lev(r, e)) / L, pr = pn(r), pe = pn(e), b = 1 - lev(pr, pe) / Math.max(pr.length, pe.length);
+      const vr = pnv(r), ve = pnv(e), c = 1 - lev(vr, ve) / Math.max(vr.length, ve.length, 1);
+      v = Math.max(a, b * 0.97, c * 0.9);
     }
-    if (f >= 0) { hits.push(f); pairs.push([i, f]); pos = f + 1; started = true; }
   }
-  return { pos: Math.max(anchor, pos), hits, pairs };
+  if (SIMC.size > 20000) SIMC.clear(); SIMC.set(key, v); return v;
+}
+const MATCH = 0.6;
+// Align the recognised words with the text near the anchor, the best way through (like lining up two sentences):
+// a word misheard, a word missed out, a word added or said twice, two words heard as one or one heard as two, or a
+// few words skipped — the place still follows. Returns the new pointer and the matched words.
+function align(words, anchor) {
+  const n = words.length; if (!n) return { pos: anchor, hits: [], pairs: [] };
+  const lo = Math.max(0, anchor - 6), hi = Math.min(E.length, anchor + 14 + n * 2), m = hi - lo;
+  if (m <= 0) return { pos: anchor, hits: [], pairs: [] };
+  const T = new Array(m); for (let j = 0; j < m; j++) T[j] = W[E[lo + j]].n;
+  // H[i][j]: best score with heard word i and text word j as the last pair considered (local alignment)
+  const H = [], B = [];
+  const GH = -0.7, GT = -0.45, MIS = -0.6;          // a heard word with no text word; a text word not heard; a wrong word
+  const startPen = (j) => { const d = lo + j - anchor; return d >= 0 ? -0.12 * Math.max(0, d - 1) : -0.35 * -d; };   // begin near the anchor
+  for (let i = 0; i <= n; i++) { H.push(new Float32Array(m + 1)); B.push(new Int8Array(m + 1)); }
+  let best = 0, bi = 0, bj = 0;
+  for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) {
+    const sm = wsim(words[i - 1], T[j - 1]), ok = sm >= MATCH;
+    let v = 0, b = 0;
+    const diag = (i === 1 || j === 1 || H[i - 1][j - 1] === 0 ? startPen(j - 1) : H[i - 1][j - 1]) + (ok ? 1 + sm : MIS);
+    if (ok && diag > v) { v = diag; b = 1; } else if (!ok && H[i - 1][j - 1] > 0 && diag > v) { v = diag; b = 1; }
+    if (H[i - 1][j] + GH > v) { v = H[i - 1][j] + GH; b = 2; }
+    if (H[i][j - 1] + GT > v) { v = H[i][j - 1] + GT; b = 3; }
+    if (j >= 2) { const sj = wsim(words[i - 1], T[j - 2] + T[j - 1]); if (sj >= MATCH + 0.05) { const x = (H[i - 1][j - 2] || startPen(j - 2)) + 1.6 + sj; if (x > v) { v = x; b = 4; } } }   // two words heard as one
+    if (i >= 2) { const si = wsim(words[i - 2] + words[i - 1], T[j - 1]); if (si >= MATCH + 0.05) { const x = (H[i - 2][j - 1] || startPen(j - 1)) + 1 + si; if (x > v) { v = x; b = 5; } } }   // one word heard as two
+    H[i][j] = v; B[i][j] = b;
+    if (v > best) { best = v; bi = i; bj = j; }
+  }
+  const hits = [], pairs = []; let i = bi, j = bj;
+  while (i > 0 && j > 0 && H[i][j] > 0) {
+    const b = B[i][j];
+    if (b === 1) { if (wsim(words[i - 1], T[j - 1]) >= MATCH) { hits.push(lo + j - 1); pairs.push([i - 1, lo + j - 1]); } i--; j--; }
+    else if (b === 2) i--; else if (b === 3) j--;
+    else if (b === 4) { hits.push(lo + j - 1, lo + j - 2); i--; j -= 2; }
+    else if (b === 5) { hits.push(lo + j - 1); i -= 2; j--; }
+    else break;
+  }
+  hits.reverse(); pairs.reverse();
+  // not enough to move on: a lone word further on, matches spread thinly, or no clearly heard word (common short words match anywhere)
+  const none = { pos: anchor, hits: [], pairs: [] }, span = hits.length ? hits[hits.length - 1] - hits[0] + 1 : 0;
+  const strong = pairs.filter(([a, b]) => wsim(words[a], W[E[b]].n) >= 0.8 && W[E[b]].n.length >= 3).length;
+  if (hits.length === 1 && (hits[0] > anchor + 1 || hits[0] < anchor - 1)) return none;
+  if (hits.length >= 2 && (span > hits.length * 2 + 2 || !strong)) return none;
+  if (hits.length && hits[0] > anchor + 3 && (hits.length < 3 || strong < 2)) return none;
+  if (!hits.length) return { pos: anchor, hits, pairs };
+  return { pos: Math.max(anchor, hits[hits.length - 1] + 1), hits, pairs };
 }
 // one unmatched word sitting between two matched ones, on both sides: learn what was heard for it
 function learnFrom(words, pairs, ref) {
@@ -2493,7 +2544,7 @@ function learnFrom(words, pairs, ref) {
   ccAny = Object.keys(VL.cc).length + Object.keys(VL.ccr).length > 0;
 }
 // ---------- finding the place anywhere in the Qur'an ----------
-const sk = (w) => w.replace(/ا/g, '');
+const sk = (w) => pnv(w).replace(/ا/g, '');
 let BI = null;
 function buildIndex() {
   BI = new Map();
