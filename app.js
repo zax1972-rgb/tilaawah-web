@@ -23,7 +23,7 @@ const IS_PC = navigator.userAgent.includes('QuraanRecitePC');   // Windows deskt
 const EDITION = 'school';            // 'school' in the school build
 const PRINT15 = true;             // 'Tilaawah Mushaf' build: its 15-line mushaf is the printed pages (scan/), not the font pages
 const SCAN_FIRST = false;         // personal builds (phone and Windows): open on the scanned mushaf
-const opt = Object.assign({ wordTap: EDITION === 'school', vrec: 'Husary_128kbps', vloop: 1, engine: 'model', quality: 'fast', device: 'auto', sens: 6, dots: true, turn: true, spread: true, full: true, theme: 'cream', custom: null, mushaf: 'print', trans: false, view: 'auto', locate: true, edges: true, shade: true, flip: true, paperK: 5, edgeC: null, shadeC: null, pray: { city: 'London', method: 'MWL', asr: 'std', high: 'angle' }, mode: 'hide' }, store.get('opt', {}));
+const opt = Object.assign({ wordTap: EDITION === 'school', vrec: 'Husary_128kbps', vloop: 1, engine: 'model', quality: 'accurate', device: 'auto', sens: 10, dots: true, turn: true, spread: true, full: true, theme: 'cream', custom: null, mushaf: 'print', trans: false, view: 'auto', locate: true, edges: true, shade: true, flip: true, paperK: 5, edgeC: null, shadeC: null, pray: { city: 'London', method: 'MWL', asr: 'std', high: 'angle' }, mode: 'hide' }, store.get('opt', {}));
 if (SCAN_FIRST && !store.get('scanFirst')) opt.mushaf = 'scan';   // the complete scan arrived: open on it (once it is really there)
 // the printed 15-line pages (print/) are their own mushaf style; "My mushaf" (scan/) is a personal scan
 if (PRINT15 && opt.mushaf === 'scan') opt.mushaf = 'print';           // printed-pages editions: the printed pages used to live in scan/
@@ -2810,6 +2810,9 @@ const WEB_SR = !IN_APP && !IS_IOS && !!(window.SpeechRecognition || window.webki
 { const want = NATIVE ? 'native' : WEB_SR ? 'web' : '';
   if (want && !store.get('engDef2', 0)) { opt.engine = want; store.set('engDef2', 1); store.set('opt', opt); }
   if (!store.get('engDef3', 0)) { opt.engine = 'model'; opt.quality = 'accurate'; store.set('engDef3', 1); store.set('opt', opt); }   // once: the larger Qur'an model (Accurate) for everyone
+  if (!store.get('engDef4', 0)) {   // once, for everyone: the phone's / browser's own speech recognition, the Accurate model behind it on the graphics chip, full microphone sensitivity, find my place, learn from the reciters, 30 times from memory
+    opt.engine = want || 'model'; opt.quality = 'accurate'; opt.device = 'auto'; opt.sens = 10; opt.locate = true; opt.learnRec = true; opt.mmN = 30;
+    store.set('engDef4', 1); store.set('devAnd', 1); store.set('opt', opt); }
   if (opt.engine === 'web' && !WEB_SR) opt.engine = 'model'; }
 let nRound = 0, nAnch = {};
 window.__nativeSpeech = (text, fin) => {
