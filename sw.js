@@ -1,5 +1,5 @@
 // Enables multi-threaded recognition (cross-origin isolation) and keeps the app usable offline.
-const CACHE = 'schooltilaawah-v77';   // the web app keeps everything it has opened, so it works offline
+const CACHE = 'schooltilaawah-v78';   // the web app keeps everything it has opened, so it works offline
 self.addEventListener('install', () => self.skipWaiting());
 // the voice model's own cache (and downloaded recitations) stay when the app updates: no new downloads after each update
 self.addEventListener('activate', (e) => e.waitUntil((async () => { for (const k of await caches.keys()) if (k !== CACHE && k.startsWith('schooltilaawah-')) await caches.delete(k); await self.clients.claim(); })()));
@@ -59,7 +59,9 @@ self.addEventListener('fetch', (e) => {
   const r = e.request;
   if (r.method !== 'GET' || new URL(r.url).origin !== location.origin) return;
   const u = new URL(r.url);
-  if (/\/(audio|audio-list|audio-del)\//.test(u.pathname)) { e.respondWith(audio(r, u)); return; }
+  const sc = new URL(self.registration.scope).pathname;   // only the reciters' downloads at the top of the app — not the Qaaidah / Bridge sounds in their own folders
+  if (u.pathname.startsWith(sc) && /^(audio|audio-list|audio-del)\//.test(u.pathname.slice(sc.length))) { e.respondWith(audio(r, u)); return; }
+  if (r.headers.get('range')) { e.respondWith(fetch(r).catch(async () => { const hit = await (await caches.open(CACHE)).match(r, { ignoreSearch: true }); if (hit) return ranged(r, hit); throw new Error('offline'); })); return; }   // sound and video: the server's own pieces (iPads need them)
   e.respondWith((async () => {
     const c = await caches.open(CACHE);
     try {
