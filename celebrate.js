@@ -253,6 +253,58 @@
     fws.push({ ps, dir, t0: now(), dur, Wd, Ht, L, cy0, k, nose: dir > 0 ? Wd : 0, tail: dir > 0 ? Wd - L + 22 * k : L - 22 * k, tw0: tx0, tw });
     noise(dur * 0.9, 260, 90, 0.34, 'lowpass', 0.8); noise(dur * 0.7, 1400, 500, 0.07, 'bandpass', 2, dur * 0.2); sCrackle(30);
   }
+  // a caped hero drawn in fireworks (an original figure: green cape, white suit, a gold crescent and star on the chest), fist first, in a 400 × 170 box
+  const HKEY = [[20, 120, 60, ['#22c06a', '#2ee59d', '#4cff8a'], 'cape'], [10, 70, 35, ['#138a48', '#1aa85a'], 'cape'], [232, 240, 255, ['#ffffff', '#e8f0ff', '#d6efff']], [150, 170, 210, ['#8fd3ff', '#c9e6ff']],
+    [255, 210, 168, ['#ffd2a8', '#ffe0c2', '#ffc890']], [60, 40, 20, ['#c98a3c', '#a86a28', '#e0a050']], [255, 207, 64, ['#ffd76a', '#ffcf40', '#fff2b0']], [255, 140, 40, ['#ff9a3c', '#ffd27a']]];
+  function heroPath(g) {
+    const CAPE = 'rgb(20,120,60)', CAPE2 = 'rgb(10,70,35)', SUIT = 'rgb(232,240,255)', SH = 'rgb(150,170,210)', SKIN = 'rgb(255,210,168)', HAIR = 'rgb(60,40,20)', GOLD = 'rgb(255,207,64)', BOOT = 'rgb(255,140,40)';
+    g.fillStyle = CAPE2; g.beginPath(); g.moveTo(250, 62); g.bezierCurveTo(190, 30, 120, 10, 40, 20); g.quadraticCurveTo(70, 34, 30, 50); g.quadraticCurveTo(80, 58, 40, 78); g.bezierCurveTo(120, 84, 190, 86, 240, 82); g.closePath(); g.fill();   // the cape, streaming back
+    g.fillStyle = CAPE; g.beginPath(); g.moveTo(256, 66); g.bezierCurveTo(200, 44, 130, 30, 56, 40); g.quadraticCurveTo(86, 52, 52, 66); g.bezierCurveTo(130, 76, 200, 80, 246, 80); g.closePath(); g.fill();
+    g.fillStyle = SUIT; g.beginPath(); g.ellipse(232, 86, 56, 19, -0.05, 0, Math.PI * 2); g.fill();                         // body
+    g.beginPath(); g.moveTo(186, 80); g.lineTo(110, 76); g.lineTo(96, 86); g.lineTo(186, 98); g.closePath(); g.fill();              // near leg
+    g.fillStyle = SH; g.beginPath(); g.moveTo(186, 92); g.lineTo(118, 100); g.lineTo(108, 112); g.lineTo(190, 104); g.closePath(); g.fill();   // far leg
+    g.fillStyle = BOOT; g.beginPath(); g.moveTo(110, 75); g.lineTo(70, 72); g.lineTo(66, 84); g.lineTo(98, 88); g.closePath(); g.fill(); g.beginPath(); g.moveTo(118, 99); g.lineTo(80, 104); g.lineTo(78, 116); g.lineTo(108, 113); g.closePath(); g.fill();   // boots
+    g.fillStyle = SUIT; g.beginPath(); g.moveTo(268, 74); g.lineTo(350, 62); g.lineTo(354, 72); g.lineTo(272, 88); g.closePath(); g.fill();     // the arm, reaching forward
+    g.fillStyle = SKIN; g.beginPath(); g.arc(362, 66, 11, 0, Math.PI * 2); g.fill();                                                      // fist
+    g.fillStyle = SH; g.beginPath(); g.moveTo(262, 96); g.lineTo(300, 110); g.lineTo(296, 118); g.lineTo(256, 104); g.closePath(); g.fill();    // far arm, by the side
+    g.fillStyle = SKIN; g.beginPath(); g.arc(298, 64, 15, 0, Math.PI * 2); g.fill();                                                      // head
+    g.fillStyle = HAIR; g.beginPath(); g.arc(294, 58, 15, Math.PI * 0.95, Math.PI * 1.95); g.fill();                                      // hair
+    g.fillStyle = BOOT; g.fillRect(196, 80, 8, 18);                                                                                       // belt
+    g.fillStyle = GOLD; g.beginPath(); g.arc(246, 84, 9, 0, Math.PI * 2); g.fill(); g.fillStyle = SUIT; g.beginPath(); g.arc(250, 82, 7.5, 0, Math.PI * 2); g.fill();   // crescent
+    g.fillStyle = GOLD; g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 2 : 4.6; g.lineTo(256 + Math.cos(a) * r, 82 + Math.sin(a) * r); } g.fill();   // star
+  }
+  const heroes = [];
+  function flyHero(dur = 7.5, txt) {
+    const L = Math.max(220, Math.min(W * 0.42, 560)), k = L / 400, Wd = Math.ceil(L), Ht = Math.ceil(170 * k);
+    const oc = document.createElement('canvas'); oc.width = Wd; oc.height = Ht; const g = oc.getContext('2d'); g.scale(k, k); heroPath(g);
+    const d = g.getImageData(0, 0, Wd, Ht).data, st = Math.max(3, Math.round(3 * Math.max(1, k))), pts = [];
+    for (let y = 0; y < Ht; y += st) for (let x = 0; x < Wd; x += st) { const i = (y * Wd + x) * 4; if (d[i + 3] < 120) continue;
+      let best = HKEY[0], bd = 1e9; for (const q of HKEY) { const e = (d[i] - q[0]) ** 2 + (d[i + 1] - q[1]) ** 2 + (d[i + 2] - q[2]) ** 2; if (e < bd) { bd = e; best = q; } }
+      pts.push([x - Wd / 2, y - Ht / 2, pick(best[3]), best[4] === 'cape']); }
+    const use = pts.length > 5200 ? pts.filter((_, i) => i % Math.ceil(pts.length / 5200) === 0) : pts;
+    const i0 = P.length; for (const [px, py, c] of use) spark(-Wd, H + Ht, 0, 0, c, { tx: -Wd, ty: H + Ht, hold: 99, life: 99, g: 0, size: R(2, 2.6) * Math.max(0.9, k), keep: 1 });
+    const ps = P.slice(i0); ps.forEach((p, n) => { p.ox = use[n][0]; p.oy = use[n][1]; p.cape = use[n][3]; });
+    // from low on the left, behind the school, up to the top right
+    const x0 = -Wd * 0.3, y0 = GY + Ht * 0.2, x1 = W + Wd * 0.7, y1 = -Ht * 0.8, ang = Math.atan2(y1 - y0, x1 - x0);
+    heroes.push({ ps, t0: now(), dur, x0, y0, x1, y1, ang, Wd, Ht, k });
+    noise(dur * 0.8, 700, 160, 0.22, 'bandpass', 0.7); noise(dur * 0.5, 2400, 900, 0.06, 'bandpass', 2, dur * 0.1); sCrackle(36);
+  }
+  function heroGroups(dt) {
+    const t = now();
+    for (let i = heroes.length - 1; i >= 0; i--) {
+      const F = heroes[i], f = (t - F.t0) / F.dur;
+      if (f >= 1) { for (const p of F.ps) { p.tx = null; p.hold = 0; p.life = p.age + R(0.3, 1); p.vx = R(-60, 60); p.vy = R(-60, 30); p.g = 60; } heroes.splice(i, 1); continue; }
+      const e = f < 0.5 ? 2 * f * f : 1 - (-2 * f + 2) ** 2 / 2, ee = 0.25 * f + 0.75 * e;   // eases in, swoops, eases out
+      const cx0 = F.x0 + (F.x1 - F.x0) * ee, cy0 = F.y0 + (F.y1 - F.y0) * ee + Math.sin(f * Math.PI) * -F.Ht * 0.6, a = F.ang + Math.sin(f * 7) * 0.04, c = Math.cos(a), sn = Math.sin(a);
+      for (const p of F.ps) {
+        let oy = p.oy; if (p.cape) { const back = Math.max(0, (60 * F.k - (p.ox + F.Wd / 2)) / (F.Wd * 0.5)); oy += Math.sin(t * 13 + p.ox * 0.06) * F.Ht * 0.07 * Math.min(1, back * 1.6 + 0.2); }   // the cape ripples
+        p.lx = p.x; p.ly = p.y; p.x = p.tx = cx0 + p.ox * c - oy * sn; p.y = p.ty = cy0 + p.ox * sn + oy * c;
+      }
+      const bx = cx0 + (-F.Wd * 0.38) * c, by = cy0 + (-F.Wd * 0.38) * sn;                                      // a rainbow trail from the boots
+      for (let n = 0; n < 10; n++) spark(bx + R(-6, 6), by + R(-6, 6), -c * R(40, 120) + R(-20, 20), -sn * R(40, 120) + R(-20, 20), null, { hue: (t * 160 + n * 30) % 360, life: R(0.8, 1.6), g: 20, drag: 0.97, size: R(1.6, 2.8), trail: 1 });
+      if (Math.random() < 0.7) { const p = F.ps[(Math.random() * F.ps.length) | 0]; spark(p.x, p.y, R(-40, 40), R(10, 70), p.c, { life: R(0.5, 1.1), g: 90, size: 1.5 }); }   // glitter
+    }
+  }
   function fwGroups(dt) {
     const t = now();
     for (let i = fws.length - 1; i >= 0; i--) {
@@ -299,13 +351,13 @@
     qn++; if (t - qt >= 1) { const f = qn / (t - qt); if (f < 46 && Q > 0.45) Q = Math.max(0.45, Q - 0.12); else if (f > 57 && Q < 1) Q = Math.min(1, Q + 0.05); qn = 0; qt = t; }   // keep it smooth on slower phones
     events.sort((a, b) => a.at - b.at);
     while (ei < events.length && events[ei].at <= t) events[ei++].fn();
-    spinGroups(dt); fwGroups(dt); drawJets(dt);
+    spinGroups(dt); fwGroups(dt); heroGroups(dt); drawJets(dt);
     if (ei > 200) { events = events.slice(ei); ei = 0; }
     if (card && t > idle && rockets.length < 3 && events.length - ei < 1) { idle = t + R(0.8, 1.8); rocket(R(W * 0.12, W * 0.88), R(H * 0.15, H * 0.45), pick(TYPES), pick(COLS), R(0.8, 1.15)); }
     cx.globalCompositeOperation = 'destination-out';
     cx.fillStyle = 'rgba(0,0,0,0.24)'; cx.fillRect(0, 0, W, H);
     cx.fillStyle = '#000'; cx.beginPath();                    // the firework jet and its banner stay crisp: wipe where each spark was last frame
-    for (const F of fws) for (const p of F.ps) if (p.lx != null) { const w = p.size + 2.5; cx.rect(p.lx - w / 2, p.ly - w / 2, w, w); }
+    for (const F of fws.concat(heroes)) for (const p of F.ps) if (p.lx != null) { const w = p.size + 2.5; cx.rect(p.lx - w / 2, p.ly - w / 2, w, w); }
     cx.fill();
     cx.globalCompositeOperation = 'source-over';
     for (let i = smoke.length - 1; i >= 0; i--) {             // smoke hangs in the air, lit by the burst at first
@@ -426,7 +478,7 @@
     if (logoPts) { at(39.6, () => logoBurst(Y(0.42), 4.2)); return 45; }
     return 40;
   }
-  function juzShow(info) {
+  function juzShow(info, mega) {
     at(0, () => sDrumroll(3.5));
     const who = (info.name || '').trim() || "Masha'Allah";                       // two green jets cross the sky in opposite directions, towing the name
     at(0.4, () => flyFw(1, 0.4, who, 8.5));
@@ -452,6 +504,19 @@
     volley(46.6, 7, 'rainbow', 'mix', 1.55, 0.12, 0.28);
     volley(47.6, 7, 'strobe', 'white', 1.25, 0.2, 0.35);
     at(48.6, () => { rocket(X(0.5), Y(0.18), 'kamuro', 'gold', 2); rocket(X(0.25), Y(0.22), 'kamuro', 'gold', 1.6, 0.2); rocket(X(0.75), Y(0.22), 'kamuro', 'gold', 1.6, 0.4); });
+    if (mega) {   // two hours: the hero flies after the jet, then the biggest finale of all
+      at(9.4, () => flyHero(7.5));
+      at(10, () => { for (let i = 0; i < 5; i++) rocket(X(0.12 + i * 0.19), Y(0.3), 'rainbow', COLS[i], 1.2, i * 0.2); });
+      at(52.6, () => { textBurst(info.big || '', Y(0.42), 'gold', 150, 3.6, info.arFont || 'surahs'); });
+      at(53, () => { waterfall(12, true); rainbowFountains(12); comets(22, false); comets(22, true); });
+      for (let w = 0; w < 4; w++) { volley(56.4 + w * 1.6, 9, 'mix', 'mix', 1.35 + w * 0.08, 0.1, 0.32); mines(56.8 + w * 1.6, 12, 0.06); }
+      at(57.2, () => flyHero(6.5));
+      randomRun(57, 7, 0.09, 1.2);
+      at(63.4, () => { for (let i = 0; i < 9; i++) rocket(X(0.08 + i * 0.105), Y(R(0.14, 0.26)), i % 2 ? 'kamuro' : 'rainbow', i % 2 ? 'gold' : COLS[i % COLS.length], 1.9, i * 0.12); });
+      at(64.4, () => { rocket(X(0.5), Y(0.16), 'kamuro', 'gold', 2.4); volley(0, 7, 'strobe', 'white', 1.4, 0.18, 0.3); });
+      if (logoPts) { at(68.8, () => logoBurst(Y(0.42), 5.5)); return 76; }
+      return 70;
+    }
     if (logoPts) { at(52.4, () => logoBurst(Y(0.42), 4.5)); return 58.5; }
     return 52.5;
   }
@@ -485,7 +550,7 @@
 
   function build() {
     root = document.createElement('div'); root.id = 'celeb';
-    root.innerHTML = `<canvas class="cbBg"></canvas><canvas class="cbMain"></canvas><canvas class="cbBloom"></canvas><canvas class="cbWater"></canvas><canvas class="cbSky"></canvas><canvas class="cbJet"></canvas><div class="cbTop"><b></b><span lang="ar" dir="rtl"></span></div><div class="cbCard" hidden></div><button class="cbSkip">Skip ›</button>`;
+    root.innerHTML = `<canvas class="cbBg"></canvas><canvas class="cbSky"></canvas><canvas class="cbMain"></canvas><canvas class="cbBloom"></canvas><canvas class="cbWater"></canvas><canvas class="cbJet"></canvas><div class="cbTop"><b></b><span lang="ar" dir="rtl"></span></div><div class="cbCard" hidden></div><button class="cbSkip">Skip ›</button>`;
     document.body.appendChild(root);
     bg = root.querySelector('.cbBg'); bgx = bg.getContext('2d'); cv = root.querySelector('.cbMain'); cx = cv.getContext('2d');
     bl = root.querySelector('.cbBloom'); blx = bl.getContext('2d'); wt = root.querySelector('.cbWater'); wtx = wt.getContext('2d'); jc = root.querySelector('.cbJet'); jx = jc.getContext('2d'); sk = root.querySelector('.cbSky'); skx = sk.getContext('2d');
@@ -574,8 +639,8 @@
     root.querySelector('.cbTop').classList.remove('hide');
     root.querySelector('.cbCard').hidden = true; root.querySelector('.cbSkip').hidden = false;
     size(); cx.clearRect(0, 0, W, H); smoke = []; audio(); if (AC && AC.state === 'suspended') AC.resume();
-    P = []; rockets = []; emit = []; events = []; ei = 0; groups.length = 0; jets.length = 0; fws.length = 0; if (jx) jx.clearRect(0, 0, W, H); t0 = performance.now(); last = 0; idle = 0; flash = 0; qn = 0; qt = 0;
-    const end = level === 'juz' ? juzShow(cur) : level === 'surah' ? surahShow(cur) : level === 'week' ? weekShow(cur) : planShow(cur);
+    P = []; rockets = []; emit = []; events = []; ei = 0; groups.length = 0; jets.length = 0; fws.length = 0; heroes.length = 0; if (jx) jx.clearRect(0, 0, W, H); t0 = performance.now(); last = 0; idle = 0; flash = 0; qn = 0; qt = 0;
+    const end = level === 'hero' ? juzShow(cur, true) : level === 'juz' ? juzShow(cur) : level === 'surah' ? surahShow(cur) : level === 'week' ? weekShow(cur) : planShow(cur);
     const f = () => showCard(); f.isCard = true; at(end, f);
     events.sort((a, b) => a.at - b.at);
     running = true; raf = requestAnimationFrame(frame);

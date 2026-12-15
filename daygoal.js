@@ -2,7 +2,7 @@
    30 minutes and the biggest for an hour (Qur'an, Qaaidah and Bridge added together). They play when the child finishes:
    on going back to the menu, on coming back to the app after leaving it, or — if the app was closed — the next time it opens. */
 (function () {
-  var TIERS = [[3600, 'juz', '1 hour', 'ساعة كاملة'], [1800, 'surah', '30 minutes', '٣٠ دقيقة'], [900, 'plan', '15 minutes', '١٥ دقيقة']];
+  var TIERS = [[7200, 'hero', '2 hours', 'ساعتان'], [3600, 'juz', '1 hour', 'ساعة كاملة'], [1800, 'surah', '30 minutes', '٣٠ دقيقة'], [900, 'plan', '15 minutes', '١٥ دقيقة']];
   function J(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   function day(n) { var d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function fmt(s) { var m = Math.round(s / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60 ? (m % 60) + ' min' : ''); }
@@ -22,7 +22,7 @@
       var nm = (o.student || (o.role === 'teacher' ? J('qr.tchName') : '') || '').trim(), when = i ? 'yesterday' : 'today';
       busy = true;
       window.Celebrate.show(tier[1], { name: nm, ar: tier[3], arFont: "system-ui,'Segoe UI',Roboto,sans-serif", big: tier[3],
-        top: (tier[0] >= 3600 ? 'An hour' : tier[2]) + ' of reading ' + when + (nm ? ' – Masha’Allah, ' + nm + '!' : ' – Masha’Allah!'),
+        top: (tier[0] >= 7200 ? 'Two hours' : tier[0] >= 3600 ? 'An hour' : tier[2]) + ' of reading ' + when + (nm ? ' – Masha’Allah, ' + nm + '!' : ' – Masha’Allah!'),
         title: tier[2] + ' of reading ' + when + '!', line: 'You read for ' + fmt(t) + ' ' + when + '. Keep it up every day!',
         onClose: function () { busy = false; } });
       return;
