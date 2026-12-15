@@ -4263,19 +4263,16 @@ function lgView(c, kids, me, at) {
     <div class="lgTot"><span>Class total this month</span><b>${fmtRd(kids.reduce((a, k) => a + (k.m === m ? k.rd || 0 : 0), 0))}</b><b>${kids.reduce((a, k) => a + (k.m === m ? k.mem || 0 : 0), 0)} <small>āyāt memorised</small></b></div>
     <div class="lgTabs"><button data-lt="t" class="${LG.tab === 't' ? 'on' : ''}">Reading time</button><button data-lt="m" class="${LG.tab === 'm' ? 'on' : ''}">Memorised</button></div>
     <table class="lgT"><thead><tr><th>Pos</th><th>Name</th><th>${LG.tab === 't' ? 'Time' : 'Āyāt'}</th></tr></thead><tbody>
-    ${(() => {   // teachers in the league are not ranked: they show beside the place their time would come, as an example
-      const pupils = lgTop(rows.filter((r) => !r.t)), T = rows.filter((r) => r.t), at = new Map();
-      T.forEach((t) => { let k = pupils.findIndex((r) => !r.gap && r.v < t.v); if (k < 0) k = pupils.length - 1; if (k < 0) k = 0; (at.get(k) || at.set(k, []).get(k)).push(t); });
-      const card = (t) => `<span class="lgTc${t.me ? ' me' : ''}">${fruitImg(t.f) || `<span class="av" style="background:${col(t.n)}">${clsEsc(ini(t.n))}</span>`}<span><b>${clsEsc(t.n)}${t.me ? ' <span class="you">(you)</span>' : ''}</b><small class="tg">teacher</small><em>${LG.tab === 't' ? fmtRd(t.v) : `${t.v} āyāt`}</em></span></span>`;
-      const tg = (i) => at.has(i) ? `<span class="lgTg">${at.get(i).map(card).join('')}</span>` : '';
-      const tr = (i) => at.has(i) ? `<tr class="tchRow"><td colspan="3"><div>${at.get(i).map(card).join('')}</div></td></tr>` : '';
-      if (!pupils.length) return T.length ? `<tr class="tchRow on"><td colspan="3"><div>${T.map(card).join('')}</div></td></tr>` : '<tr><td colspan="3" class="note">Nobody yet this month.</td></tr>';
+    ${(() => {   // teachers in the league sit at the top with their time, as an example; 1st, 2nd and 3rd always go to pupils
+      const pupils = lgTop(rows.filter((r) => !r.t)), T = rows.filter((r) => r.t);
+      const tr = (i) => i === 0 ? T.map((t) => `<tr class="tchRow${t.me ? ' me' : ''}"><td class="pos"></td><td class="who">${fruitImg(t.f) || `<span class="av" style="background:${col(t.n)}">${clsEsc(ini(t.n))}</span>`}<span class="nm">${clsEsc(t.n)}${t.me ? ' <span class="you">(you)</span>' : ''} <span class="tchB">teacher</span></span></td><td class="v">${LG.tab === 't' ? fmtRd(t.v) : `${t.v} <small>āyāt</small>`}</td></tr>`).join('') : '';
+      const tg = () => '';
+      if (!pupils.length) return T.length ? tr(0) : '<tr><td colspan="3" class="note">Nobody yet this month.</td></tr>';
       return pupils.map((r, i) => `${r.gap ? '<tr class="gap"><td colspan="3">⋯</td></tr>' : ''}${tr(i)}<tr class="${r.me ? 'me' : ''}"><td class="pos">${r.pos || (i < 3 && r.v ? medal(i + 1) : i + 1)}</td><td class="who">${fruitImg(r.f) || `<span class="av" style="background:${col(r.n)}">${clsEsc(ini(r.n))}</span>`}<span class="nm">${clsEsc(r.n)}${r.me ? ' <span class="you">(you)</span>' : ''}${r.t ? ' <span class="tBadge">teacher</span>' : ''}</span>${ed && !r.t ? lgDelB('dk', c.id + '|' + r.kid + '|' + r.n, 'Delete ' + r.n) : ''}</td>
       <td class="v">${LG.tab === 't' ? fmtRd(r.v) : `${r.v} <small>āyāt</small>`}${tg(i)}</td></tr>`).join('');
     })()}</tbody></table>`;
 }
 function lgWire(el, again) { LG.again = again;
-  requestAnimationFrame(() => el.querySelectorAll('table.lgT').forEach((t) => t.classList.toggle('gut', document.documentElement.clientWidth - t.getBoundingClientRect().right >= 226)));   // room on the left for the teacher's card
   el.querySelectorAll('[data-dk],[data-dc]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); const ED = LG.edW; if (!ED) return; if (b.dataset.dk) { const [cid, kid, ...n] = b.dataset.dk.split('|'); lgDelKid(ED, cid, kid, n.join('|')); } else { const [cid, ...n] = b.dataset.dc.split('|'); lgDelCls(ED, cid, n.join('|')); } }); el.querySelectorAll('[data-lt],[data-sv],[data-sc],[data-cl],[data-clx]').forEach((b) => b.onclick = () => { if (b.dataset.lt) LG.tab = b.dataset.lt; if (b.dataset.sv) { LG.sv = b.dataset.sv; LG.cl = ''; } if (b.dataset.sc) { LG.sc = b.dataset.sc; LG.cl = ''; } if (b.dataset.cl) LG.cl = b.dataset.cl; if (b.dataset.clx) LG.cl = ''; again(); if (b.dataset.cl || b.dataset.clx) { const t = el.closest('#lgOv') || el; t.scrollTop = 0; } }); }
 // (teacher) delete a pupil or a whole class from the league, after confirming
 function lgSure(title, msg, yes, go) {
