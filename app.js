@@ -4077,6 +4077,9 @@ function rdWeekOf(wk, kind) { const d = new Date(wk + 'T12:00:00'); let n = 0; f
 function rdWeek(wk) { const d = new Date(wk + 'T12:00:00'); let n = 0; for (let i = 0; i < 7; i++) { const k = dstr(d); n += (log[k] && log[k].t) || 0; d.setDate(d.getDate() + 1); } return Math.round(n / 60); }
 const MEMW = store.get('memWk', {});
 function myStats() { const m = monKey(), w = wkKey(), pw = wkKey(1); return { m, mem: MEMM[m] || 0, rd: rdMonth(m), w, wrd: rdWeek(w), wmem: MEMW[w] || 0, pw, pwrd: rdWeek(pw), pwmem: MEMW[pw] || 0, up: Date.now() }; }
+function fwStats(m = monKey()) {   // the fireworks shows earned this month: days with 30 min, 1 hour or 2 hours of reading (each day counts once, for its biggest show)
+  const o = { fm: m, f30: 0, f60: 0, f120: 0 }; for (const k in log) { if (!k.startsWith(m)) continue; const t = log[k].t || 0; if (t >= 7200) o.f120++; else if (t >= 3600) o.f60++; else if (t >= 1800) o.f30++; } return o;
+}
 function rdMonth(m = monKey()) { let n = 0; for (const k in log) if (k.startsWith(m)) n += log[k].t || 0; return Math.round(n / 60); }   // minutes spent reading this month
 function fbErr(j) {
   const m = String((j && j.error && j.error.message) || 'Could not connect — check the internet.'), c = m.split(/[ :]/)[0];
@@ -4143,7 +4146,7 @@ async function tchInFind() {
 async function tchPush(force) {
   if (!fbOn() || !FBS.tch || !navigator.onLine) return;
   if (force || Date.now() - (store.get('tchInAt', 0) || 0) > 6 * 3600000) { try { await tchInFind(); } catch (e) {} }
-  const o = myStats(), sig = `${o.m}|${o.mem}|${o.rd}|${o.w}|${o.wrd}|${o.wmem}`;
+  const o = Object.assign(myStats(), fwStats()), sig = `${o.m}|${o.mem}|${o.rd}|${o.w}|${o.wrd}|${o.wmem}|${o.f30}|${o.f60}|${o.f120}`;
   if (!force && store.get('tchSig', '') === sig) return;
   for (const t of tchIn()) { try { await fsPatch('tch', `/classes/${t.cid}/students/${t.sid}`, o, 1); } catch (e) { if (e.code === 404) store.set('tchIn', tchIn().filter((x) => x.cid !== t.cid)); } }
   store.set('tchSig', sig);
@@ -4154,6 +4157,7 @@ async function clsPush(force) {
   const o = myStats(), sig = `${CLS.cid}|${o.m}|${o.mem}|${o.rd}|${o.w}|${o.wrd}|${o.wmem}`;
   if (!force && CLS.sig === sig) return;
   try { await fsPatch('kid', `/classes/${CLS.cid}/students/${CLS.sid}`, o, 1); CLS.sig = sig; store.set('cls', CLS); store.set('clsAt', Date.now());
+    { const F = fwStats(); if (F.f30 || F.f60 || F.f120 || CLS.fwSent) fsPatch('kid', `/classes/${CLS.cid}/students/${CLS.sid}`, F, 1).then(() => { if (!CLS.fwSent) { CLS.fwSent = 1; store.set('cls', CLS); } }).catch(() => {}); }   // fireworks shows, for the league (sent on its own: if refused, the rest still counts)
     // how much of that time was the Audio Qaaidah or the Bridge to Quraan, so the teacher's tracker can show it apart (sent on its own: if it is refused, the rest still counts)
     const q = { wqd: rdWeekOf(o.w, 'qd'), wbr: rdWeekOf(o.w, 'br'), pwqd: rdWeekOf(o.pw, 'qd'), pwbr: rdWeekOf(o.pw, 'br') };
     if (q.wqd || q.wbr || q.pwqd || q.pwbr || CLS.qbSent) { fsPatch('kid', `/classes/${CLS.cid}/students/${CLS.sid}`, q, 1).then(() => { if (!CLS.qbSent) { CLS.qbSent = 1; store.set('cls', CLS); } }).catch(() => {}); } }
@@ -4254,7 +4258,8 @@ function lgTop(rows, n = 10) { if (lgTch() || rows.length <= n) return rows; con
 function lgView(c, kids, me, at) {
   const m = monKey(), key = LG.tab === 't' ? 'rd' : 'mem', joined = kids.filter((k) => k.dev);
   const ed = LG.ed && c.id && LG.ed.own.has(c.id);
-  const rows = kids.map((k) => ({ n: k.name, v: k.m === m ? (k[key] || 0) : 0, me: k.id === me, on: !!k.dev || !!ed, t: !!k.teacher, f: k.fruit, kid: k.id })).filter((r) => r.on || r.v).sort((a, b) => b.v - a.v || a.n.localeCompare(b.n));
+  const fw = (k) => k.fm === m ? [k.f30 || 0, k.f60 || 0, k.f120 || 0] : [0, 0, 0];
+  const rows = kids.map((k) => ({ fw: fw(k), n: k.name, v: k.m === m ? (k[key] || 0) : 0, me: k.id === me, on: !!k.dev || !!ed, t: !!k.teacher, f: k.fruit, kid: k.id })).filter((r) => r.on || r.v).sort((a, b) => b.v - a.v || a.n.localeCompare(b.n));
   const ini = (n) => n.split(/\s+/).map((w) => w[0] || '').join('').slice(0, 2).toUpperCase(), col = (n) => AVC[[...n].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % AVC.length];
   const when = new Date(at || Date.now()).toLocaleString(undefined, { weekday: 'long', month: 'long', day: '2-digit', hour: 'numeric', minute: '2-digit' });
   return `${c.msg ? `<div class="lgMsg"><p>${clsEsc(c.msg).replace(/\n/g, '<br>')}</p>${c.teacher ? `<p class="by">${clsEsc(c.teacher)}</p>` : ''}<p class="dt">${new Date(c.msgT || Date.now()).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</p></div><hr class="lgHr">` : ''}
@@ -4262,14 +4267,15 @@ function lgView(c, kids, me, at) {
     <p class="lgUpd"><b>Last updated:</b> ${clsEsc(when)} <span>(local time)</span> · ${monName(m)}, starts again on ${nextMon(m)}</p>
     <div class="lgTot"><span>Class total this month</span><b>${fmtRd(kids.reduce((a, k) => a + (k.m === m ? k.rd || 0 : 0), 0))}</b><b>${kids.reduce((a, k) => a + (k.m === m ? k.mem || 0 : 0), 0)} <small>āyāt memorised</small></b></div>
     <div class="lgTabs"><button data-lt="t" class="${LG.tab === 't' ? 'on' : ''}">Reading time</button><button data-lt="m" class="${LG.tab === 'm' ? 'on' : ''}">Memorised</button></div>
-    <table class="lgT"><thead><tr><th>Pos</th><th>Name</th><th>${LG.tab === 't' ? 'Time' : 'Āyāt'}</th></tr></thead><tbody>
+    <table class="lgT fwT"><colgroup><col class="cP"><col><col class="cF"><col class="cF"><col class="cF"><col class="cV"></colgroup><thead><tr><th>Pos</th><th>Name</th><th class="fwH" title="Fireworks for 30 minutes of reading in a day, this month"><i>🎆</i>30m</th><th class="fwH" title="Fireworks for 1 hour of reading in a day, this month"><i>🎆</i>1h</th><th class="fwH" title="Fireworks for 2 hours of reading in a day, this month"><i>🦸</i>2h</th><th>${LG.tab === 't' ? 'Time' : 'Āyāt'}</th></tr></thead><tbody>
     ${(() => {   // teachers in the league sit at the top with their time, as an example; 1st, 2nd and 3rd always go to pupils
       const pupils = lgTop(rows.filter((r) => !r.t)), T = rows.filter((r) => r.t);
-      const tr = (i) => i === 0 ? T.map((t) => `<tr class="tchRow${t.me ? ' me' : ''}"><td class="pos"></td><td class="who">${fruitImg(t.f) || `<span class="av" style="background:${col(t.n)}">${clsEsc(ini(t.n))}</span>`}<span class="nm">${clsEsc(t.n)}${t.me ? ' <span class="you">(you)</span>' : ''} <span class="tchB">teacher</span></span></td><td class="v">${LG.tab === 't' ? fmtRd(t.v) : `${t.v} <small>āyāt</small>`}</td></tr>`).join('') : '';
+      const tr = (i) => i === 0 ? T.map((t) => `<tr class="tchRow${t.me ? ' me' : ''}"><td class="pos"></td><td class="who">${fruitImg(t.f) || `<span class="av" style="background:${col(t.n)}">${clsEsc(ini(t.n))}</span>`}<span class="nm">${clsEsc(t.n)}${t.me ? ' <span class="you">(you)</span>' : ''} <span class="tchB">teacher</span></span></td>${fwC(t)}<td class="v">${LG.tab === 't' ? fmtRd(t.v) : `${t.v} <small>āyāt</small>`}</td></tr>`).join('') : '';
       const tg = () => '';
-      if (!pupils.length) return T.length ? tr(0) : '<tr><td colspan="3" class="note">Nobody yet this month.</td></tr>';
-      return pupils.map((r, i) => `${r.gap ? '<tr class="gap"><td colspan="3">⋯</td></tr>' : ''}${tr(i)}<tr class="${r.me ? 'me' : ''}"><td class="pos">${r.pos || (i < 3 && r.v ? medal(i + 1) : i + 1)}</td><td class="who">${fruitImg(r.f) || `<span class="av" style="background:${col(r.n)}">${clsEsc(ini(r.n))}</span>`}<span class="nm">${clsEsc(r.n)}${r.me ? ' <span class="you">(you)</span>' : ''}${r.t ? ' <span class="tBadge">teacher</span>' : ''}</span>${ed && !r.t ? lgDelB('dk', c.id + '|' + r.kid + '|' + r.n, 'Delete ' + r.n) : ''}</td>
-      <td class="v">${LG.tab === 't' ? fmtRd(r.v) : `${r.v} <small>āyāt</small>`}${tg(i)}</td></tr>`).join('');
+      const fwC = (r) => (r.fw || [0, 0, 0]).map((n) => `<td class="fw${n ? ' on' : ''}">${n || '·'}</td>`).join('');
+      if (!pupils.length) return T.length ? tr(0) : '<tr><td colspan="6" class="note">Nobody yet this month.</td></tr>';
+      return pupils.map((r, i) => `${r.gap ? '<tr class="gap"><td colspan="6">⋯</td></tr>' : ''}${tr(i)}<tr class="${r.me ? 'me' : ''}"><td class="pos">${r.pos || (i < 3 && r.v ? medal(i + 1) : i + 1)}</td><td class="who">${fruitImg(r.f) || `<span class="av" style="background:${col(r.n)}">${clsEsc(ini(r.n))}</span>`}<span class="nm">${clsEsc(r.n)}${r.me ? ' <span class="you">(you)</span>' : ''}${r.t ? ' <span class="tBadge">teacher</span>' : ''}</span>${ed && !r.t ? lgDelB('dk', c.id + '|' + r.kid + '|' + r.n, 'Delete ' + r.n) : ''}</td>
+      ${fwC(r)}<td class="v">${LG.tab === 't' ? fmtRd(r.v) : `${r.v} <small>āyāt</small>`}${tg(i)}</td></tr>`).join('');
     })()}</tbody></table>`;
 }
 function lgWire(el, again) { LG.again = again;
