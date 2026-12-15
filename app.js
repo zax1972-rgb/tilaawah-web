@@ -4575,9 +4575,10 @@ async function tchRender() {
           fbKeep('tch', j); if (fd.name && !store.get('tchName', '')) store.set('tchName', fd.name.slice(0, 40));
           try { await fbPost(`${FB.auth}/accounts:sendOobCode?key=${FB.apiKey}`, { requestType: 'VERIFY_EMAIL', idToken: j.idToken }); } catch (e) {}
         } else fbKeep('tch', j);
+        if (window.qhSyncWith) window.qhSyncWith(em(), pw(), (m) => toast(m, 5000));   // the same email and password also sync this teacher's devices
         clsRender(); tchRender(); return;
       }
-      try { const j = await fbPost(`${FB.auth}/accounts:${path}?key=${FB.apiKey}`, { email: em(), password: pw(), returnSecureToken: true }); fbKeep('tch', j);
+      try { const j = await fbPost(`${FB.auth}/accounts:${path}?key=${FB.apiKey}`, { email: em(), password: pw(), returnSecureToken: true }); fbKeep('tch', j); if (window.qhSyncWith) window.qhSyncWith(em(), pw(), (m) => toast(m, 5000));
         if (path === 'signUp') { try { await fbPost(`${FB.auth}/accounts:sendOobCode?key=${FB.apiKey}`, { requestType: 'VERIFY_EMAIL', idToken: j.idToken }); } catch (e) {} }
         clsRender(); tchRender(); } catch (e) { err(e.message); } };
     $('#tIn').onclick = () => go('signInWithPassword'); $('#tNew').onclick = () => go('signUp');

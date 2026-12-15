@@ -130,12 +130,32 @@
     if (ch && reload) location.reload(); return ch;
   }
 
+  // the teacher sign-in (school app) also signs in to sync, with the same email and password: the sync login is made the first time
+  async function withLogin(email, pw, make) {
+    try { return await post(`${SY.auth}/accounts:signInWithPassword?key=${SY.apiKey}`, { email, password: pw, returnSecureToken: true }); }
+    catch (e) {
+      if (!make || !/wrong email or password|no account/i.test(e.message)) throw e;
+      try { return await post(`${SY.auth}/accounts:signUp?key=${SY.apiKey}`, { email, password: pw, returnSecureToken: true }); }
+      catch (e2) { throw new Error(/already has an account/i.test(e2.message) ? 'Your sync account uses a different password — tap Forgot password in Settings → Syncing to set it to the same one.' : e2.message); }
+    }
+  }
+  async function startWith(j, note) {
+    keep(j); M.t = M.t || {}; M.p = {}; M.h = {}; M.r = {}; M.full = 0; saveM();
+    render('Syncing…'); const ch = await syncNow(false); render();
+    if (ch) { render('Your data from your other devices is here — reopening…'); if (note) note('Your data from your other devices is here — reopening…'); setTimeout(() => location.reload(), 1500); }
+    return ch;
+  }
+  window.qhSyncWith = async (email, pw, note) => {   // called after a teacher signs in
+    email = String(email || '').trim(); if (!email || !pw || (M.s && String(M.s.email || '').toLowerCase() === email.toLowerCase())) return false;
+    try { return await startWith(await withLogin(email, pw, true), note); } catch (e) { if (note) note('Sync: ' + e.message); return false; }
+  };
+
   // the settings section
   const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   function render(msg) {
     const b = document.getElementById('syncBox'); if (!b) return; b.hidden = false;
     if (!M.s) {
-      b.innerHTML = `<p class="note">Sign in on each of your devices to keep your settings, recitation log, memorisation and revision the same everywhere. Without signing in, everything stays on this device only.</p>
+      b.innerHTML = `<p class="note">Sign in on each of your devices to keep your settings, recitation log, memorisation and revision the same everywhere. Without signing in, everything stays on this device only.${school ? ' <b>Teachers:</b> use the same email and password as your teacher sign-in (signing in as a teacher turns this on by itself).' : ''}</p>
         <div class="row"><label for="syEmail">Email</label><input type="text" id="syEmail" inputmode="email" autocomplete="username" autocapitalize="off"></div>
         <div class="row"><label for="syPass">Password</label><input type="password" id="syPass" autocomplete="current-password"></div>
         <p class="note syErr">${esc(msg)}</p>
@@ -143,8 +163,7 @@
         <div class="row"><label class="tg"><input type="checkbox" id="syAge"> I am 13 or older, or I am a parent setting this up for my child</label><button class="btn alt" id="syForgot">Forgot password</button></div>`;
       const em = () => document.getElementById('syEmail').value.trim(), pw = () => document.getElementById('syPass').value;
       const go = async (path) => {
-        try { keep(await post(`${SY.auth}/accounts:${path}?key=${SY.apiKey}`, { email: em(), password: pw(), returnSecureToken: true })); M.t = M.t || {}; M.p = {}; M.h = {}; M.r = {}; M.full = 0; saveM();
-          render('Syncing…'); const ch = await syncNow(false); render(); if (ch) { render('Your data from your other devices is here — reopening…'); setTimeout(() => location.reload(), 1200); } }
+        try { await startWith(path === 'signInWithPassword' && school ? await withLogin(em(), pw(), true) : await post(`${SY.auth}/accounts:${path}?key=${SY.apiKey}`, { email: em(), password: pw(), returnSecureToken: true })); }
         catch (e) { render(e.message); }
       };
       document.getElementById('syIn').onclick = () => go('signInWithPassword'); document.getElementById('syNew').onclick = () => { if (!document.getElementById('syAge').checked) return render('Accounts are for people aged 13 or over — if you are younger, please ask a parent to set it up for you.'); go('signUp'); };
