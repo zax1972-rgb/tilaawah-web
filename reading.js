@@ -103,7 +103,7 @@
       const R = this, pl = HTMLMediaElement.prototype.play;
       HTMLMediaElement.prototype.play = function () { R.act = performance.now(); if (!this._rdHook) { this._rdHook = 1; this.addEventListener('playing', () => { R.playing++; }); const off = () => { R.playing = Math.max(0, R.playing - 1); R.act = performance.now(); }; this.addEventListener('pause', off); this.addEventListener('ended', off); } return pl.apply(this, arguments); };
       setInterval(() => {
-        if (this.on || document.hidden || !this.act) return;            // while Read is on, the voice counts the time instead
+        if (this.on || document.hidden || !this.act || document.querySelector('#qg.open')) return;   // while Read is on, the voice counts the time instead; the games count their own time
         if (!this.playing && performance.now() - this.act > 20000) return;
         this.pending = (this.pending || 0) + 1;
         const sec = this.actEl && this.actEl.closest && this.actEl.closest('section[id]'), pg = sec ? sec.id : this.pageNow();

@@ -66,12 +66,22 @@ async function loadData() {
 const BIG_DEVICE = Math.min(screen.width, screen.height) >= 600;   // a large tablet (or a PC screen)
 let NP = 604, M13 = null, MS = null, PR15, SP15, JP15, surahLastW;
 // the scanned-page map in use for the pages on screen: 13-line IndoPak, or the personal scans (pages without a scan use the font pages)
-const SCANM = () => opt.mushaf === 'scan' || opt.mushaf === 'print' || opt.mushaf === 'diary', MSS = {};
+const SCANM = () => opt.mushaf === 'scan' || opt.mushaf === 'print' || opt.mushaf === 'diary' || opt.mushaf === 'mine' || opt.mushaf === 'minediary', MSS = {};
+// the teacher's own mushaf (school edition, teachers only): his scanned pages, plain or set inside the diary page (week/time table, comments, stamp)
+const MINE = () => (IN_APP ? 'https://zax1972-rgb.github.io/tilaawah-web/mine/' : 'mine/');
+const MINE_ON = () => EDITION === 'school' && !!(typeof FBS !== 'undefined' && FBS.tch);
+const MDY = { k: 0.795, oy: 51, ox: (p) => (p % 2 ? 15 : 190), H: 1415 };   // where a scanned page sits inside the diary frame (1000 × 1415)
+function mineDiaryMap(M) {   // the scan's word map moved into the diary frame's coordinates
+  const k = MDY.k, o = Object.assign({}, M, { H: MDY.H, pad: (M.pad || 0) * k });
+  o.pages = M.pages.map(([x0, x1, ys, ty], i) => { const ox = MDY.ox(i + 1); return [ox + x0 * k, ox + x1 * k, ys.map((y) => MDY.oy + y * k), ty]; });
+  const w = M.w.slice(); for (let i = 0; i < w.length; i += 4) { const ox = MDY.ox(w[i]); w[i + 2] = ox + w[i + 2] * k; w[i + 3] = ox + w[i + 3] * k; } o.w = w; return o;
+}
 const IMGM = (p) => (opt.trans ? null : opt.mushaf === '13' && M13 ? M13 : SCANM() && MS && (p || shown[0] || page) <= MS.n ? MS : null);
 const IS13 = () => opt.mushaf === '13' && !!M13;
 const PN = (p) => (IS13() ? p + 1 : p);        // printed page number (the 13-line print starts al-Fātiḥah on page 2)
 async function setLayout() {
-  if (SCANM() && !MSS[opt.mushaf]) { const k = opt.mushaf; try { MSS[k] = await (await fetch(k + '/map.json')).json();
+  if ((opt.mushaf === 'mine' || opt.mushaf === 'minediary') && !MINE_ON()) opt.mushaf = EDITION === 'school' ? 'diary' : '15';   // only for a signed-in teacher
+  if (SCANM() && !MSS[opt.mushaf]) { const k = opt.mushaf; try { MSS[k] = k === 'mine' || k === 'minediary' ? await (async () => { const m = MSS.mine || await (await fetch(MINE() + 'map.json')).json(); MSS.mine = m; return k === 'mine' ? m : mineDiaryMap(m); })() : await (await fetch(k + '/map.json')).json();
       if (k === 'scan' && SCAN_FIRST && !store.get('scanFirst')) { store.set('scanFirst', 1); store.set('opt', opt); }
       if (k === 'print' && !store.get('printFirst')) { store.set('printFirst', 1); store.set('opt', opt); } } catch (e) { opt.mushaf = '15'; } }
   if (SCANM()) MS = MSS[opt.mushaf];
@@ -172,9 +182,10 @@ function trHide() {        // memorising (hidden words): the meaning of āyāt n
   if (!TRANS()) return; const front = ptr < E.length ? E[ptr] : W.length, fv = front < W.length ? W[front].v : 1e9;
   for (const el of book.querySelectorAll('.trA')) el.classList.toggle('trHid', opt.mode === 'hide' && +el.dataset.v >= fv);
 }
-const img13 = (p) => (SCANM() ? `${opt.mushaf}/p${String(p).padStart(3, '0')}.${(MS && MS.ext) || 'jpg'}` : `m13/p${String(p).padStart(3, '0')}.png`);
+const img13 = (p) => (opt.mushaf === 'mine' || opt.mushaf === 'minediary' ? `${MINE()}p${String(p).padStart(3, '0')}.jpg` : SCANM() ? `${opt.mushaf}/p${String(p).padStart(3, '0')}.${(MS && MS.ext) || 'jpg'}` : `m13/p${String(p).padStart(3, '0')}.png`);
 function pageHTML13(p) {
   const fb = opt.mushaf === 'diary' ? ` onerror="if(!this.dataset.w){this.dataset.w=1;this.src='https://zax1972-rgb.github.io/tilaawah-web/'+this.getAttribute('src')}"` : '';   // the phone APK fetches the diary pages from the website
+  if (opt.mushaf === 'minediary') return `<div class="page img13" data-p="${p}"><img src="${MINE()}frame${p % 2 ? 'R' : 'L'}.png" alt="Page ${p}" draggable="false"><img class="mdScan" src="${img13(p)}" alt="" draggable="false" style="left:${(MDY.ox(p) / 10).toFixed(2)}%;top:${(MDY.oy / MDY.H * 100).toFixed(2)}%;width:${(MDY.k * 100).toFixed(2)}%"><div class="ov"></div></div>`;
   return `<div class="page img13" data-p="${p}"><img src="${img13(p)}" alt="Page ${p}" draggable="false"${fb}><div class="ov"></div></div>`;
 }
 
@@ -361,7 +372,7 @@ const DYG = {   // in px of the 1000 x 1415 page; odd pages have the diary on th
 const dyD = (k) => { const [y, m, dd] = k.split('-').map(Number); return new Date(y, m - 1, dd); };
 const dyK = (t) => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
 function diaryHTML(p) {
-  if (opt.mushaf !== 'diary' || EDITION !== 'school') return '';
+  if ((opt.mushaf !== 'diary' && opt.mushaf !== 'minediary') || EDITION !== 'school') return '';
   const g = DYG[p % 2 ? 'R' : 'L'], X = (x) => (x / DYG.W * 100).toFixed(2) + '%', Y = (y) => (y / DYG.H * 100).toFixed(2) + '%';
   let h = '';
   // time spent each day: week 1 starts on the Monday of the first week this page was read (the latest four weeks are shown)
@@ -4584,6 +4595,7 @@ async function tchRender() {
           fbKeep('tch', j); if (fd.name && !store.get('tchName', '')) store.set('tchName', fd.name.slice(0, 40));
           try { await fbPost(`${FB.auth}/accounts:sendOobCode?key=${FB.apiKey}`, { requestType: 'VERIFY_EMAIL', idToken: j.idToken }); } catch (e) {}
         } else fbKeep('tch', j);
+        if (window.mineOpts) mineOpts();
         if (window.qhSyncWith) window.qhSyncWith(em(), pw(), (m) => toast(m, 5000));   // the same email and password also sync this teacher's devices
         clsRender(); tchRender(); return;
       }
@@ -4679,7 +4691,7 @@ async function tchNameSet(n) {
   n = String(n || '').trim().replace(/\s+/g, ' ').slice(0, 40); store.set('tchName', n);
   for (const t of tchIn()) await fsPatch('tch', `/classes/${t.cid}/students/${t.sid}`, { name: n || 'Teacher' }, 1).catch((e) => { if (e.code !== 404) throw e; });
 }
-function tchOut() { delete FBS.tch; store.set('fbS', FBS); TC = { cls: [], cur: null, kids: [] }; clsRender(); tchRender(); }
+function tchOut() { delete FBS.tch; store.set('fbS', FBS); TC = { cls: [], cur: null, kids: [] }; clsRender(); tchRender(); if (window.mineOpts) mineOpts(); }
 // This app is for Noor ul Islam only: no new madrasahs can be set up. A new teacher joins it with its code.
 const NOOR_NAME = 'Noor Ul Islam Primary School', isNoorSch = (x) => !!x && /noor\s*ul\s*islam/i.test(x.name || ''), NOOR_DOMAIN = 'noorulislam.org.uk', NOOR_MAIL = (e) => /@noorulislam\.org\.uk$/i.test(String(e || '').trim());
 async function tchStaffOk(b) {
@@ -5988,6 +6000,15 @@ function wire() {
       setLayout().then(() => { page = W[keepW].p; return render(); }).then(() => { renderRail(); $('#optMushaf').value = opt.mushaf; }).catch(() => {}); }
     if (v === 'print' && PRINT15) { const f = $('#optMushaf option[value="15"]'); if (f) f.remove(); if (opt.mushaf === '15') { opt.mushaf = 'print'; store.set('opt', opt); } }
     $('#optMushaf').value = opt.mushaf; }).catch(() => {}));
+  window.mineOpts = () => {   // the teacher's own mushaf: offered only while a teacher is signed in
+    const sel = $('#optMushaf'); if (!sel) return;
+    sel.querySelectorAll('option[value="mine"],option[value="minediary"]').forEach((o) => o.remove());
+    if (!MINE_ON()) { if (opt.mushaf === 'mine' || opt.mushaf === 'minediary') { opt.mushaf = 'diary'; store.set('opt', opt); setLayout().then(render).catch(() => {}); } return; }
+    fetch(MINE() + 'map.json', { method: 'HEAD' }).then((r) => { if (!r.ok || !MINE_ON() || sel.querySelector('option[value="mine"]')) return;   // only once the pages are there
+      for (const [v, t] of [['minediary', 'My own mushaf, with the diary (teacher)'], ['mine', 'My own mushaf (teacher)']]) { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.prepend(o); }
+      sel.value = opt.mushaf; }).catch(() => {});
+  };
+  mineOpts();
   $('#optMushaf').onchange = async () => {
     const keepW = ptr < E.length ? E[ptr] : 0; opt.mushaf = $('#optMushaf').value; store.set('opt', opt);
     if (opt.mushaf === '13' && !M13) status('Loading the 13-line pages…');
