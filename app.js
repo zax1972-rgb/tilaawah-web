@@ -4447,6 +4447,13 @@ function schoolScreen() {          // tapping the madrasah's logo: the whole-mad
   const S = (schoolScreen.S && schoolScreen.S.sid === sid) ? schoolScreen.S : (schoolScreen.S = { k: 'tch', sid });
   tchPush(true).then(() => { S.at = 0; S.kat = 0; draw(S); }, () => {}); draw(S);
 }
+// items from the teacher's plan, grouped by their label (Hifdth mode: "New juz · Juz 28", "Old hifdh · Juz 30 · 1st half" …)
+function rvGroups(items) {
+  const out = [];
+  (items || []).forEach((x) => { const lab = x[3] || ''; const g = lab && out.length && out[out.length - 1].lab === lab ? out[out.length - 1] : null; if (g) g.its.push(x); else out.push({ lab, its: [x] }); });
+  return out;
+}
+const rvRange = (its) => { const one = (x) => `${NAMES[x[0] - 1]}${x[1] === 1 && x[2] >= VC[x[0] - 1] ? '' : ` ${x[1]}–${x[2]}`}`; const f = its[0], l = its[its.length - 1]; return its.length === 1 ? one(f) : f[0] === l[0] ? `${NAMES[f[0] - 1]} ${f[1]}–${l[2]}` : `${one(f)} to ${one(l)}`; };
 // today's revision from the pupil's plan in Fruitful Deeds: once a day, after the report card and the league
 function psRevToday() {
   const R = PS && PS.rv; if (!R || !Array.isArray(R.d) || !R.d.length) return null;
@@ -4461,7 +4468,7 @@ async function revReminder(force) {
   const lab = (x) => `${NAMES[x[0] - 1]}${x[1] === 1 && x[2] >= VC[x[0] - 1] ? '' : ` <small>āyāt ${x[1]}–${x[2]}</small>`}`;
   let ov = $('#rvOv'); if (!ov) { ov = document.createElement('div'); ov.id = 'rvOv'; document.body.appendChild(ov); }
   ov.innerHTML = `<div class="rvC"><div class="rvH"><h2>Start revision</h2><span>Day ${T.i + 1} of ${T.n} · from your teacher's plan</span></div>
-    <ol>${T.items.map((x) => `<li><span class="ar" lang="ar">${clsEsc(AR[x[0] - 1] || '')}</span><span>${lab(x)}</span></li>`).join('')}</ol>
+    <ol>${T.items.some((x) => x[3]) ? rvGroups(T.items).map((g) => `<li><span class="ar" lang="ar">${clsEsc(AR[g.its[0][0] - 1] || '')}</span><span><b>${clsEsc(g.lab || '')}</b><br><small>${clsEsc(rvRange(g.its))}</small></span></li>`).join('') : T.items.map((x) => `<li><span class="ar" lang="ar">${clsEsc(AR[x[0] - 1] || '')}</span><span>${lab(x)}</span></li>`).join('')}</ol>
     <div class="row"><button class="btn" id="rvGo">Start</button><button class="btn alt" id="rvLater">Later</button></div></div>`;
   ov.classList.add('open');
   const close = () => ov.classList.remove('open');
@@ -5004,7 +5011,7 @@ function rvSync() {                                    // daily reminders on the
       const x = new Date(); x.setDate(x.getDate() + d); const at = new Date(x.getFullYear(), x.getMonth(), x.getDate(), 7, 0).getTime(); if (at <= now) continue;
       const di = Math.floor((Date.UTC(x.getFullYear(), x.getMonth(), x.getDate()) - ep) / 864e5), its = R.d[((di % n) + n) % n] || []; if (!its.length) continue;
       const k = W.findIndex((w) => w.s === its[0][0] && w.a >= (its[0][1] || 1));
-      out.push([at, '📖 Start revision', its.map((x2) => NAMES[x2[0] - 1]).join(', ') + ' — tap to open.', k >= 0 ? W[k].v : 0]);
+      out.push([at, '📖 Start revision', (its.some((x2) => x2[3]) ? rvGroups(its).map((g) => g.lab.replace(/^[^·]*· /, '')).join(', ') : its.map((x2) => NAMES[x2[0] - 1]).join(', ')) + ' — tap to open.', k >= 0 ? W[k].v : 0]);
     }
   } else if (RV.notify && (P.length || rvNew().length) && RV.start) {
     const [hh, mm] = (RV.time || '07:00').split(':').map(Number), now = Date.now(), nm = (RV.name || '').trim();
@@ -5037,10 +5044,10 @@ function showRvTeacher(B) {
   const lab = (x) => `${NAMES[x[0] - 1]}${x[1] === 1 && x[2] >= VC[x[0] - 1] ? '' : ` ${x[1]}–${x[2]}`}`;
   B.innerHTML = `<div class="rvToday"><div class="rvTT">Today's revision<small>Day ${T.i + 1} of ${T.n} · from your teacher's plan</small></div>
       <div class="rvTS" lang="ar" dir="rtl">${T.items.map((x) => AR[x[0] - 1]).join(' · ')}</div>
-      <div class="rvTL">${T.items.map(lab).join(', ') || 'Rest day'}</div>
+      <div class="rvTL">${T.items.some((x) => x[3]) ? rvGroups(T.items).map((g) => `<b>${clsEsc(g.lab)}</b>: ${clsEsc(rvRange(g.its))}`).join('<br>') : T.items.map(lab).join(', ') || 'Rest day'}</div>
       ${T.items.length ? '<button class="btn rvGoB" id="rvGoT">▶ Start revision</button>' : ''}</div>
     <h3>The plan</h3><p class="note">Set by your teacher in the school tracker — it changes when they change it.</p>
-    <ol class="rvList" style="list-style:none;padding:0">${R.d.map((its, n2) => `<li class="${n2 === T.i ? 'cur' : ''}"><b>Day ${n2 + 1}</b> <span>${its.map(lab).join(', ') || 'Rest'}</span></li>`).join('')}</ol>`;
+    <ol class="rvList" style="list-style:none;padding:0">${R.d.map((its, n2) => `<li class="${n2 === T.i ? 'cur' : ''}"><b>Day ${n2 + 1}</b> <span>${its.some((x) => x[3]) ? rvGroups(its).map((g) => `${clsEsc(g.lab)} (${clsEsc(rvRange(g.its))})`).join(' · ') : its.map(lab).join(', ') || 'Rest'}</span></li>`).join('')}</ol>`;
   const g = $('#rvGoT'); if (g) g.onclick = () => { const [s2, a] = T.items[0]; const k = W.findIndex((w) => w.s === s2 && w.a >= (a || 1)); if (k < 0) return; document.querySelectorAll('.sheet.open').forEach((x) => x.classList.remove('open')); page = W[k].p; ptr = eOf[k]; lastHeardW = -1; render(); toast(`Revision: ${NAMES[s2 - 1]} ${a || 1}`); };
 }
 function showRv() {
