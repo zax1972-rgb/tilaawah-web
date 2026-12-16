@@ -3,14 +3,14 @@
    Match Pairs (each box with its sound), Masjid Rush (run to the masjid collecting the box called out) and
    Balloon Pop (pop the box you hear).
    5 minutes of play, then the room spins away; 10 more minutes of reading the Qaaidah unlocks another 5 minutes.
-   Game time counts as reading time (the daily log the league uses). Only for pupils whose teacher has switched the
-   Qaaidah on for them in Fruitful Deeds (and for teachers). */
+   Game time counts as reading time (the daily log the league uses). Pupils in a class get it when their teacher has switched
+   the Qaaidah on for them in Fruitful Deeds; teachers and ordinary users (not in a class) always have it. */
 (function () {
   const PLAY = 300, UNLOCK = 600;
   const J = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const S = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-  const allowed = () => { const o = J('qr.opt', {}), ps = J('qr.passes', null), fb = J('qr.fbS', {}); return !!((ps && ps.qd) || o.role === 'teacher' || (fb && fb.tch)); };
+  const allowed = () => { const o = J('qr.opt', {}), ps = J('qr.passes', null), fb = J('qr.fbS', {}), c = J('qr.cls', {}); return !!((ps && ps.qd) || o.role === 'teacher' || (fb && fb.tch) || !(c && c.cid)); };   // pupils in a class: only when their teacher has the Qaaidah on; everyone not in a class can play
   const readSecs = () => { const L = J('qr.log', {}); let n = 0; for (const k in L) n += (L[k] && L[k].qd) || 0; return n; };   // all the Qaaidah reading so far
   function addPlay(n) {   // game time counts towards the day's reading time (and so the league)
     const L = J('qr.log', {}), k = today(), d = L[k] || (L[k] = { t: 0, v: [] }); d.t = (d.t || 0) + n; d.qg = (d.qg || 0) + n; S('qr.log', L);
