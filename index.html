@@ -1261,15 +1261,36 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
 #hub .hHot i{position:absolute;right:2.5%;top:12%;font:600 max(9px,1.25cqw)/1.2 system-ui,sans-serif;color:#1f4d3a;background:#e8f1ea;border:1px solid #bcd6c4;border-radius:999px;padding:.25cqw .8cqw}
 #hub .hHot i[hidden]{display:none}@container (max-width:620px){#hub .hHot i{display:none}}
 #hub .hHot{overflow:hidden}
-#hub .hLearn{position:absolute;bottom:2.2%;width:23%;height:12.5%;display:flex;align-items:center;gap:1cqw;padding:0 1.4cqw;border:.35cqw solid #f2c94c;border-radius:2cqw;cursor:pointer;color:#fff;text-align:left;
-  font:800 max(11px,1.9cqw)/1.1 'Baloo 2',system-ui,sans-serif;box-shadow:0 .6cqw 0 #0005,inset 0 .5cqw 0 #fff4;animation:hlBob 2.6s ease-in-out infinite}
-#hub #hubAr{background:linear-gradient(#ff5fa2,#c2185b)}#hub #hubIs{background:linear-gradient(#4fc3f7,#1565c0);animation-delay:1.3s}
-#hub .hLearn small{display:block;font:600 max(9px,1.35cqw)/1.3 Amiri,serif;opacity:.95}
-#hub .hLearn .hlI{flex:none;width:4.2cqw;height:4.2cqw;border-radius:50%;background:#fff;color:#c2185b;display:flex;align-items:center;justify-content:center;font:700 2.8cqw/1 Amiri,serif}
-#hub #hubIs .hlI{color:#1565c0}
-#hub .hLearn em{position:absolute;right:.6cqw;top:-1.6cqw;font-style:normal;font-size:max(12px,2.4cqw)}
-#hub .hLearn.locked{filter:grayscale(.75) brightness(.9);animation:none}
-@keyframes hlBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-.5cqw)}}
+#hub .hLearn{position:absolute;bottom:2.4%;width:25.5%;height:14.5%;display:flex;align-items:center;gap:1.3cqw;padding:0 1.6cqw 0 1.2cqw;border:.45cqw solid #ffd75e;border-radius:3cqw;cursor:pointer;color:#fff;text-align:left;overflow:visible;isolation:isolate;
+  font:800 max(12px,1.95cqw)/1.05 'Baloo 2',system-ui,sans-serif;text-shadow:0 .2cqw 0 #0004;box-shadow:0 .7cqw 0 #0006,0 0 2.2cqw #ffd75e88,inset 0 -.8cqw 0 #0002;animation:hlBob 2.6s ease-in-out infinite;transition:transform .15s}
+#hub .hLearn:hover{transform:translateY(-.4cqw) scale(1.03)}#hub .hLearn:active{transform:translateY(.3cqw) scale(.98)}
+#hub .hLearn::before{content:'';position:absolute;left:4%;right:4%;top:6%;height:38%;border-radius:2.4cqw 2.4cqw 50% 50%/2.4cqw 2.4cqw 1.2cqw 1.2cqw;background:linear-gradient(#fff9,#fff0);z-index:-1;pointer-events:none}
+#hub .hLearn::after{content:'';position:absolute;inset:0;border-radius:2.6cqw;background:linear-gradient(105deg,transparent 35%,#fff8 50%,transparent 65%) -150% 0/250% 100% no-repeat;animation:hlShine 3.4s ease-in-out infinite;pointer-events:none}
+#hub #hubAr{background:linear-gradient(160deg,#ff8ac0,#e91e63 55%,#9c1458)}#hub #hubIs{background:linear-gradient(160deg,#5ee0b5,#11a37f 55%,#0a6b54);animation-delay:1.3s}#hub #hubIs::after{animation-delay:1.7s}
+#hub .hLearn small{display:block;font:700 max(10px,1.55cqw)/1.25 Amiri,serif;opacity:.95;margin-top:.2cqw}
+#hub .hLearn i.hlTag{display:inline-block;margin-top:.45cqw;font:800 max(8px,1.05cqw)/1 'Baloo 2',system-ui,sans-serif;font-style:normal;background:#fff3;border:.15cqw solid #fff8;border-radius:2cqw;padding:.35cqw .8cqw;text-shadow:none}
+#hub .hLearn .hlI{flex:none;width:6cqw;height:6cqw;border-radius:1.8cqw;background:radial-gradient(circle at 35% 30%,#fff,#ffeab0);border:.3cqw solid #ffd75e;box-shadow:0 .4cqw 0 #0003;display:flex;align-items:center;justify-content:center;transform:rotate(-6deg);color:#c2185b;font:700 3.2cqw/1 Amiri,serif;text-shadow:none}
+#hub #hubIs .hlI{transform:rotate(6deg);font-size:3.9cqw}
+#hub .hLearn .hlS{position:absolute;font-style:normal;font-size:max(10px,1.7cqw);animation:hlTw 1.8s ease-in-out infinite;pointer-events:none;text-shadow:none}
+#hub .hLearn .hlS.s1{top:-1.6cqw;left:28%}#hub .hLearn .hlS.s2{bottom:-1.2cqw;right:22%;animation-delay:.6s}#hub .hLearn .hlS.s3{top:18%;right:-1.4cqw;animation-delay:1.2s}
+#hub .hLearn em{position:absolute;right:-1cqw;top:-2cqw;font-style:normal;font-size:max(14px,3cqw);filter:drop-shadow(0 .3cqw 0 #0005)}
+#hub .hLearn .hlBar{display:none;position:absolute;left:8%;right:8%;bottom:-1.5cqw;height:1.9cqw;border-radius:1cqw;background:#0008;border:.2cqw solid #ffd75e;overflow:hidden;font:800 max(8px,1.1cqw)/1.9cqw 'Baloo 2',system-ui,sans-serif;text-align:center;color:#fff}
+#hub .hLearn .hlBar b{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#ffd75e,#ffb300);z-index:-1}
+#hub .hLearn.locked{filter:saturate(.45) brightness(.92);animation:none;box-shadow:0 .7cqw 0 #0006}
+#hub .hLearn.locked::after,#hub .hLearn.locked .hlS{display:none}#hub .hLearn.locked .hlBar{display:block;isolation:isolate}
+#hub .hLearn>span:first-of-type{white-space:nowrap;min-width:0}
+#hub .hPoster:has(.hLearn:not([hidden])){overflow:visible}#hub .hPoster img{border-radius:18px}
+@container (max-width:700px){
+  #hub .hLearn{width:47.5%;height:15.5%;bottom:1.6%;gap:6px;padding:0 8px 0 6px;font-size:13.5px;border-width:2px;border-radius:14px}
+  #hub #hubAr{left:1.6%!important}#hub #hubIs{right:1.6%!important}
+  #hub .hLearn small{font-size:12px}#hub .hLearn i.hlTag{display:none}
+  #hub .hLearn .hlI{width:34px;height:34px;border-radius:10px;border-width:2px;font-size:17px}#hub #hubIs .hlI{font-size:20px}
+  #hub .hLearn em{font-size:18px;right:-4px;top:-12px}#hub .hLearn .hlS{font-size:12px}
+  #hub .hLearn .hlBar{height:14px;bottom:-9px;font-size:9px;line-height:12px;border-width:1px;border-radius:7px}
+}
+@keyframes hlBob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-.6cqw) rotate(-.6deg)}}
+@keyframes hlShine{0%,55%{background-position:-150% 0}100%{background-position:250% 0}}
+@keyframes hlTw{0%,100%{opacity:.3;transform:scale(.7) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(20deg)}}
 #hub .hLearnMsg{margin:4px auto 8px;max-width:640px;text-align:center;background:#fff;color:#7b2ff7;border-radius:14px;padding:8px 14px;font:700 15px system-ui,sans-serif}
 #hub .hHot::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;mix-blend-mode:multiply;background:linear-gradient(105deg,#ffffff00 42%,#f6dc8c99 48%,#efc65fcc 50%,#f6dc8c99 52%,#ffffff00 58%);background-size:400% 100%;background-repeat:no-repeat;background-position:150% 0;animation:hubShine 6s ease-in-out infinite}
 #hub .hHot::before{content:none}
@@ -1331,8 +1352,8 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
     <button class="hHot" style="left:31%;top:57.5%;width:37%;height:7%" data-go="bridge/index.html" aria-label="Bridge to Quraan"><i data-t="br"></i></button>
     <button class="hHot" style="left:31%;top:65.65%;width:37%;height:7%" data-go="quran" aria-label="The Qur'an"><i data-t="qn"></i></button>
     <button class="hHot" style="left:31%;top:73.85%;width:37%;height:8.15%" id="hubMicGo" aria-label="Recitation and voice recognition settings"></button>
-    <button class="hLearn" id="hubAr" data-learn="ar" hidden style="left:1.6%"><b class="hlI">ع</b><span>Arabic<small>العربية</small></span><em></em></button>
-    <button class="hLearn" id="hubIs" data-learn="is" hidden style="right:1.6%"><b class="hlI">☪</b><span>Islamic Studies<small>الدراسات الإسلامية</small></span><em></em></button>
+    <button class="hLearn" id="hubAr" data-learn="ar" hidden style="left:1.6%"><b class="hlI">أ ب</b><span>Arabic<small>العربية</small><i class="hlTag">🎮 Games ⭐</i></span><em></em><i class="hlS s1">✨</i><i class="hlS s2">⭐</i><i class="hlS s3">✨</i><span class="hlBar"><b></b><span></span></span></button>
+    <button class="hLearn" id="hubIs" data-learn="is" hidden style="right:1.6%"><b class="hlI">🕌</b><span>Islamic Studies<small>الدراسات الإسلامية</small><i class="hlTag">🎈 Quizzes ⭐</i></span><em></em><i class="hlS s1">✨</i><i class="hlS s2">⭐</i><i class="hlS s3">✨</i><span class="hlBar"><b></b><span></span></span></button>
   </div>
   <p class="hLearnMsg" id="hubLearnMsg" hidden></p>
   <div class="hBody">
@@ -1372,6 +1393,8 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
     var tch = op.role === 'teacher' || !!fbs.tch, show = !!cl.cid || tch, open = tch || (d.t || 0) - (d.qg || 0) >= 900;
     ['hubAr', 'hubIs'].forEach(function (id) { var b = document.getElementById(id); b.hidden = !show; b.classList.toggle('locked', !open); b.querySelector('em').textContent = open ? '' : '🔒'; });
     window.hubLearnLeft = Math.max(0, 900 - ((d.t || 0) - (d.qg || 0)));
+    var lft = Math.ceil(window.hubLearnLeft / 60), pc = Math.round(100 * (1 - window.hubLearnLeft / 900));
+    [].forEach.call(hub.querySelectorAll('.hlBar'), function (x) { x.querySelector('b').style.width = pc + '%'; x.querySelector('span').textContent = '📖 ' + lft + ' min to go'; });
   }
   function show() { fill(); hub.hidden = false; }
   function quran(quiet) { hub.hidden = true; go(); if (!quiet) try { history.pushState({ hub: 1 }, ''); } catch (e) {} }
