@@ -4165,10 +4165,31 @@ async function tchPush(force) {
   for (const t of tchIn()) { try { await fsPatch('tch', `/classes/${t.cid}/students/${t.sid}`, o, 1); } catch (e) { if (e.code === 404) store.set('tchIn', tchIn().filter((x) => x.cid !== t.cid)); } }
   store.set('tchSig', sig);
 }
+// Arabic and Islamic Studies (learn/): the topics the teacher has released for the class come from the class's entry in
+// the madrasah (set in Fruitful Deeds); the pupil's points and passed topics, and the month's time in each part of the
+// app, go back with the pupil's record for Fruitful Deeds (points, report)
+function timeSplit(pre) { const o = { q: 0, qd: 0, br: 0, ar: 0, is: 0 }; for (const k in log) { if (pre && !k.startsWith(pre)) continue; const d = log[k] || {}; const qd = d.qd || 0, br = d.br || 0;
+  o.q += Math.max(0, (d.t || 0) - qd - br - (d.qg || 0)); o.qd += qd + (d.qg || 0); o.br += br; o.ar += d.ar || 0; o.is += d.is || 0; } for (const k in o) o[k] = Math.round(o[k] / 60); return o; }
+async function learnSync(force) {
+  if (EDITION !== 'school' || !CLS.cid || !navigator.onLine) return;
+  try {
+    if (force || Date.now() - (store.get('relAt', 0)) > 10 * 60000) {
+      if (!CLS.school) { const c = fsO(await fsReq('kid', 'GET', `/classes/${CLS.cid}`)); CLS.school = c.school || ''; store.set('cls', CLS); }
+      if (CLS.school) { const c = fsO(await fsReq('kid', 'GET', `/schools/${CLS.school}/classes/${CLS.cid}`)); let r = {}; try { r = JSON.parse(c.rel || '{}'); } catch (e) {} store.set('rel', r); store.set('relAt', Date.now()); }
+    }
+  } catch (e) {}
+  if (opt.role === 'teacher') return;
+  let L = {}; try { L = JSON.parse(localStorage.getItem('qr.lrn') || '{}'); } catch (e) {}
+  const lq = JSON.stringify({ p: L.p || 0, ps: Object.keys(L.pass || {}) }), tm = JSON.stringify({ m: monKey(), mo: timeSplit(monKey()), all: timeSplit('') });
+  const sig = lq + tm; if (!force && CLS.lqSig === sig) return;
+  if (!L.p && !Object.keys(L.pass || {}).length && !CLS.lqSig && !force) { const t = timeSplit(''); if (!t.ar && !t.is && !t.q && !t.qd && !t.br) return; }
+  try { await fsPatch('kid', `/classes/${CLS.cid}/students/${CLS.sid}`, { lq, tm }, 1); CLS.lqSig = sig; store.set('cls', CLS); } catch (e) {}
+}
 async function clsPush(force) {
   tchPush(force);
   if (!fbOn() || !CLS.cid || !navigator.onLine || opt.role === 'teacher') return;
   const o = myStats(), sig = `${CLS.cid}|${o.m}|${o.mem}|${o.rd}|${o.w}|${o.wrd}|${o.wmem}`;
+  learnSync(force);
   if (!force && CLS.sig === sig) return;
   try { await fsPatch('kid', `/classes/${CLS.cid}/students/${CLS.sid}`, o, 1); CLS.sig = sig; store.set('cls', CLS); store.set('clsAt', Date.now());
     { const F = fwStats(); if (F.f30 || F.f60 || F.f120 || CLS.fwSent) fsPatch('kid', `/classes/${CLS.cid}/students/${CLS.sid}`, F, 1).then(() => { if (!CLS.fwSent) { CLS.fwSent = 1; store.set('cls', CLS); } }).catch(() => {}); }   // fireworks shows, for the league (sent on its own: if refused, the rest still counts)

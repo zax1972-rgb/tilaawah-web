@@ -1261,6 +1261,16 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
 #hub .hHot i{position:absolute;right:2.5%;top:12%;font:600 max(9px,1.25cqw)/1.2 system-ui,sans-serif;color:#1f4d3a;background:#e8f1ea;border:1px solid #bcd6c4;border-radius:999px;padding:.25cqw .8cqw}
 #hub .hHot i[hidden]{display:none}@container (max-width:620px){#hub .hHot i{display:none}}
 #hub .hHot{overflow:hidden}
+#hub .hLearn{position:absolute;bottom:2.2%;width:23%;height:12.5%;display:flex;align-items:center;gap:1cqw;padding:0 1.4cqw;border:.35cqw solid #f2c94c;border-radius:2cqw;cursor:pointer;color:#fff;text-align:left;
+  font:800 max(11px,1.9cqw)/1.1 'Baloo 2',system-ui,sans-serif;box-shadow:0 .6cqw 0 #0005,inset 0 .5cqw 0 #fff4;animation:hlBob 2.6s ease-in-out infinite}
+#hub #hubAr{background:linear-gradient(#ff5fa2,#c2185b)}#hub #hubIs{background:linear-gradient(#4fc3f7,#1565c0);animation-delay:1.3s}
+#hub .hLearn small{display:block;font:600 max(9px,1.35cqw)/1.3 Amiri,serif;opacity:.95}
+#hub .hLearn .hlI{flex:none;width:4.2cqw;height:4.2cqw;border-radius:50%;background:#fff;color:#c2185b;display:flex;align-items:center;justify-content:center;font:700 2.8cqw/1 Amiri,serif}
+#hub #hubIs .hlI{color:#1565c0}
+#hub .hLearn em{position:absolute;right:.6cqw;top:-1.6cqw;font-style:normal;font-size:max(12px,2.4cqw)}
+#hub .hLearn.locked{filter:grayscale(.75) brightness(.9);animation:none}
+@keyframes hlBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-.5cqw)}}
+#hub .hLearnMsg{margin:4px auto 8px;max-width:640px;text-align:center;background:#fff;color:#7b2ff7;border-radius:14px;padding:8px 14px;font:700 15px system-ui,sans-serif}
 #hub .hHot::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;mix-blend-mode:multiply;background:linear-gradient(105deg,#ffffff00 42%,#f6dc8c99 48%,#efc65fcc 50%,#f6dc8c99 52%,#ffffff00 58%);background-size:400% 100%;background-repeat:no-repeat;background-position:150% 0;animation:hubShine 6s ease-in-out infinite}
 #hub .hHot::before{content:none}
 #hub .hHot:nth-of-type(2)::after,#hub .hHot:nth-of-type(2)::before{animation-delay:1.1s}
@@ -1321,7 +1331,10 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
     <button class="hHot" style="left:31%;top:57.5%;width:37%;height:7%" data-go="bridge/index.html" aria-label="Bridge to Quraan"><i data-t="br"></i></button>
     <button class="hHot" style="left:31%;top:65.65%;width:37%;height:7%" data-go="quran" aria-label="The Qur'an"><i data-t="qn"></i></button>
     <button class="hHot" style="left:31%;top:73.85%;width:37%;height:8.15%" id="hubMicGo" aria-label="Recitation and voice recognition settings"></button>
+    <button class="hLearn" id="hubAr" data-learn="ar" hidden style="left:1.6%"><b class="hlI">ع</b><span>Arabic<small>العربية</small></span><em></em></button>
+    <button class="hLearn" id="hubIs" data-learn="is" hidden style="right:1.6%"><b class="hlI">☪</b><span>Islamic Studies<small>الدراسات الإسلامية</small></span><em></em></button>
   </div>
+  <p class="hLearnMsg" id="hubLearnMsg" hidden></p>
   <div class="hBody">
   <div class="hToday" id="hubToday"></div>
   <div class="hList">
@@ -1354,6 +1367,11 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
     var qd = d.qd || 0, br = d.br || 0, all = d.t || 0, qn = Math.max(0, all - qd - br), v = { qd: qd, br: br, qn: qn };
     [].forEach.call(hub.querySelectorAll('i[data-t]'), function (i) { var s = v[i.dataset.t]; i.hidden = !s; i.textContent = 'Today: ' + fmt(s); });
     document.getElementById('hubToday').innerHTML = all ? 'Reading time today: <b>' + fmt(all) + '</b>' : 'Bismillah — let’s begin';
+    // Arabic and Islamic Studies: for pupils of a Noor ul Islam class (and teachers); open after 15 minutes of reading today
+    var cl = {}, op = {}, fbs = {}; try { cl = JSON.parse(localStorage.getItem('qr.cls')) || {}; op = JSON.parse(localStorage.getItem('qr.opt')) || {}; fbs = JSON.parse(localStorage.getItem('qr.fbS')) || {}; } catch (e) {}
+    var tch = op.role === 'teacher' || !!fbs.tch, show = !!cl.cid || tch, open = tch || (d.t || 0) - (d.qg || 0) >= 900;
+    ['hubAr', 'hubIs'].forEach(function (id) { var b = document.getElementById(id); b.hidden = !show; b.classList.toggle('locked', !open); b.querySelector('em').textContent = open ? '' : '🔒'; });
+    window.hubLearnLeft = Math.max(0, 900 - ((d.t || 0) - (d.qg || 0)));
   }
   function show() { fill(); hub.hidden = false; }
   function quran(quiet) { hub.hidden = true; go(); if (!quiet) try { history.pushState({ hub: 1 }, ''); } catch (e) {} }
@@ -1363,6 +1381,8 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
   document.addEventListener('change', function (e) { if (e.target && (e.target.id === 'hubSkip' || e.target.id === 'optHubSkip')) skipSet(e.target.checked); });
   document.addEventListener('DOMContentLoaded', function () { skipSet(skipGet()); });
   hub.addEventListener('click', function (e) {
+    var lb = e.target.closest('[data-learn]');
+    if (lb) { var m2 = document.getElementById('hubLearnMsg'); if (lb.classList.contains('locked')) { var left = Math.ceil((window.hubLearnLeft || 900) / 60); m2.hidden = false; m2.innerHTML = '🔒 Read the Qaaidah, the Bridge or the Qur’an for <b>' + left + ' more minute' + (left === 1 ? '' : 's') + '</b> today to open Arabic and Islamic Studies.'; m2.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } location.href = 'learn/index.html?s=' + lb.dataset.learn; return; }
     if (e.target.closest('#hubMicGo')) { var m = document.getElementById('hubMic'); m.open = true; m.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     var b = e.target.closest('[data-go]'); if (!b) return;
     if (b.dataset.go === 'quran') quran(); else location.href = b.dataset.go;
