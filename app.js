@@ -4320,6 +4320,12 @@ function lgProgress(kids, me, ed, ini, col) {
   const rows = kids.filter((k) => (k.dev || ed) && !k.teacher).map((k) => { const a = thisW(k), b = lastW(k); return { n: k.name, f: k.fruit, me: k.id === me, a, b, d: a - b }; })
     .filter((r) => r.a || r.b).sort((x, y) => y.d - x.d || y.a - x.a || x.n.localeCompare(y.n));
   const up = rows.filter((r) => r.d > 0).length;
+  if (!lgTch()) {   // pupils see only their own progress — everyone else's stays private
+    const r = rows.find((x) => x.me) || { a: 0, b: 0, d: 0 };
+    return `<p class="note lgPN">Your reading this week against last week. Only you (and your teacher) can see this.</p>
+    <table class="lgT lgPT"><thead><tr><th></th><th>Name</th><th>Last week</th><th>This week</th><th>Change</th></tr></thead><tbody>${r.a || r.b ? `<tr class="me"><td class="pos">${r.d > 0 ? '🌱' : ''}</td><td class="who"><span class="nm">You</span></td><td class="pw">${fmtRd(r.b)}</td><td class="pw">${fmtRd(r.a)}</td><td class="pd ${r.d > 0 ? 'up' : r.d < 0 ? 'dn' : ''}">${r.d > 0 ? '▲ +' + fmtRd(r.d) : r.d < 0 ? '▼ ' + fmtRd(-r.d) : '='}</td></tr>` : '<tr><td colspan="5" class="note">No reading yet this week or last.</td></tr>'}</tbody></table>
+    ${r.d > 0 ? '<p class="note lgPN">🌱 Well done — you are reading more than last week!</p>' : '<p class="note lgPN">Read a little more than last week to see your 🌱 grow.</p>'}`;
+  }
   const body = rows.map((r, i) => `<tr class="${r.me ? 'me' : ''}"><td class="pos">${i < 3 && r.d > 0 ? ['🏅', '🥈', '🥉'][i] : r.d > 0 ? '🌱' : ''}</td>
       <td class="who">${fruitImg(r.f) || `<span class="av" style="background:${col(r.n)}">${clsEsc(ini(r.n))}</span>`}<span class="nm">${clsEsc(r.n)}${r.me ? ' <span class="you">(you)</span>' : ''}</span></td>
       <td class="pw">${fmtRd(r.b)}</td><td class="pw">${fmtRd(r.a)}</td><td class="pd ${r.d > 0 ? 'up' : r.d < 0 ? 'dn' : ''}">${r.d > 0 ? '▲ +' + fmtRd(r.d) : r.d < 0 ? '▼ ' + fmtRd(-r.d) : '='}</td></tr>`).join('');
