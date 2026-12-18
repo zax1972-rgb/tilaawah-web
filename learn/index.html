@@ -69,6 +69,22 @@ h2{margin:18px 0 8px;font-size:22px}h3{margin:16px 0 6px}
 .tl .ar{font-size:28px}.slots .tl{background:#d9f2ff;box-shadow:0 4px 0 #3b9ad9}
 .bins{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(680px,100%)}
 .bin{border:0;border-radius:20px;background:#fff;padding:12px;min-height:120px;cursor:pointer;box-shadow:0 5px 0 #0002;font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center;gap:6px}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.fact{border:0;border-radius:20px;background:#fff8ec;padding:12px 14px;text-align:left;font:inherit;color:inherit;cursor:pointer;display:flex;gap:12px;align-items:flex-start;box-shadow:0 4px 0 #0001;font-size:16px;line-height:1.45}
+.fact .pic{font-size:40px;line-height:1;flex:none}
+.hero{font-size:64px;text-align:center;line-height:1.1;margin:4px 0}
+.kw{border:0;border-radius:16px;background:#f1ecff;padding:10px;font:inherit;color:inherit;text-align:center;cursor:pointer}
+.kw b{display:block;font-size:18px;color:var(--pu)}.kw i{font-style:normal;font-size:28px;display:block}.kw span{font-size:14px;color:#5d5470}
+.qpic{font-size:64px;line-height:1;text-align:center}
+.why{background:#e8f8ea;border-radius:14px;padding:8px 12px;max-width:620px;font-size:16px;text-align:center}
+.tf{display:flex;gap:16px}.tf .op{min-width:140px;font-size:22px}
+.op{font-size:18px}
+.sky{position:relative;width:min(680px,100%);height:min(60vh,460px);border-radius:24px;background:linear-gradient(#bde6ff,#fff5d6);overflow:hidden}
+.bal{position:absolute;bottom:-150px;width:130px;min-height:130px;border:0;border-radius:50% 50% 48% 48%;color:#fff;font:800 15px inherit;padding:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;text-align:center;box-shadow:inset -10px -12px 0 #0002;animation:rise linear forwards}
+.bal:after{content:'';position:absolute;bottom:-26px;left:50%;width:2px;height:26px;background:#0004}
+.bal.pop{animation:pop .3s forwards}
+@keyframes rise{to{transform:translateY(calc(-1 * min(60vh,460px) - 170px))}}
+@keyframes pop{to{transform:scale(1.6);opacity:0}}
 .bin h4{margin:0}.bin .ar{font-size:24px}.bin .got{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
 .bin .got span{background:#e8f8ea;border-radius:10px;padding:0 8px}
 .big{font-size:54px}
@@ -130,7 +146,7 @@ h2{margin:18px 0 8px;font-size:22px}h3{margin:16px 0 6px}
   // Arabic read aloud by the device, where it has an Arabic voice
   let AV = null; const voices = () => { try { AV = speechSynthesis.getVoices().find((v) => /^ar/i.test(v.lang)) || null; } catch (e) {} };
   try { voices(); speechSynthesis.onvoiceschanged = voices; } catch (e) {}
-  function say(t) { if (!t || !window.speechSynthesis) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(t).replace(/[….]+/g, ' ')); u.lang = AV ? AV.lang : 'ar-SA'; if (AV) u.voice = AV; u.rate = 0.8; speechSynthesis.speak(u); } catch (e) {} }
+  function say(t) { if (!t || !window.speechSynthesis) return; try { speechSynthesis.cancel(); const ar = isAr(t), u = new SpeechSynthesisUtterance(ar ? String(t).replace(/[….]+/g, ' ') : String(t)); if (ar) { u.lang = AV ? AV.lang : 'ar-SA'; if (AV) u.voice = AV; u.rate = 0.8; } else { u.lang = 'en-GB'; u.rate = 0.95; } speechSynthesis.speak(u); } catch (e) {} }
 
   let DATA = [];
   $('#back').onclick = () => { if (CUR) { CUR = null; list(); } else location.href = '../index.html'; };
@@ -159,6 +175,7 @@ h2{margin:18px 0 8px;font-size:22px}h3{margin:16px 0 6px}
   // ---------- one topic: the recap on one page, then the activities ----------
   function lesson(L) {
     CUR = L; const ps = P.pass[L.id];
+    if (SUBJ === 'is') return isLesson(L, ps);
     $('#hd').innerHTML = `${L.n}. ${esc(L.title)}<small>${NAME} · Year ${L.year}</small>`;
     const g = (L.grammar || []).filter((t) => t && t !== '+' && t !== '•');
     const gram = []; for (let i = 0; i < g.length; i++) gram.push(isAr(g[i]) ? `<span class="ar" lang="ar">${esc(g[i])}</span>` : `<span>${esc(g[i])}</span>`);
@@ -185,10 +202,76 @@ h2{margin:18px 0 8px;font-size:22px}h3{margin:16px 0 6px}
     $('#main').querySelectorAll('[data-a]').forEach((b) => b.onclick = () => { ac(); play(L, b.dataset.a); });
   }
 
+  // ---------- Islamic Studies: picture cards, key words, then games ----------
+  function isLesson(L, ps) {
+    $('#hd').innerHTML = `${L.n}. ${esc(L.title)}<small>${NAME} · Year ${L.year}</small>`;
+    const has = (k) => L[k] && L[k].length;
+    $('#main').innerHTML = `
+      ${ps ? `<div class="card win" style="padding:10px"><b>✅ You passed this topic</b> <small class="note">on ${new Date(ps).toLocaleDateString('en-GB')}</small></div>` : ''}
+      <div class="card"><div class="hero">${esc(L.pic || '📖')}</div><h3 style="margin-top:0">Today I can…</h3><ul class="can">${(L.can || []).map((c) => `<li>${esc(c)}</li>`).join('')}</ul></div>
+      <div class="card"><h3 style="margin-top:0">What we learned <small class="note">tap a card to hear it</small></h3><div class="facts">${(L.facts || []).map((f) => `<button class="fact" data-say="${esc(f[1])}"><span class="pic">${esc(f[0])}</span><span>${esc(f[1])}</span></button>`).join('')}</div></div>
+      ${has('words') ? `<div class="card"><h3 style="margin-top:0">Key words</h3><div class="words">${L.words.map((w) => `<button class="kw" data-say="${esc(w[0] + '. ' + w[1])}"><i>${esc(w[2] || '')}</i><b>${A(w[0])}</b><span>${esc(w[1])}</span></button>`).join('')}</div></div>` : ''}
+      <h2>Play and practise</h2>
+      <div class="acts">
+        ${has('words') ? `<button class="act" data-a="flash" style="background:linear-gradient(#ff7eb3,#e91e63)"><i>🃏</i>Key word cards<small>Turn and learn</small></button>
+        <button class="act" data-a="match" style="background:linear-gradient(#5fd0ff,#2196f3)"><i>🔗</i>Match up<small>Word with meaning</small></button>` : ''}
+        <button class="act" data-a="quiz" style="background:linear-gradient(#b388ff,#7b2ff7)"><i>❓</i>Quiz<small>Pick the right answer</small></button>
+        ${has('tf') ? `<button class="act" data-a="tf" style="background:linear-gradient(#80deea,#00838f)"><i>✅</i>True or false?<small>Is it right?</small></button>` : ''}
+        <button class="act" data-a="balloon" style="background:linear-gradient(#ffab91,#f4511e)"><i>🎈</i>Balloon pop<small>Pop the right answer</small></button>
+        ${has('order') ? `<button class="act" data-a="order" style="background:linear-gradient(#a5d6a7,#43a047)"><i>🔢</i>Put in order<small>${esc(L.order.map((o) => o.t).join(' · '))}</small></button>` : ''}
+        ${L.sort && L.sort.length >= 2 ? `<button class="act" data-a="sort" style="background:linear-gradient(#fff176,#f9a825);color:#5a3d00"><i>🗂️</i>Sort it<small>${esc(L.sort.map((s) => s.en).join(' or '))}</small></button>` : ''}
+        <button class="act big" data-a="test"><i>🏆</i>Topic Challenge<small>Get everything right to pass the topic</small></button>
+      </div>`;
+    scrollTo(0, 0);
+    $('#main').querySelectorAll('[data-say]').forEach((b) => b.onclick = () => say(b.dataset.say));
+    $('#main').querySelectorAll('[data-a]').forEach((b) => b.onclick = () => { ac(); play(L, b.dataset.a); });
+  }
+  function isBank(L) {
+    const W = L.words || [], Q = [];
+    W.forEach((w, i) => {
+      const others = shuffle(W.filter((x) => x !== w)).slice(0, 3); if (others.length < 2) return;
+      Q.push({ k: 'w' + i + 'e', kind: 'mc', pic: w[2], q: `What does <b>${A(w[0])}</b> mean?`, o: shuffle([w[1], ...others.map((x) => x[1])]), a: w[1] });
+    });
+    (L.quiz || []).forEach((p, i) => Q.push({ k: 'q' + i, kind: 'mc', pic: p.pic, q: esc(p.q), o: shuffle(p.o), a: p.o[0], why: p.why }));
+    (L.tf || []).forEach((t, i) => Q.push({ k: 't' + i, kind: 'mc', tf: 1, q: `True or false?<br><b>${esc(t[0])}</b>`, o: ['True ✅', 'False ❌'], a: t[1] ? 'True ✅' : 'False ❌', why: t[2] }));
+    (L.order || []).forEach((o, i) => Q.push({ k: 'r' + i, kind: 'build', s: ['', o.t], t: o.s }));
+    if (L.sort && L.sort.length >= 2) L.sort.forEach((g) => g.items.forEach((it, i) => Q.push({ k: 'o' + g.h + i, kind: 'mc', q: `<b>${A(it)}</b><br>Where does it go?`, o: L.sort.map((x) => x.en), a: g.en })));
+    return Q;
+  }
+  // Balloon pop: the answers float up in balloons; pop the right one (a balloon that floats away comes round again)
+  function aBalloon(L) {
+    const s = shell('🎈 Balloon pop'), weak = weakOf(L), COL = ['#e91e63', '#2196f3', '#43a047', '#f4511e', '#7b2ff7', '#00838f'];
+    let q = shuffle(isBank(L).filter((x) => x.kind === 'mc' && x.o.every((o) => String(o).length <= 60)));
+    q.sort((x, y) => (weak.indexOf(y.k) >= 0) - (weak.indexOf(x.k) >= 0)); q = q.slice(0, 10);
+    const total = q.length; let done = 0, tm = []; if (!total) { s.innerHTML = '<p class="lockMsg">Nothing to play here.</p>'; return; }
+    STOP = () => tm.forEach(clearTimeout);
+    function next() {
+      tm.forEach(clearTimeout); tm = []; bar(done / total);
+      if (!q.length) { yay(); s.innerHTML = '<div class="win"><div class="big">🎈</div><h2>All popped!</h2><button class="next" id="ag">Play again</button> <button class="next" id="nx" style="background:linear-gradient(#b388ff,#7b2ff7);box-shadow:0 5px 0 #4a1b9e">Back to the topic</button></div>'; s.querySelector('#ag').onclick = () => aBalloon(L); s.querySelector('#nx').onclick = () => $('#pBack').click(); return; }
+      const it = q[0]; s.innerHTML = `${it.pic ? `<div class="qpic">${esc(it.pic)}</div>` : ''}<div class="q">${it.q}</div><div class="sky"></div>`;
+      const sky = s.querySelector('.sky'), W = sky.clientWidth, n = it.o.length, slow = 9 + Math.min(done, 6) * -0.4;
+      let bad = false;
+      function launch() {
+        sky.innerHTML = ''; shuffle(it.o).forEach((o, i) => {
+          const b = document.createElement('button'); b.className = 'bal'; b.innerHTML = A(o); b.style.background = COL[(i + done) % COL.length];
+          const bw = Math.max(80, Math.min(130, Math.floor(W / n) - 8)); b.style.width = bw + 'px'; b.style.minHeight = bw + 'px'; b.style.fontSize = (bw < 110 ? 13 : 15) + 'px'; b.style.padding = (bw < 110 ? 8 : 14) + 'px';
+          b.style.left = Math.max(2, Math.min(W - bw - 2, (W / n) * i + (W / n - bw) / 2)) + 'px'; b.style.animationDuration = (slow + Math.random() * 2) + 's'; b.style.animationDelay = (i * 0.5) + 's';
+          b.onclick = (e) => { if (o === it.a) { b.classList.add('pop'); yay(); q.shift(); if (!bad) { markRight(L, it.k); gain(L, 1, e.clientX, e.clientY); } done++; tm.push(setTimeout(next, 500)); }
+            else { boo(); b.classList.add('pop'); if (!bad) { bad = true; markWrong(L, it.k); } } };
+          sky.appendChild(b);
+        });
+        tm.push(setTimeout(launch, (slow + 3.5) * 1000));   // missed them all: send them up again
+      }
+      launch();
+    }
+    next();
+  }
+
   // ---------- the question bank of a topic ----------
   // Every question has a key: a question answered wrongly goes on the topic's "weak" list and is asked again (first)
   // until it has been answered right.
   function bank(L) {
+    if (SUBJ === 'is') return isBank(L);
     const W = L.words, Q = [];
     W.forEach((w, i) => {
       const others = shuffle(W.filter((x) => x !== w)).slice(0, 3);
@@ -211,6 +294,7 @@ h2{margin:18px 0 8px;font-size:22px}h3{margin:16px 0 6px}
   $('#pBack').onclick = () => { if (STOP) STOP(); STOP = null; try { speechSynthesis.cancel(); } catch (e) {} $('#play').classList.remove('on'); if (CUR) lesson(CUR); };
   const bar = (f) => { $('#pBar').style.width = Math.round(Math.min(1, f) * 100) + '%'; };
   function play(L, a) {
+    if (SUBJ === 'is') { const B = isBank(L); return ({ flash: aFlash, match: aMatch, quiz: (L) => aRun(L, B.filter((q) => q.k[0] === 'q' || q.k[0] === 'w'), '❓ Quiz', 10), tf: (L) => aRun(L, B.filter((q) => q.tf), '✅ True or false?', 99), balloon: aBalloon, order: (L) => aRun(L, B.filter((q) => q.kind === 'build'), '🔢 Put in order', 99), sort: aSort, test: aTest })[a](L); }
     ({ flash: aFlash, match: aMatch, quiz: (L) => aRun(L, bank(L).filter((q) => q.k[0] === 'w' || q.k[0] === 'p'), '❓ Word quiz', 10), listen: aListen, gap: (L) => aRun(L, bank(L).filter((q) => q.k[0] === 'p'), '✏️ Fill the gap', 99), build: (L) => aRun(L, bank(L).filter((q) => q.kind === 'build'), '🧩 Build it', 99), sort: aSort, test: aTest })[a](L);
   }
   // a run of questions: wrong ones go back into the queue (a little later) until each is right; weak ones come first
@@ -227,18 +311,19 @@ h2{margin:18px 0 8px;font-size:22px}h3{margin:16px 0 6px}
     function show(it) {
       s.innerHTML = ''; const rep = seenWrong.has(it.k) ? '<div class="again">🔁 Let\'s try this one again</div>' : '';
       if (it.kind === 'build') return showBuild(it, rep);
-      s.innerHTML = `${rep}<div class="q">${it.q}</div>${it.sayQ ? `<button class="say">🔊</button>` : ''}<div class="opts">${it.o.map((o, i) => `<button class="op" data-i="${i}">${A(o)}</button>`).join('')}</div>`;
+      s.innerHTML = `${rep}${it.pic ? `<div class="qpic">${esc(it.pic)}</div>` : ''}<div class="q">${it.q}</div>${it.sayQ ? `<button class="say">🔊</button>` : ''}<div class="opts${it.tf ? ' tf' : ''}">${it.o.map((o, i) => `<button class="op" data-i="${i}">${A(o)}</button>`).join('')}</div>`;
       if (it.sayQ) { s.querySelector('.say').onclick = () => say(it.sayQ); }
       let locked = false;
       s.querySelectorAll('.op').forEach((b) => b.onclick = (e) => { if (locked) return; const o = it.o[+b.dataset.i];
-        if (o === it.a) { locked = true; b.classList.add('ok'); yay(); if (it.sayA || it.full) say(it.full || o); right(it, e); setTimeout(next, 900); }
+        if (o === it.a) { locked = true; b.classList.add('ok'); yay(); if (it.sayA || it.full) say(it.full || o); right(it, e);
+          if (it.why) { s.insertAdjacentHTML('beforeend', `<div class="why">💡 ${esc(it.why)}</div><button class="next" id="gw">Next ▶</button>`); s.querySelector('#gw').onclick = next; } else setTimeout(next, 900); }
         else { b.classList.add('no'); boo(); wrong(it); b.disabled = true; } });
     }
     function showBuild(it, rep) {
       const order = it.t, pool = shuffle(order.map((w, i) => ({ w, i })));
-      s.innerHTML = `${rep}<div class="q">Build: <b>${esc(it.s[1])}</b></div><div class="slots"></div><div class="tiles"></div><div class="row"><button class="say">🔊</button></div>`;
+      s.innerHTML = `${rep}<div class="q">${it.s[0] ? 'Build' : 'Put in order'}: <b>${esc(it.s[1])}</b></div><div class="slots"${it.s[0] ? '' : ' style="flex-direction:column"'}></div><div class="tiles"></div>${it.s[0] ? '<div class="row"><button class="say">🔊</button></div>' : ''}`;
       const slots = s.querySelector('.slots'), tiles = s.querySelector('.tiles'); let got = [], bad = false;
-      s.querySelector('.say').onclick = () => say(it.s[0]);
+      if (it.s[0]) s.querySelector('.say').onclick = () => say(it.s[0]);
       pool.forEach((p) => { const b = document.createElement('button'); b.className = 'tl'; b.innerHTML = A(p.w); tiles.appendChild(b);
         b.onclick = (e) => { const need = order[got.length];
           if (p.w === need) { got.push(p.w); slots.appendChild(b); b.onclick = null; blip(700 + got.length * 80, 0.08);
@@ -259,7 +344,7 @@ h2{margin:18px 0 8px;font-size:22px}h3{margin:16px 0 6px}
   function aFlash(L) {
     const s = shell('🃏 Flashcards'); let q = shuffle(L.words.map((w, i) => ({ w, k: 'w' + i + 'e' }))); const total = q.length; let done = 0;
     function next() { bar(done / total); if (!q.length) { yay(); s.innerHTML = '<div class="win"><div class="big">🃏</div><h2>All cards learned!</h2><button class="next" id="nx">Back to the topic</button></div>'; s.querySelector('#nx').onclick = () => $('#pBack').click(); return; }
-      const it = q.shift(); s.innerHTML = `<div class="flash"><div class="in"><div class="f"><span class="ar" lang="ar">${esc(it.w[0])}</span><small class="note">tap to turn over</small></div><div class="b">${esc(it.w[1])}</div></div></div><div class="row" style="display:flex;gap:10px"><button class="say">🔊</button></div><div style="display:flex;gap:10px"><button class="next" id="kn">😊 I knew it</button><button class="next" id="ny" style="background:linear-gradient(#ffab91,#f4511e);box-shadow:0 5px 0 #a33a12">🤔 Not yet</button></div>`;
+      const it = q.shift(); s.innerHTML = `<div class="flash"><div class="in"><div class="f">${it.w[2] ? `<span style="font-size:54px">${esc(it.w[2])}</span>` : ''}<span class="${isAr(it.w[0]) ? 'ar' : 'en'}" lang="${isAr(it.w[0]) ? 'ar' : 'en'}" style="${isAr(it.w[0]) ? '' : 'font-size:34px;font-weight:800;color:var(--pu)'}">${esc(it.w[0])}</span><small class="note">tap to turn over</small></div><div class="b">${esc(it.w[1])}</div></div></div><div class="row" style="display:flex;gap:10px"><button class="say">🔊</button></div><div style="display:flex;gap:10px"><button class="next" id="kn">😊 I knew it</button><button class="next" id="ny" style="background:linear-gradient(#ffab91,#f4511e);box-shadow:0 5px 0 #a33a12">🤔 Not yet</button></div>`;
       const f = s.querySelector('.flash'); f.onclick = () => { f.classList.toggle('up'); if (!f.classList.contains('up')) say(it.w[0]); }; s.querySelector('.say').onclick = (e) => { e.stopPropagation(); say(it.w[0]); }; say(it.w[0]);
       s.querySelector('#kn').onclick = (e) => { done++; markRight(L, it.k); gain(L, 1, e.clientX, e.clientY); blip(880); next(); };
       s.querySelector('#ny').onclick = () => { markWrong(L, it.k); q.splice(Math.min(3, q.length), 0, it); next(); }; }
@@ -269,7 +354,7 @@ h2{margin:18px 0 8px;font-size:22px}h3{margin:16px 0 6px}
   function aMatch(L) {
     const s = shell('🔗 Match up'); const set = shuffle(L.words).slice(0, 6); let left = set.length, sel = null;
     const ar = shuffle(set), en = shuffle(set);
-    s.innerHTML = `<div class="q">Tap an Arabic word, then its meaning</div><div class="mt"><div style="display:flex;flex-direction:column;gap:10px">${ar.map((w) => `<button data-k="${esc(w[1])}" data-s="ar"><span class="ar" lang="ar">${esc(w[0])}</span></button>`).join('')}</div><div style="display:flex;flex-direction:column;gap:10px">${en.map((w) => `<button data-k="${esc(w[1])}" data-s="en">${esc(w[1])}</button>`).join('')}</div></div>`;
+    s.innerHTML = `<div class="q">${SUBJ === 'is' ? 'Tap a key word, then its meaning' : 'Tap an Arabic word, then its meaning'}</div><div class="mt"><div style="display:flex;flex-direction:column;gap:10px">${ar.map((w) => `<button data-k="${esc(w[1])}" data-s="ar">${A(w[0])}</button>`).join('')}</div><div style="display:flex;flex-direction:column;gap:10px">${en.map((w) => `<button data-k="${esc(w[1])}" data-s="en">${esc(w[1])}</button>`).join('')}</div></div>`;
     s.querySelectorAll('.mt button').forEach((b) => b.onclick = (e) => {
       if (b.dataset.s === 'ar') { say(b.textContent); s.querySelectorAll('.mt .sel').forEach((x) => x.classList.remove('sel')); sel = b; b.classList.add('sel'); return; }
       if (!sel) { b.classList.add('no'); setTimeout(() => b.classList.remove('no'), 400); return; }
@@ -290,17 +375,17 @@ h2{margin:18px 0 8px;font-size:22px}h3{margin:16px 0 6px}
   function aSort(L) {
     const s = shell('🗂️ Sort it'); let items = shuffle(L.sort.flatMap((g) => g.items.map((it) => ({ it, g })))); const total = items.length; let done = 0;
     function next() { bar(done / total); if (!items.length) { yay(); s.innerHTML = '<div class="win"><div class="big">🗂️</div><h2>All sorted!</h2><button class="next" id="ag">Play again</button></div>'; s.querySelector('#ag').onclick = () => aSort(L); return; }
-      const cur = items[0]; s.querySelector('.cur').innerHTML = `<span class="ar" lang="ar" style="font-size:40px;color:var(--pu)">${esc(cur.it)}</span>`; say(cur.it); }
-    s.innerHTML = `<div class="q">Where does this word go?</div><div class="cur"></div><div class="bins">${L.sort.map((g, i) => `<button class="bin" data-i="${i}"><h4>${A(g.h)}</h4><b>${esc(g.en)}</b><div class="got"></div></button>`).join('')}</div>`;
+      const cur = items[0]; s.querySelector('.cur').innerHTML = isAr(cur.it) ? `<span class="ar" lang="ar" style="font-size:40px;color:var(--pu)">${esc(cur.it)}</span>` : `<b style="font-size:26px;color:var(--pu)">${esc(cur.it)}</b>`; say(cur.it); }
+    s.innerHTML = `<div class="q">${SUBJ === 'is' ? 'Where does this go?' : 'Where does this word go?'}</div><div class="cur"></div><div class="bins">${L.sort.map((g, i) => `<button class="bin" data-i="${i}"><h4>${A(g.h)}</h4><b>${esc(g.en)}</b><div class="got"></div></button>`).join('')}</div>`;
     s.querySelectorAll('.bin').forEach((b) => b.onclick = (e) => { const cur = items[0]; if (!cur) return; const g = L.sort[+b.dataset.i]; const k = 'o' + cur.g.h + cur.g.items.indexOf(cur.it);
-      if (g === cur.g) { yay(); items.shift(); done++; b.querySelector('.got').insertAdjacentHTML('beforeend', `<span class="ar" lang="ar">${esc(cur.it)}</span>`); markRight(L, k); gain(L, 1, e.clientX, e.clientY); next(); }
+      if (g === cur.g) { yay(); items.shift(); done++; b.querySelector('.got').insertAdjacentHTML('beforeend', `<span>${A(cur.it)}</span>`); markRight(L, k); gain(L, 1, e.clientX, e.clientY); next(); }
       else { boo(); b.classList.add('no'); setTimeout(() => b.classList.remove('no'), 400); markWrong(L, k); items.push(items.shift()); next(); } });
     next();
   }
   // Topic Challenge: words, sentences and gaps together; wrong ones come back until right. Pass = 80% right first time
   // (everything still has to be put right in the end).
   function aTest(L) {
-    const B = bank(L), w = B.filter((q) => q.k[0] === 'w'), Q = shuffle(w).slice(0, 8).concat(B.filter((q) => q.k[0] === 'p'), shuffle(B.filter((q) => q.kind === 'build')).slice(0, 3), shuffle(B.filter((q) => q.k[0] === 'o')).slice(0, 3));
+    const B = bank(L), w = B.filter((q) => q.k[0] === 'w'), Q = SUBJ === 'is' ? shuffle(w).slice(0, 5).concat(B.filter((q) => q.k[0] === 'q'), shuffle(B.filter((q) => q.tf)).slice(0, 4), B.filter((q) => q.kind === 'build').slice(0, 1), shuffle(B.filter((q) => q.k[0] === 'o')).slice(0, 3)) : shuffle(w).slice(0, 8).concat(B.filter((q) => q.k[0] === 'p'), shuffle(B.filter((q) => q.kind === 'build')).slice(0, 3), shuffle(B.filter((q) => q.k[0] === 'o')).slice(0, 3));
     aRun(L, Q, '🏆 Topic Challenge', 99, (first, total) => {
       const ok = first / total >= 0.8, s = $('#stage');
       if (ok) {
