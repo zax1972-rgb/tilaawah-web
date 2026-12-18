@@ -4170,6 +4170,45 @@ async function tchPush(force) {
 // app, go back with the pupil's record for Fruitful Deeds (points, report)
 function timeSplit(pre) { const o = { q: 0, qd: 0, br: 0, ar: 0, is: 0 }; for (const k in log) { if (pre && !k.startsWith(pre)) continue; const d = log[k] || {}; const qd = d.qd || 0, br = d.br || 0;
   o.q += Math.max(0, (d.t || 0) - qd - br - (d.qg || 0)); o.qd += qd + (d.qg || 0); o.br += br; o.ar += d.ar || 0; o.is += d.is || 0; } for (const k in o) o[k] = Math.round(o[k] / 60); return o; }
+function learnOwn() {   // this device's Arabic / Islamic Studies points and its time in each part of the app
+  let L = {}; try { L = JSON.parse(localStorage.getItem('qr.lrn') || '{}'); } catch (e) {}
+  const sub = (k) => { const re = k === 'is' ? /^is/ : /^(?!is)/, b = Object.entries(L.best || {}).filter(([id]) => re.test(id)).map(([, v]) => v);
+    return { p: (L.sp || {})[k] || 0, n: Object.keys(L.pass || {}).filter((id) => re.test(id)).length, t: b.length, b: b.length ? Math.round(b.reduce((x, y) => x + y, 0) / b.length) : 0 }; };
+  return { lq: { p: L.p || 0, ps: Object.keys(L.pass || {}), s: { ar: sub('ar'), is: sub('is') } }, tm: { m: monKey(), mo: timeSplit(monKey()), all: timeSplit('') } };
+}
+// ---- one pupil on more than one device (phone, tablet, a computer at school): each device keeps its own totals in 'dv'
+// and every device sends the sum of them all, so nothing is counted twice and nothing is lost
+let MERGED = null;
+function dvSum(dv) {
+  const m = monKey(), w = wkKey(), pw = wkKey(1), E = Object.values(dv);
+  const S = { m, mem: 0, rd: 0, w, wrd: 0, wmem: 0, pw, pwrd: 0, pwmem: 0, up: Date.now() }, F = { fm: m, f30: 0, f60: 0, f120: 0 }, Q = { wqd: 0, wbr: 0, pwqd: 0, pwbr: 0 };
+  const wk = (e, X, f, pf) => e.w === X ? (e[f] || 0) : e.pw === X ? (e[pf] || 0) : 0;
+  const lq = { p: 0, ps: new Set(), s: { ar: { p: 0, n: 0, t: 0, b: 0 }, is: { p: 0, n: 0, t: 0, b: 0 } } }, tm = { m, mo: { q: 0, qd: 0, br: 0, ar: 0, is: 0 }, all: { q: 0, qd: 0, br: 0, ar: 0, is: 0 } }, bw = { ar: 0, is: 0 };
+  for (const e of E) {
+    if (e.m === m) { S.mem += e.mem || 0; S.rd += e.rd || 0; }
+    S.wrd += wk(e, w, 'wrd', 'pwrd'); S.wmem += wk(e, w, 'wmem', 'pwmem'); S.pwrd += wk(e, pw, 'wrd', 'pwrd'); S.pwmem += wk(e, pw, 'wmem', 'pwmem');
+    Q.wqd += wk(e, w, 'wqd', 'pwqd'); Q.wbr += wk(e, w, 'wbr', 'pwbr'); Q.pwqd += wk(e, pw, 'wqd', 'pwqd'); Q.pwbr += wk(e, pw, 'wbr', 'pwbr');
+    if (e.fm === m) { F.f30 += e.f30 || 0; F.f60 += e.f60 || 0; F.f120 += e.f120 || 0; }
+    const l = e.lq || {}; lq.p += l.p || 0; (l.ps || []).forEach((x) => lq.ps.add(x));
+    for (const k of ['ar', 'is']) { const a = (l.s || {})[k] || {}; lq.s[k].p += a.p || 0; lq.s[k].t += a.t || 0; bw[k] += (a.b || 0) * (a.t || 0); }
+    const t = e.tm || {}; for (const k in tm.all) { tm.all[k] += (t.all || {})[k] || 0; if (t.m === m) tm.mo[k] += (t.mo || {})[k] || 0; }
+  }
+  S.mem = Math.min(6236, S.mem); for (const k of ['f30', 'f60', 'f120']) F[k] = Math.min(31, F[k]);
+  for (const k of ['ar', 'is']) { lq.s[k].n = [...lq.ps].filter((id) => k === 'is' ? /^is/.test(id) : !/^is/.test(id)).length; lq.s[k].b = lq.s[k].t ? Math.round(bw[k] / lq.s[k].t) : 0; }
+  return { o: S, F, Q, lq: { ...lq, ps: [...lq.ps] }, tm };
+}
+async function clsMerge() {   // reads the pupil's record; if other devices share it, adds this device's totals and works out the sum
+  const path = `/classes/${CLS.cid}/students/${CLS.sid}`, d = fsO(await fsReq('kid', 'GET', path)), uid = FBS.kid && FBS.kid.uid;
+  const others = String(d.devs || '').split(',').filter(Boolean); CLS.multi = others.length > 0; store.set('cls', CLS);
+  if (!CLS.multi || !uid) { MERGED = null; return null; }
+  let dv = {}; try { dv = JSON.parse(d.dv || '{}'); } catch (e) {}
+  const o = myStats(), F = fwStats(), own = learnOwn();
+  dv[uid] = { m: o.m, mem: o.mem, rd: o.rd, w: o.w, wrd: o.wrd, wmem: o.wmem, pw: o.pw, pwrd: o.pwrd, pwmem: o.pwmem, fm: F.fm, f30: F.f30, f60: F.f60, f120: F.f120,
+    wqd: rdWeekOf(o.w, 'qd'), wbr: rdWeekOf(o.w, 'br'), pwqd: rdWeekOf(o.pw, 'qd'), pwbr: rdWeekOf(o.pw, 'br'), lq: own.lq, tm: own.tm, up: Date.now() };
+  const keep = new Set([d.dev, ...others].filter(Boolean)); for (const k in dv) if (!keep.has(k)) delete dv[k];   // devices that have left
+  await fsPatch('kid', path, { dv: JSON.stringify(dv) }, 1);
+  MERGED = dvSum(dv); return MERGED;
+}
 async function learnSync(force) {
   if (EDITION !== 'school' || !CLS.cid || !navigator.onLine) return;
   try {
@@ -4180,9 +4219,8 @@ async function learnSync(force) {
   } catch (e) {}
   if (opt.role === 'teacher') return;
   let L = {}; try { L = JSON.parse(localStorage.getItem('qr.lrn') || '{}'); } catch (e) {}
-  const sub = (k) => { const re = k === 'is' ? /^is/ : /^(?!is)/, b = Object.entries(L.best || {}).filter(([id]) => re.test(id)).map(([, v]) => v);
-    return { p: (L.sp || {})[k] || 0, n: Object.keys(L.pass || {}).filter((id) => re.test(id)).length, t: b.length, b: b.length ? Math.round(b.reduce((x, y) => x + y, 0) / b.length) : 0 }; };
-  const lq = JSON.stringify({ p: L.p || 0, ps: Object.keys(L.pass || {}), s: { ar: sub('ar'), is: sub('is') } }), tm = JSON.stringify({ m: monKey(), mo: timeSplit(monKey()), all: timeSplit('') });
+  const own = learnOwn(), M = CLS.multi && MERGED;
+  const lq = JSON.stringify(M ? M.lq : own.lq), tm = JSON.stringify(M ? M.tm : own.tm);
   const sig = lq + tm; if (!force && CLS.lqSig === sig) return;
   if (!L.p && !Object.keys(L.pass || {}).length && !CLS.lqSig && !force) { const t = timeSplit(''); if (!t.ar && !t.is && !t.q && !t.qd && !t.br) return; }
   try { await fsPatch('kid', `/classes/${CLS.cid}/students/${CLS.sid}`, { lq, tm }, 1); CLS.lqSig = sig; store.set('cls', CLS); } catch (e) {}
@@ -4190,13 +4228,16 @@ async function learnSync(force) {
 async function clsPush(force) {
   tchPush(force);
   if (!fbOn() || !CLS.cid || !navigator.onLine || opt.role === 'teacher') return;
-  const o = myStats(), sig = `${CLS.cid}|${o.m}|${o.mem}|${o.rd}|${o.w}|${o.wrd}|${o.wmem}`;
-  learnSync(force);
-  if (!force && CLS.sig === sig) return;
+  let o = myStats(); const sig = `${CLS.cid}|${o.m}|${o.mem}|${o.rd}|${o.w}|${o.wrd}|${o.wmem}`;
+  if (!force && CLS.sig === sig && !CLS.multi) { learnSync(force); return; }
+  // shared with another device? (checked now and then, and at every send once it is)
+  let M = null; if (CLS.multi || force || Date.now() - (CLS.mdAt || 0) > 30 * 60000) { try { M = await clsMerge(); CLS.mdAt = Date.now(); store.set('cls', CLS); } catch (e) { if (e.code === 404 || e.code === 403) { M = null; } } }
+  learnSync(force || !!M);
+  if (M) o = M.o;
   try { await fsPatch('kid', `/classes/${CLS.cid}/students/${CLS.sid}`, o, 1); CLS.sig = sig; store.set('cls', CLS); store.set('clsAt', Date.now());
-    { const F = fwStats(); if (F.f30 || F.f60 || F.f120 || CLS.fwSent) fsPatch('kid', `/classes/${CLS.cid}/students/${CLS.sid}`, F, 1).then(() => { if (!CLS.fwSent) { CLS.fwSent = 1; store.set('cls', CLS); } }).catch(() => {}); }   // fireworks shows, for the league (sent on its own: if refused, the rest still counts)
+    { const F = M ? M.F : fwStats(); if (F.f30 || F.f60 || F.f120 || CLS.fwSent) fsPatch('kid', `/classes/${CLS.cid}/students/${CLS.sid}`, F, 1).then(() => { if (!CLS.fwSent) { CLS.fwSent = 1; store.set('cls', CLS); } }).catch(() => {}); }   // fireworks shows, for the league (sent on its own: if refused, the rest still counts)
     // how much of that time was the Audio Qaaidah or the Bridge to Quraan, so the teacher's tracker can show it apart (sent on its own: if it is refused, the rest still counts)
-    const q = { wqd: rdWeekOf(o.w, 'qd'), wbr: rdWeekOf(o.w, 'br'), pwqd: rdWeekOf(o.pw, 'qd'), pwbr: rdWeekOf(o.pw, 'br') };
+    const q = M ? M.Q : { wqd: rdWeekOf(o.w, 'qd'), wbr: rdWeekOf(o.w, 'br'), pwqd: rdWeekOf(o.pw, 'qd'), pwbr: rdWeekOf(o.pw, 'br') };
     if (q.wqd || q.wbr || q.pwqd || q.pwbr || CLS.qbSent) { fsPatch('kid', `/classes/${CLS.cid}/students/${CLS.sid}`, q, 1).then(() => { if (!CLS.qbSent) { CLS.qbSent = 1; store.set('cls', CLS); } }).catch(() => {}); } }
   catch (e) { if (e.code === 404 || e.code === 403) { const n = CLS.cname; for (const k in CLS) delete CLS[k]; store.set('cls', CLS); clsRender(); toast(`You are no longer in ${n || 'the class'} — ask your teacher.`, 5000); } }
 }
@@ -4209,14 +4250,15 @@ function clsRender() {
   }
   b.innerHTML = CLS.cid
     ? `<div class="clsIn"><div><b>${clsEsc(CLS.cname)}</b>${CLS.teacher ? ' · ' + clsEsc(CLS.teacher) : ''}<br><span class="note">In the league as <b>${clsEsc(CLS.name)}</b></span></div>
-       <div class="row"><button class="btn" id="clsLg">League</button><button class="btn alt" id="clsLeave">Leave class</button></div></div>`
+       <div class="row"><button class="btn" id="clsLg">League</button><button class="btn alt" id="clsDev">📱 Use on another device</button><button class="btn alt" id="clsLeave">Leave class</button></div></div>`
     : `<div class="row"><button class="btn" id="clsType">Join your class — type the class code</button></div>`;
   b.innerHTML += `<div class="row"><button class="btn alt" id="clsTch">${FBS.tch ? 'Teacher: my classes' : 'Teacher login'}</button></div>`;
   const on = (id, f) => { const e = $('#' + id); if (e) e.onclick = f; };
   on('clsType', () => clsTyped()); on('clsTch', () => tchOpen());
-  on('clsLg', () => { openSheet('#sPlan'); planTab('l'); });
+  on('clsLg', () => { openSheet('#sPlan'); planTab('l'); }); on('clsDev', () => clsLinkOut());
   on('clsLeave', () => clsDlg(`<h3>Leave ${clsEsc(CLS.cname)}?</h3><p>Your name stays on your teacher's list; they can let you join again.</p><div class="row"><button class="btn" id="dlgYes">Leave</button><button class="btn alt" data-dlgx>Stay</button></div>`, (d) => {
-    d.querySelector('#dlgYes').onclick = async () => { try { await fsPatch('kid', `/classes/${CLS.cid}/students/${CLS.sid}`, { dev: '' }, 1); } catch (e) {} for (const k in CLS) delete CLS[k]; store.set('cls', CLS); clsDlgClose(); clsRender(); toast('You have left the class.'); };
+    d.querySelector('#dlgYes').onclick = async () => { try { const path = `/classes/${CLS.cid}/students/${CLS.sid}`, u = FBS.kid && FBS.kid.uid, now = fsO(await fsReq('kid', 'GET', path));
+        if (now.dev === u) await fsPatch('kid', path, { dev: '' }, 1); else await fsPatch('kid', path, { devs: String(now.devs || '').split(',').filter((x) => x && x !== u).map((x) => ',' + x).join('') }, 1); } catch (e) {} for (const k in CLS) delete CLS[k]; store.set('cls', CLS); clsDlgClose(); clsRender(); toast('You have left the class.'); };
   }));
 }
 function clsDlg(html, wire) {
@@ -4247,6 +4289,37 @@ async function clsScan() {
     scanRaf = requestAnimationFrame(tick);
   } catch (e) { scanStop(); const m = d.querySelector('#scanMsg'); if (m) m.textContent = /Permission|NotAllowed/i.test(e.name + e.message) ? 'The camera is not allowed — allow it, or type the code instead.' : 'The camera could not start — type the code instead.'; }
 }
+async function clsJoined(cid, c, k) {
+  Object.assign(CLS, { cid, sid: k.id, name: k.name, cname: c.name, teacher: c.teacher || '', sig: '', mdAt: 0 }); store.set('cls', CLS);
+  opt.role = 'student'; store.set('opt', opt); roleUi();
+  if (c.school) { try { setLook(fsO(await fsReq('kid', 'GET', `/schools/${c.school}`)), c.teacher); } catch (e) {} } else setLook(null);
+  if (!(opt.student || '').trim()) { opt.student = k.name; store.set('opt', opt); const i = $('#optStudent'); if (i) i.value = k.name; }
+  clsDlgClose(); clsRender(); clsPush(true); toast(`Welcome to ${c.name}, ${k.name}!`, 3500);
+}
+// another device of the same pupil: the code shown on the device already joined lets this one in too
+function clsLinkIn(cid, c, k) {
+  clsDlg(`<h3>${clsEsc(k.name)} on this device too</h3><p class="note">On the phone, tablet or computer where you already use SchoolTilaawah, open the menu → Settings → your class, and tap <b>📱 Use on another device</b>. Type the 6-number code it shows:</p>
+    <input type="text" id="lkIn" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="123456" style="width:100%;letter-spacing:6px;font-size:24px;text-align:center"><p class="note err" id="lkErr"></p>
+    <div class="row"><button class="btn" id="lkGo">Join</button><button class="btn alt" id="lkBack">Back</button></div>`, (d) => {
+    d.querySelector('#lkBack').onclick = () => clsFound(cid);
+    const go = async () => { const code = d.querySelector('#lkIn').value.replace(/\D/g, ''); if (code.length !== 6) { d.querySelector('#lkErr').textContent = 'The code has 6 numbers.'; return; }
+      try { const s = await fbTok('kid'), path = `/classes/${cid}/students/${k.id}`, now = fsO(await fsReq('kid', 'GET', path));
+        if (now.dev === s.uid || String(now.devs || '').split(',').includes(s.uid)) return clsJoined(cid, c, k);
+        await fsPatch('kid', path, { devs: (now.devs || '') + ',' + s.uid, lkTry: code }, 1); await clsJoined(cid, c, k);
+      } catch (e) { d.querySelector('#lkErr').textContent = e.code === 403 ? 'That code is wrong or too old — make a new one on the other device.' : e.message; } };
+    d.querySelector('#lkGo').onclick = go; d.querySelector('#lkIn').onkeydown = (e) => { if (e.key === 'Enter') go(); }; setTimeout(() => { const i = d.querySelector('#lkIn'); if (i) i.focus(); }, 50);
+  });
+}
+// on the device already joined: a code (good for 10 minutes) for the pupil's other device
+async function clsLinkOut() {
+  const code = String(100000 + Math.floor(Math.random() * 900000));
+  try { const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code + ':' + CLS.sid)))].map((b) => b.toString(16).padStart(2, '0')).join('');   // only a scrambled form is kept online
+    await fsPatch('kid', `/classes/${CLS.cid}/students/${CLS.sid}`, { lk: h, lkT: Date.now() + 10 * 60000 }, 1); }
+  catch (e) { toast(e.code === 403 ? 'Not allowed yet — ask your teacher to check the app is up to date.' : e.message, 5000); return; }
+  CLS.mdAt = 0; store.set('cls', CLS);
+  clsDlg(`<h3>📱 Use on another device</h3><p class="note">On your other phone, tablet or computer: open SchoolTilaawah → Join your class → type the class code → tap <b>${clsEsc(CLS.name)}</b>, then type this code:</p>
+    <p style="font:800 44px/1.2 system-ui,sans-serif;letter-spacing:8px;text-align:center;margin:10px 0">${code}</p><p class="note">It works for 10 minutes. Your reading on every device is added together.</p><div class="row"><button class="btn" data-dlgx>Done</button></div>`);
+}
 function clsTyped() {
   clsDlg(`<h3>Type the class code</h3><p class="note">It is the 12 letters and numbers your teacher gives you.</p><input type="text" id="cidIn" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABCD-EFGH-JKLM" style="width:100%;letter-spacing:2px">
     <p class="note err" id="cidErr"></p><div class="row"><button class="btn" id="cidGo">Next</button><button class="btn alt" data-dlgx>Cancel</button></div>`, (d) => {
@@ -4258,10 +4331,11 @@ async function clsFound(cid) {
   const d = clsDlg(`<h3>Finding your class…</h3><p class="note" id="fMsg"></p><div class="row"><button class="btn alt" data-dlgx>Cancel</button></div>`);
   try {
     const c = fsO(await fsReq('kid', 'GET', `/classes/${cid}`)), kids = (await fsList('kid', `/classes/${cid}/students`)).filter((k) => !k.teacher).sort((a, b) => a.name.localeCompare(b.name));
-    const me = FBS.kid && FBS.kid.uid;
+    const me = FBS.kid && FBS.kid.uid, used = (k) => (k.dev || k.devs) && k.dev !== me;
     clsDlg(`<h3>${clsEsc(c.name)}</h3><p class="note">${c.teacher ? clsEsc(c.teacher) + ' · ' : ''}Tap your name.</p>
-      <div class="nameList">${kids.map((k) => `<button class="nm${k.dev && k.dev !== me ? ' taken' : ''}" data-sid="${clsEsc(k.id)}" ${k.dev && k.dev !== me ? 'disabled' : ''}>${clsEsc(k.name)}${k.dev && k.dev !== me ? '<small>already joined</small>' : ''}</button>`).join('') || '<p class="note">Your teacher has not added any names yet.</p>'}</div>
-      <p class="note">Is your name missing, or shown as already joined? Ask your teacher.</p><div class="row"><button class="btn alt" data-dlgx>Cancel</button></div>`, (d2) => {
+      <div class="nameList">${kids.map((k) => `<button class="nm${used(k) ? ' taken' : ''}" data-sid="${clsEsc(k.id)}">${clsEsc(k.name)}${used(k) ? '<small>joined on another device — tap if it is you</small>' : ''}</button>`).join('') || '<p class="note">Your teacher has not added any names yet.</p>'}</div>
+      <p class="note">Already using SchoolTilaawah on another phone, tablet or computer? Tap your name and type the code from that device.</p><div class="row"><button class="btn alt" data-dlgx>Cancel</button></div>`, (d2) => {
+      d2.querySelectorAll('.nm.taken').forEach((b) => b.onclick = () => clsLinkIn(cid, c, kids.find((x) => x.id === b.dataset.sid)));
       d2.querySelectorAll('.nm:not(.taken)').forEach((b) => b.onclick = () => {
         const k = kids.find((x) => x.id === b.dataset.sid);
         clsDlg(`<h3>Are you ${clsEsc(k.name)}?</h3><p class="note">Only choose your own name. Your teacher can see who joined.</p><div class="row"><button class="btn" id="imMe">Yes, that's me</button><button class="btn alt" id="notMe">Back</button></div>`, (d3) => {
@@ -4269,11 +4343,7 @@ async function clsFound(cid) {
           d3.querySelector('#imMe').onclick = async () => {
             try {
               const s = await fbTok('kid'); await fsPatch('kid', `/classes/${cid}/students/${k.id}`, { dev: s.uid }, 1);
-              Object.assign(CLS, { cid, sid: k.id, name: k.name, cname: c.name, teacher: c.teacher || '', sig: '' }); store.set('cls', CLS);
-              opt.role = 'student'; store.set('opt', opt); roleUi();
-              if (c.school) { try { setLook(fsO(await fsReq('kid', 'GET', `/schools/${c.school}`)), c.teacher); } catch (e) {} } else setLook(null);
-              if (!(opt.student || '').trim()) { opt.student = k.name; store.set('opt', opt); const i = $('#optStudent'); if (i) i.value = k.name; }
-              clsDlgClose(); clsRender(); clsPush(true); toast(`Welcome to ${c.name}, ${k.name}!`, 3500);
+              await clsJoined(cid, c, k);
             } catch (e) { toast(e.code === 403 ? 'Someone has just taken that name — ask your teacher.' : e.message, 4000); clsFound(cid); }
           };
         });
@@ -4901,9 +4971,9 @@ async function tchClass() {
     try {
       TC.kids = (await fsList('tch', `/classes/${c.id}/students`)).sort((a, b) => a.name.localeCompare(b.name));
       const m = monKey();
-      $('#tKids').innerHTML = TC.kids.length ? `<table class="tKids"><thead><tr><th>Name</th><th>Joined</th><th>Memorised</th><th>Reading</th><th></th></tr></thead><tbody>${TC.kids.map((k) => `<tr><td>${k.fruit ? `<img class="frS" src="img/fruit/${clsEsc(k.fruit)}.png" alt="">` : ''}${clsEsc(k.name)}${k.teacher ? ' <span class="tBadge">teacher</span>' : ''}</td><td>${k.dev ? '✓' : '<span class="note">not yet</span>'}</td><td>${k.m === m ? k.mem || 0 : 0}</td><td>${fmtRd(k.m === m ? k.rd || 0 : 0)}</td>
-        <td class="acts">${k.dev && !k.teacher ? `<button class="btn alt sm" data-un="${clsEsc(k.id)}">Unlink</button>` : ''}<button class="btn alt sm" data-rm="${clsEsc(k.id)}">Remove</button></td></tr>`).join('')}</tbody></table><p class="note">Memorised is this month's āyāt, Reading is this month's reading time. "Unlink" frees a name so the right child can join with it (e.g. a new phone).</p>` : '<p class="note">No names yet.</p>';
-      $('#tKids').querySelectorAll('[data-un]').forEach((x) => x.onclick = async () => { try { await fsPatch('tch', `/classes/${c.id}/students/${x.dataset.un}`, { dev: '' }, 1); loadKids(); } catch (e) { toast(e.message); } });
+      $('#tKids').innerHTML = TC.kids.length ? `<table class="tKids"><thead><tr><th>Name</th><th>Joined</th><th>Memorised</th><th>Reading</th><th></th></tr></thead><tbody>${TC.kids.map((k) => `<tr><td>${k.fruit ? `<img class="frS" src="img/fruit/${clsEsc(k.fruit)}.png" alt="">` : ''}${clsEsc(k.name)}${k.teacher ? ' <span class="tBadge">teacher</span>' : ''}</td><td>${k.dev || k.devs ? '✓' + (String(k.devs || '').split(',').filter(Boolean).length ? ` <span class="note">(${String(k.devs).split(',').filter(Boolean).length + (k.dev ? 1 : 0)} devices)</span>` : '') : '<span class="note">not yet</span>'}</td><td>${k.m === m ? k.mem || 0 : 0}</td><td>${fmtRd(k.m === m ? k.rd || 0 : 0)}</td>
+        <td class="acts">${(k.dev || k.devs) && !k.teacher ? `<button class="btn alt sm" data-un="${clsEsc(k.id)}">Unlink</button>` : ''}<button class="btn alt sm" data-rm="${clsEsc(k.id)}">Remove</button></td></tr>`).join('')}</tbody></table><p class="note">Memorised is this month's āyāt, Reading is this month's reading time. "Unlink" frees a name so the right child can join with it (e.g. a new phone).</p>` : '<p class="note">No names yet.</p>';
+      $('#tKids').querySelectorAll('[data-un]').forEach((x) => x.onclick = async () => { try { await fsPatch('tch', `/classes/${c.id}/students/${x.dataset.un}`, { dev: '', devs: '', dv: '' }, 1); loadKids(); } catch (e) { toast(e.message); } });
       $('#tKids').querySelectorAll('[data-rm]').forEach((x) => x.onclick = async () => {
         if (x.dataset.sure !== '1') { x.dataset.sure = '1'; x.textContent = 'Tap again to remove'; return; }
         try { await fsReq('tch', 'DELETE', `/classes/${c.id}/students/${x.dataset.rm}`); loadKids(); } catch (e) { toast(e.message); } });
