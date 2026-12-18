@@ -5853,6 +5853,9 @@ function wire() {
     if (ft && !$('#fsLg')) { const b = document.createElement('button'); b.className = 'fsT'; b.id = 'fsLg'; b.setAttribute('aria-label', 'League'); b.title = 'League';
       b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3M12 13v4M9 20h6M10 17h4"/></svg>';
       b.onclick = () => { if (CLS.cid) leagueScreen(); else openMad(); }; ft.insertBefore(b, st || null); }
+    if (ft && !$('#fsHome') && (window.hubShow || $('#bHub'))) { const h = document.createElement('button'); h.className = 'fsT'; h.id = 'fsHome'; h.setAttribute('aria-label', 'Menu: Qaaidah, Bridge or Qur\'an'); h.title = 'Menu';
+      h.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10"/></svg>';
+      h.onclick = () => { if (window.hubShow) window.hubShow(); else { const m = $('#bHub'); if (m) m.click(); } }; ft.insertBefore(h, ft.firstChild); }   // (school) the home button in the dual-page view too
   }
   document.querySelectorAll('[data-close]').forEach((b) => b.onclick = () => b.closest('.sheet').classList.remove('open'));
   document.querySelectorAll('.sheet').forEach((s) => s.onclick = (e) => { if (e.target === s) s.classList.remove('open'); });
