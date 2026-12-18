@@ -4270,7 +4270,7 @@ const lgTch = () => opt.role === 'teacher' && !!FBS.tch;   // teachers see every
 const lgEx = (c) => /^\s*ex[\s-]*(students?|pupils?)\b/i.test((c && c.name) || '');   // the Ex-Students group: only its class total shows to the rest of the madrasah
 function lgTop(rows, n = 10) { if (lgTch() || rows.length <= n) return rows; const top = rows.slice(0, n), mi = rows.findIndex((r) => r.me); if (mi >= n) top.push({ ...rows[mi], gap: 1, pos: mi + 1 }); return top; }
 function lgView(c, kids, me, at) {
-  const m = monKey(), key = LG.tab === 't' ? 'rd' : 'mem', joined = kids.filter((k) => k.dev);
+  const m = monKey(), key = LG.tab === 'm' ? 'mem' : 'rd', joined = kids.filter((k) => k.dev);
   const ed = LG.ed && c.id && LG.ed.own.has(c.id);
   const fw = (k) => k.fm === m ? [k.f30 || 0, k.f60 || 0, k.f120 || 0] : [0, 0, 0];
   const rows = kids.map((k) => ({ fw: fw(k), n: k.name, v: k.m === m ? (k[key] || 0) : 0, me: k.id === me, on: !!k.dev || !!ed, t: !!k.teacher, f: k.fruit, kid: k.id })).filter((r) => r.on || r.v).sort((a, b) => b.v - a.v || a.n.localeCompare(b.n));
@@ -4280,8 +4280,8 @@ function lgView(c, kids, me, at) {
     <div class="lgTitle"><h2>${(schLook() || {}).logo ? `<img class="lgLogo" src="${clsEsc(schLook().logo)}" alt="">` : ''}${clsEsc(c.name)}</h2><span class="cnt"><svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="3"/><circle cx="5" cy="18" r="3"/><circle cx="19" cy="18" r="3"/><path d="M12 9v4M12 13l-6 4M12 13l6 4" stroke="currentColor" stroke-width="2" fill="none"/></svg>${joined.length}</span></div>
     <p class="lgUpd"><b>Last updated:</b> ${clsEsc(when)} <span>(local time)</span> · ${monName(m)}, starts again on ${nextMon(m)}</p>
     <div class="lgTot"><span>Class total this month</span><b>${fmtRd(kids.reduce((a, k) => a + (k.m === m ? k.rd || 0 : 0), 0))}</b><b>${kids.reduce((a, k) => a + (k.m === m ? k.mem || 0 : 0), 0)} <small>āyāt memorised</small></b></div>
-    <div class="lgTabs"><button data-lt="t" class="${LG.tab === 't' ? 'on' : ''}">Reading time</button><button data-lt="m" class="${LG.tab === 'm' ? 'on' : ''}">Memorised</button></div>
-    <table class="lgT fwT"><colgroup><col class="cP"><col><col class="cF"><col class="cF"><col class="cF"><col class="cV"></colgroup><thead><tr><th>Pos</th><th>Name</th><th class="fwH" title="Fireworks for 30 minutes of reading in a day, this month"><i>🎆</i>30m</th><th class="fwH" title="Fireworks for 1 hour of reading in a day, this month"><i>🎆</i>1h</th><th class="fwH" title="Fireworks for 2 hours of reading in a day, this month"><i>🦸</i>2h</th><th>${LG.tab === 't' ? 'Time' : 'Āyāt'}</th></tr></thead><tbody>
+    <div class="lgTabs"><button data-lt="t" class="${LG.tab === 't' ? 'on' : ''}">Reading time</button><button data-lt="m" class="${LG.tab === 'm' ? 'on' : ''}">Memorised</button><button data-lt="p" class="${LG.tab === 'p' ? 'on' : ''}">🌱 Progress</button></div>
+    ${LG.tab === 'p' ? lgProgress(kids, me, ed, ini, col) : `<table class="lgT fwT"><colgroup><col class="cP"><col><col class="cF"><col class="cF"><col class="cF"><col class="cV"></colgroup><thead><tr><th>Pos</th><th>Name</th><th class="fwH" title="Fireworks for 30 minutes of reading in a day, this month"><i>🎆</i>30m</th><th class="fwH" title="Fireworks for 1 hour of reading in a day, this month"><i>🎆</i>1h</th><th class="fwH" title="Fireworks for 2 hours of reading in a day, this month"><i>🦸</i>2h</th><th>${LG.tab === 't' ? 'Time' : 'Āyāt'}</th></tr></thead><tbody>
     ${(() => {   // teachers in the league sit at the top with their time, as an example; 1st, 2nd and 3rd always go to pupils
       const pupils = lgTop(rows.filter((r) => !r.t)), T = rows.filter((r) => r.t);
       const tr = (i) => i === 0 ? T.map((t) => `<tr class="tchRow${t.me ? ' me' : ''}"><td class="pos"></td><td class="who">${fruitImg(t.f) || `<span class="av" style="background:${col(t.n)}">${clsEsc(ini(t.n))}</span>`}<span class="nm">${clsEsc(t.n)}${t.me ? ' <span class="you">(you)</span>' : ''} <span class="tchB">teacher</span></span></td>${fwC(t)}<td class="v">${LG.tab === 't' ? fmtRd(t.v) : `${t.v} <small>āyāt</small>`}</td></tr>`).join('') : '';
@@ -4290,7 +4290,20 @@ function lgView(c, kids, me, at) {
       if (!pupils.length) return T.length ? tr(0) : '<tr><td colspan="6" class="note">Nobody yet this month.</td></tr>';
       return pupils.map((r, i) => `${r.gap ? '<tr class="gap"><td colspan="6">⋯</td></tr>' : ''}${tr(i)}<tr class="${r.me ? 'me' : ''}"><td class="pos">${r.pos || (i < 3 && r.v ? medal(i + 1) : i + 1)}</td><td class="who">${fruitImg(r.f) || `<span class="av" style="background:${col(r.n)}">${clsEsc(ini(r.n))}</span>`}<span class="nm">${clsEsc(r.n)}${r.me ? ' <span class="you">(you)</span>' : ''}${r.t ? ' <span class="tBadge">teacher</span>' : ''}</span>${ed && !r.t ? lgDelB('dk', c.id + '|' + r.kid + '|' + r.n, 'Delete ' + r.n) : ''}</td>
       ${fwC(r)}<td class="v">${LG.tab === 't' ? fmtRd(r.v) : `${r.v} <small>āyāt</small>`}${tg(i)}</td></tr>`).join('');
-    })()}</tbody></table>`;
+    })()}</tbody></table>`}`;
+}
+// the Progress board: effort this week against last week, so a pupil who reads more than before is seen, however they rank
+function lgProgress(kids, me, ed, ini, col) {
+  const w = wkKey(), pw = wkKey(1);
+  const thisW = (k) => k.w === w ? (k.wrd || 0) : 0, lastW = (k) => k.w === pw ? (k.wrd || 0) : k.pw === pw ? (k.pwrd || 0) : 0;
+  const rows = kids.filter((k) => (k.dev || ed) && !k.teacher).map((k) => { const a = thisW(k), b = lastW(k); return { n: k.name, f: k.fruit, me: k.id === me, a, b, d: a - b }; })
+    .filter((r) => r.a || r.b).sort((x, y) => y.d - x.d || y.a - x.a || x.n.localeCompare(y.n));
+  const up = rows.filter((r) => r.d > 0).length;
+  const body = rows.map((r, i) => `<tr class="${r.me ? 'me' : ''}"><td class="pos">${i < 3 && r.d > 0 ? ['🏅', '🥈', '🥉'][i] : r.d > 0 ? '🌱' : ''}</td>
+      <td class="who">${fruitImg(r.f) || `<span class="av" style="background:${col(r.n)}">${clsEsc(ini(r.n))}</span>`}<span class="nm">${clsEsc(r.n)}${r.me ? ' <span class="you">(you)</span>' : ''}</span></td>
+      <td class="pw">${fmtRd(r.b)}</td><td class="pw">${fmtRd(r.a)}</td><td class="pd ${r.d > 0 ? 'up' : r.d < 0 ? 'dn' : ''}">${r.d > 0 ? '▲ +' + fmtRd(r.d) : r.d < 0 ? '▼ ' + fmtRd(-r.d) : '='}</td></tr>`).join('');
+  return `<p class="note lgPN">This week against last week — everyone who reads more than last week moves up here. ${up ? `<b>${up} reading more</b> this week.` : ''}</p>
+    <table class="lgT lgPT"><thead><tr><th></th><th>Name</th><th>Last week</th><th>This week</th><th>Change</th></tr></thead><tbody>${body || '<tr><td colspan="5" class="note">No reading yet this week or last.</td></tr>'}</tbody></table>`;
 }
 function lgWire(el, again) { LG.again = again;
   el.querySelectorAll('[data-dk],[data-dc]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); const ED = LG.edW; if (!ED) return; if (b.dataset.dk) { const [cid, kid, ...n] = b.dataset.dk.split('|'); lgDelKid(ED, cid, kid, n.join('|')); } else { const [cid, ...n] = b.dataset.dc.split('|'); lgDelCls(ED, cid, n.join('|')); } }); el.querySelectorAll('[data-lt],[data-sv],[data-sc],[data-cl],[data-clx]').forEach((b) => b.onclick = () => { if (b.dataset.lt) LG.tab = b.dataset.lt; if (b.dataset.sv) { LG.sv = b.dataset.sv; LG.cl = ''; } if (b.dataset.sc) { LG.sc = b.dataset.sc; LG.cl = ''; } if (b.dataset.cl) LG.cl = b.dataset.cl; if (b.dataset.clx) LG.cl = ''; again(); if (b.dataset.cl || b.dataset.clx) { const t = el.closest('#lgOv') || el; t.scrollTop = 0; } }); }
@@ -4373,7 +4386,7 @@ function schView(S, myCid, mySid) {
     if (c) return `<div class="lgTabs"><button data-clx="1">← ${clsEsc(S.sch.name || 'All classes')}</button></div>` + lgView({ ...c, msg: c.id === myCid ? (store.get('lgCache', {}).c || {}).msg : '' }, c.kids, c.id === myCid ? mySid : '', S.at);
     LG.cl = '';
   }
-  const m = monKey(), key = LG.tab === 't' ? 'rd' : 'mem', val = (k) => (k.m === m ? (k[key] || 0) : 0), byC = LG.sv === 'c';
+  const m = monKey(), key = LG.tab === 'm' ? 'mem' : 'rd', val = (k) => (k.m === m ? (k[key] || 0) : 0), byC = LG.sv === 'c';
   S = { ...S, cls: S.cls.filter((c) => !c.hid || lgTch() || c.id === myCid) };   // classes a teacher has hidden
   const rows = byC
     ? S.cls.map((c) => { const hidT = c.hid && lgTch(); const j = c.kids ? c.kids.filter((k) => k.dev) : { length: (c.agg && c.agg.n) || 0 }, tot = c.kids ? c.kids.reduce((a, k) => a + val(k), 0) : ((c.agg && c.agg[key]) || 0), avg = j.length ? Math.round(tot / j.length) : 0; return { id: c.id, own: !!(LG.ed && LG.ed.own.has(c.id)), n: c.name + (hidT ? ' (hidden from pupils)' : ''), sub: `${c.teacher ? c.teacher + ' · ' : ''}${j.length} pupil${j.length === 1 ? '' : 's'}${j.length ? ' · ' + (LG.tab === 't' ? fmtRd(avg).replace(/<[^>]+>/g, '') : avg + ' āyāt') + ' each' : ''}`, v: tot, me: c.id === myCid }; })
