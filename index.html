@@ -1288,6 +1288,28 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
   #hub .hLearn em{font-size:18px;right:-4px;top:-12px}#hub .hLearn .hlS{font-size:12px}
   #hub .hLearn .hlBar{height:14px;bottom:-9px;font-size:9px;line-height:12px;border-width:1px;border-radius:7px}
 }
+/* round floating bubbles */
+#hub .hLearn{width:15.5%;height:auto;aspect-ratio:1;bottom:3.2%;border-radius:50%;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:.5cqw;padding:1cqw;font-size:max(11px,1.75cqw);line-height:1.05;
+  box-shadow:0 1cqw 1.6cqw #0006,0 0 2.6cqw #ffd75eaa,inset 0 -1.2cqw 1.6cqw #0003,inset 0 1cqw 1.6cqw #fff5;animation:hlFloat 4.2s ease-in-out infinite}
+#hub #hubAr{left:2.4%!important;background:radial-gradient(circle at 35% 30%,#ffb3d6,#e91e63 55%,#8e0f4f)}
+#hub #hubIs{right:2.4%!important;background:radial-gradient(circle at 35% 30%,#a6f2d6,#11a37f 55%,#075c47);animation-delay:2.1s}
+#hub .hLearn>span:first-of-type{white-space:normal}
+#hub .hLearn small{font-size:max(9px,1.35cqw)}#hub .hLearn i.hlTag{display:none}
+#hub .hLearn .hlI{width:4.6cqw;height:4.6cqw;border-radius:50%;transform:none;font-size:2.4cqw}#hub #hubIs .hlI{transform:none;font-size:2.9cqw}
+#hub .hLearn::before{left:16%;top:9%;width:40%;height:22%;right:auto;border-radius:50%;background:radial-gradient(ellipse,#fffc,#fff0 70%);transform:rotate(-25deg)}
+#hub .hLearn::after{border-radius:50%}
+#hub .hLearn:hover{transform:scale(1.07)}
+#hub .hLearn em{right:6%;top:-1%}
+#hub .hLearn .hlS.s1{top:-6%;left:12%}#hub .hLearn .hlS.s2{bottom:-4%;right:10%}#hub .hLearn .hlS.s3{top:30%;right:-10%}
+#hub .hLearn .hlBar{left:-6%;right:-6%;bottom:-2.2cqw}
+#hub .hLearn.locked{animation:hlFloat 6s ease-in-out infinite}
+@container (max-width:700px){
+  #hub .hLearn{width:23%;height:auto;bottom:2%;padding:4px;gap:2px;font-size:11px;border-width:2px;border-radius:50%}
+  #hub .hLearn small{font-size:10px}
+  #hub .hLearn .hlI{width:24px;height:24px;font-size:12px;border-radius:50%}#hub #hubIs .hlI{font-size:14px}
+  #hub .hLearn .hlBar{left:-8%;right:-8%;bottom:-11px;font-size:8px}
+}
+@keyframes hlFloat{0%,100%{transform:translate(0,0) rotate(-2deg)}25%{transform:translate(.4cqw,-1cqw) rotate(1deg)}50%{transform:translate(0,-1.6cqw) rotate(2deg)}75%{transform:translate(-.4cqw,-.8cqw) rotate(-1deg)}}
 @keyframes hlBob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-.6cqw) rotate(-.6deg)}}
 @keyframes hlShine{0%,55%{background-position:-150% 0}100%{background-position:250% 0}}
 @keyframes hlTw{0%,100%{opacity:.3;transform:scale(.7) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(20deg)}}
