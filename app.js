@@ -4180,7 +4180,9 @@ async function learnSync(force) {
   } catch (e) {}
   if (opt.role === 'teacher') return;
   let L = {}; try { L = JSON.parse(localStorage.getItem('qr.lrn') || '{}'); } catch (e) {}
-  const lq = JSON.stringify({ p: L.p || 0, ps: Object.keys(L.pass || {}) }), tm = JSON.stringify({ m: monKey(), mo: timeSplit(monKey()), all: timeSplit('') });
+  const sub = (k) => { const re = k === 'is' ? /^is/ : /^(?!is)/, b = Object.entries(L.best || {}).filter(([id]) => re.test(id)).map(([, v]) => v);
+    return { p: (L.sp || {})[k] || 0, n: Object.keys(L.pass || {}).filter((id) => re.test(id)).length, t: b.length, b: b.length ? Math.round(b.reduce((x, y) => x + y, 0) / b.length) : 0 }; };
+  const lq = JSON.stringify({ p: L.p || 0, ps: Object.keys(L.pass || {}), s: { ar: sub('ar'), is: sub('is') } }), tm = JSON.stringify({ m: monKey(), mo: timeSplit(monKey()), all: timeSplit('') });
   const sig = lq + tm; if (!force && CLS.lqSig === sig) return;
   if (!L.p && !Object.keys(L.pass || {}).length && !CLS.lqSig && !force) { const t = timeSplit(''); if (!t.ar && !t.is && !t.q && !t.qd && !t.br) return; }
   try { await fsPatch('kid', `/classes/${CLS.cid}/students/${CLS.sid}`, { lq, tm }, 1); CLS.lqSig = sig; store.set('cls', CLS); } catch (e) {}

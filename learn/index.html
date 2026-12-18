@@ -126,11 +126,18 @@ h2{margin:18px 0 8px;font-size:22px}h3{margin:16px 0 6px}
   const released = (id) => TEACHER || ((REL[SUBJ] || []).indexOf(id) >= 0);
   // progress: points, passed topics, things got wrong (they come back first), points per topic per day (capped)
   const P = Object.assign({ p: 0, pass: {}, weak: {}, day: {} }, J('qr.lrn', {}));
+  const subjOf = (id) => /^is/.test(id) ? 'is' : 'ar';
+  if (!P.sp) {   // points per subject (older progress only had one total: split it from what is known)
+    P.sp = { ar: 0, is: 0 }; for (const k in P.day) P.sp[subjOf(k.split('|')[1] || '')] += P.day[k];
+    for (const id in P.pass) P.sp[subjOf(id)] += 10;
+    const left = P.p - P.sp.ar - P.sp.is; if (left > 0) P.sp.ar += left;
+  }
+  P.best = P.best || {};
   const saveP = () => { S('qr.lrn', P); $('#pts').textContent = '⭐ ' + P.p; $('#pPts').textContent = '⭐ ' + P.p; };
   const CAP = 40;
   function gain(L, n, x, y) {
     const k = today() + '|' + L.id; const had = P.day[k] || 0; const add = Math.max(0, Math.min(n, CAP - had)); if (!add) return 0;
-    P.day[k] = had + add; P.p += add; for (const d in P.day) if (d.slice(0, 10) < new Date(Date.now() - 864e5 * 40).toISOString().slice(0, 10)) delete P.day[d];
+    P.day[k] = had + add; P.p += add; P.sp[subjOf(L.id)] = (P.sp[subjOf(L.id)] || 0) + add; for (const d in P.day) if (d.slice(0, 10) < new Date(Date.now() - 864e5 * 40).toISOString().slice(0, 10)) delete P.day[d];
     saveP(); if (x != null) burst('+' + add + ' ⭐', x, y); return add;
   }
   function burst(t, x, y) { const e = document.createElement('div'); e.className = 'burst'; e.textContent = t; e.style.left = (x || innerWidth / 2) + 'px'; e.style.top = (y || innerHeight / 2) + 'px'; document.body.appendChild(e); setTimeout(() => e.remove(), 900); }
@@ -387,9 +394,10 @@ h2{margin:18px 0 8px;font-size:22px}h3{margin:16px 0 6px}
   function aTest(L) {
     const B = bank(L), w = B.filter((q) => q.k[0] === 'w'), Q = SUBJ === 'is' ? shuffle(w).slice(0, 5).concat(B.filter((q) => q.k[0] === 'q'), shuffle(B.filter((q) => q.tf)).slice(0, 4), B.filter((q) => q.kind === 'build').slice(0, 1), shuffle(B.filter((q) => q.k[0] === 'o')).slice(0, 3)) : shuffle(w).slice(0, 8).concat(B.filter((q) => q.k[0] === 'p'), shuffle(B.filter((q) => q.kind === 'build')).slice(0, 3), shuffle(B.filter((q) => q.k[0] === 'o')).slice(0, 3));
     aRun(L, Q, '🏆 Topic Challenge', 99, (first, total) => {
-      const ok = first / total >= 0.8, s = $('#stage');
+      const ok = first / total >= 0.8, s = $('#stage'), pct = Math.round(first / total * 100);
+      if (pct > (P.best[L.id] || 0)) { P.best[L.id] = pct; saveP(); }
       if (ok) {
-        const firstPass = !P.pass[L.id]; if (firstPass) { P.pass[L.id] = Date.now(); P.p += 10; saveP(); }
+        const firstPass = !P.pass[L.id]; if (firstPass) { P.pass[L.id] = Date.now(); P.p += 10; P.sp[subjOf(L.id)] = (P.sp[subjOf(L.id)] || 0) + 10; saveP(); }
         s.innerHTML = `<div class="win"><img class="stamp" src="../img/stamp.png" alt="Passed"><h2>Topic passed!</h2><p>${first} of ${total} right first time${firstPass ? ' · <b>+10 ⭐ bonus</b>' : ''}</p><button class="next" id="nx">Back to my topics</button></div>`; yay(); setTimeout(yay, 300);
         s.querySelector('#nx').onclick = () => { $('#pBack').click(); CUR = null; list(); };
       } else {
