@@ -151,7 +151,7 @@ h2{margin:18px 0 8px;font-size:22px}h3{margin:16px 0 6px}
   let DATA = [];
   $('#back').onclick = () => { if (CUR) { CUR = null; list(); } else location.href = '../index.html'; };
   saveP();
-  fetch(SUBJ === 'is' ? 'islamic.json' : 'arabic.json').then((r) => r.json()).then((d) => { DATA = d; list(); }).catch(() => { $('#main').innerHTML = '<p class="lockMsg">Could not load the topics — check the internet and try again.</p>'; });
+  fetch(SUBJ === 'is' ? 'islamic.json' : 'arabic.json', { cache: 'no-cache' }).then((r) => r.json()).then((d) => { DATA = d; list(); }).catch(() => { $('#main').innerHTML = '<p class="lockMsg">Could not load the topics — check the internet and try again.</p>'; });
 
   let CUR = null, YSEL = 0;
   function list() {
