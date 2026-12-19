@@ -195,7 +195,9 @@ h2{font-size:22px;color:var(--ink2);margin:22px 0 10px}
   const yearOf = (n) => { const m = /(?:year|yr|y)\s*(\d)/i.exec(n || ''); return m ? +m[1] : 0; };
   const MYYEAR = yearOf(cls.cname || cls.className || '');
   const REL = J('qr.rel', {});
-  const released = (id) => TEACHER || ((REL[SUBJ] || []).indexOf(id) >= 0);
+  const EX = /ex[\s-]*students?/i.test(cls.cname || cls.className || '');   // the Ex-Students group: every year, every topic open
+  const ALL = TEACHER || EX;
+  const released = (id) => ALL || ((REL[SUBJ] || []).indexOf(id) >= 0);
   // progress: points, passed topics, things got wrong (they come back first), points per topic per day (capped)
   const P = Object.assign({ p: 0, pass: {}, weak: {}, day: {} }, J('qr.lrn', {}));
   const subjOf = (id) => /^is/.test(id) ? 'is' : 'ar';
@@ -235,11 +237,11 @@ h2{font-size:22px;color:var(--ink2);margin:22px 0 10px}
   let CUR = null, YSEL = 0;
   function list() {
     const years = [...new Set(DATA.map((L) => L.year))].sort();
-    if (!TEACHER && !MYYEAR) { $('#hd').innerHTML = `${NAME}`; $('#main').innerHTML = `<p class="lockMsg">Your class has no year number, so your topics can't be found.<br>Ask your teacher.</p>`; return; }
-    const y = TEACHER ? (YSEL || years[0] || 3) : MYYEAR;
+    if (!ALL && !MYYEAR) { $('#hd').innerHTML = `${NAME}`; $('#main').innerHTML = `<p class="lockMsg">Your class has no year number, so your topics can't be found.<br>Ask your teacher.</p>`; return; }
+    const y = ALL ? (YSEL || years[0] || 3) : MYYEAR;
     const mine = DATA.filter((L) => L.year === y);
-    $('#hd').innerHTML = `${NAME}<small>Year ${y}${TEACHER ? ' · teacher view: every topic is open' : ''}</small>`;
-    let h = TEACHER && years.length > 1 ? `<div class="tabs">${years.map((v) => `<button data-y="${v}" class="${v === y ? 'on' : ''}">Year ${v}</button>`).join('')}</div>` : '';
+    $('#hd').innerHTML = `${NAME}<small>Year ${y}${TEACHER ? ' · teacher view: every topic is open' : EX ? ' · Ex-Students: every topic is open' : ''}</small>`;
+    let h = ALL && years.length > 1 ? `<div class="tabs">${years.map((v) => `<button data-y="${v}" class="${v === y ? 'on' : ''}">Year ${v}</button>`).join('')}</div>` : '';
     if (!mine.length) h += `<p class="lockMsg">No ${NAME} topics yet — your teacher will add them soon. 🌱</p>`;
     else {
       const open = mine.filter((L) => released(L.id)).length, passed = mine.filter((L) => P.pass[L.id]).length, pc = open ? Math.round(passed / open * 100) : 0;
