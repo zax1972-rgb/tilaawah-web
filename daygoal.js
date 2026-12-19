@@ -33,4 +33,16 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) soon(800); });
   addEventListener('pageshow', function () { soon(2500); });                                               // opening the app, or back from the Qaaidah / Bridge
   window.dayGoalCheck = check;
+  // today's show again (from the league) — only today's, and only once it has been earned
+  function todayTier() { var L = J('qr.log') || {}, t = (L[day(0)] && L[day(0)].t) || 0; for (var j = 0; j < TIERS.length; j++) if (t >= TIERS[j][0]) return { tier: TIERS[j], t: t }; return null; }
+  window.dayGoalToday = function () { var x = todayTier(); return x ? x.tier[2] : ''; };
+  window.dayGoalReplay = function () {
+    var x = todayTier(); if (!x || busy || !window.Celebrate) return false;
+    var o = J('qr.opt') || {}, nm = (o.student || (o.role === 'teacher' ? J('qr.tchName') : '') || '').trim(), tier = x.tier;
+    busy = true;
+    window.Celebrate.show(tier[1], { name: nm, ar: tier[3], arFont: "system-ui,'Segoe UI',Roboto,sans-serif", big: tier[3],
+      top: (tier[0] >= 7200 ? 'Two hours' : tier[0] >= 3600 ? 'An hour' : tier[2]) + ' of reading today' + (nm ? ' – Masha’Allah, ' + nm + '!' : ' – Masha’Allah!'),
+      title: tier[2] + ' of reading today!', line: 'You read for ' + fmt(x.t) + ' today. Keep it up every day!', onClose: function () { busy = false; } });
+    return true;
+  };
 })();

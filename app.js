@@ -4365,6 +4365,8 @@ const lgDelB = (a, v, t) => `<button class="lgDel" data-${a}="${clsEsc(v)}" titl
 const LG = { tab: 't', sv: 'c', sc: 'c', cl: '', ed: null };   // ed: set while a teacher's own league is drawn (their classes can be deleted from it)   // … and the class opened from the school league   // metric, school view (classes / pupils), scope (my class / whole school)
 const lgTch = () => opt.role === 'teacher' && !!FBS.tch;   // teachers see every pupil of every class; pupils see the top 10
 const lgEx = (c) => /^\s*ex[\s-]*(students?|pupils?)\b/i.test((c && c.name) || '');   // the Ex-Students group: only its class total shows to the rest of the madrasah
+document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-fwre]'); if (!b || !window.dayGoalReplay) return;   // today's fireworks again, from the league
+  const sh = document.querySelector('.sheet.open, .sheet.on'); if (!window.dayGoalReplay()) toast('No fireworks earned today yet — read for 15 minutes!'); });
 function lgTop(rows, n = 10) { if (lgTch() || rows.length <= n) return rows; const top = rows.slice(0, n), mi = rows.findIndex((r) => r.me); if (mi >= n) top.push({ ...rows[mi], gap: 1, pos: mi + 1 }); return top; }
 function lgView(c, kids, me, at) {
   const m = monKey(), key = LG.tab === 'm' ? 'mem' : 'rd', joined = kids.filter((k) => k.dev);
@@ -4380,6 +4382,7 @@ function lgView(c, kids, me, at) {
     <div class="lgTot"><span>Class total this month</span><b>${fmtRd(kids.reduce((a, k) => a + (k.m === m ? k.rd || 0 : 0), 0))}</b><b>${kids.reduce((a, k) => a + (k.m === m ? k.mem || 0 : 0), 0)} <small>āyāt memorised</small></b></div>
     <div class="lgTabs"><button data-lt="t" class="${LG.tab === 't' ? 'on' : ''}">Reading time</button><button data-lt="m" class="${LG.tab === 'm' ? 'on' : ''}">Memorised</button><button data-lt="a" class="${LG.tab === 'a' ? 'on' : ''}">🔤 Arabic</button><button data-lt="i" class="${LG.tab === 'i' ? 'on' : ''}">🕌 Islamic Studies</button><button data-lt="p" class="${LG.tab === 'p' ? 'on' : ''}">🌱 Progress</button></div>
     ${LQ ? `<p class="note">${LG.tab === 'a' ? 'Arabic' : 'Islamic Studies'} points: one for each right answer in the topics, since they started.</p>` : ''}
+    ${window.dayGoalToday && window.dayGoalToday() ? `<button class="btn fwAgain" data-fwre="1">🎆 Watch today's fireworks again <small>(${clsEsc(window.dayGoalToday())} of reading)</small></button>` : ''}
     ${LG.tab === 'p' ? lgProgress(kids, me, ed, ini, col) : `<table class="lgT fwT"><colgroup><col class="cP"><col><col class="cF"><col class="cF"><col class="cF"><col class="cV"></colgroup><thead><tr><th>Pos</th><th>Name</th><th class="fwH" title="Fireworks for 30 minutes of reading in a day, this month"><i>🎆</i>30m</th><th class="fwH" title="Fireworks for 1 hour of reading in a day, this month"><i>🎆</i>1h</th><th class="fwH" title="Fireworks for 2 hours of reading in a day, this month"><i>🦸</i>2h</th><th>${LG.tab === 't' ? 'Time' : LQ ? 'Points' : 'Āyāt'}</th></tr></thead><tbody>
     ${(() => {   // teachers in the league sit at the top with their time, as an example; 1st, 2nd and 3rd always go to pupils
       const pupils = lgTop(rows.filter((r) => !r.t)), T = rows.filter((r) => r.t);
