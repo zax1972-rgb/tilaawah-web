@@ -165,6 +165,25 @@ h2{font-size:22px;color:var(--ink2);margin:22px 0 10px}
 .flash .b{background:linear-gradient(130deg,var(--a1),var(--a2))}.flash .f{border:2px solid #ece8f6}
 .win h2{font-family:Fredoka,sans-serif;color:var(--a1)}
 .gram{display:block}.gram .ar{font-size:26px;color:var(--a2)}.gram .gx{display:block;font:700 16px/1.7 Nunito,Amiri,sans-serif;color:var(--ink2);margin:4px 0 10px}.gram .gx [lang=ar]{font-family:Amiri,serif;font-size:1.25em;margin:0 5px;display:inline-block}
+/* pictures */
+.pimg{display:flex;justify-content:center;align-items:center;gap:4px;width:100%;height:100%}
+.pimg img{width:100%;height:100%;object-fit:cover;border-radius:14px;display:block}
+.pimg.two img{width:48%;height:auto;aspect-ratio:1}
+.w.hasP{padding-top:8px}.w .pimg.sm{height:auto;margin-bottom:6px}.w .pimg.sm img{width:86px;height:86px;border-radius:14px;box-shadow:0 3px 10px rgba(40,20,90,.15)}.w .pimg.sm.two img{width:60px;height:60px}
+.pAsk{display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0 16px}.pAsk .ar{font:400 40px/2.1 Amiri,serif;color:var(--a1,#5b2bd6)}
+.pSay{width:54px;height:54px;border-radius:50%;border:0;background:linear-gradient(135deg,#ffd166,#ef476f);font-size:24px;box-shadow:0 6px 16px rgba(239,71,111,.35);cursor:pointer}
+.pGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;width:min(560px,100%);margin:0 auto}
+.pOpt{position:relative;aspect-ratio:1;padding:8px;border:0;border-radius:22px;background:#fff;box-shadow:0 8px 22px rgba(40,20,90,.14);cursor:pointer;transition:transform .15s,box-shadow .15s,opacity .3s;overflow:hidden}
+.pOpt:hover:not(:disabled){transform:translateY(-3px) scale(1.02);box-shadow:0 12px 28px rgba(40,20,90,.22)}
+.pOpt.yes{outline:5px solid #2ec27e;box-shadow:0 0 0 9px rgba(46,194,126,.25),0 12px 28px rgba(40,20,90,.2);transform:scale(1.04)}
+.pOpt.yes::after{content:'✓';position:absolute;top:10px;right:12px;width:38px;height:38px;border-radius:50%;background:#2ec27e;color:#fff;font:700 24px/38px Nunito,sans-serif;text-align:center}
+.pOpt.no{animation:pShake .4s;opacity:.35;filter:grayscale(1)}.pOpt.dim{opacity:.35}
+.pOpt .pEn{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(255,255,255,.92);border-radius:12px;padding:6px;font:700 14px Nunito,sans-serif;color:#333}
+@keyframes pShake{0%,100%{transform:none}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.pBig{width:min(300px,70vw);aspect-ratio:1;margin:0 auto 8px;padding:10px;background:#fff;border-radius:26px;box-shadow:0 10px 28px rgba(40,20,90,.18)}
+.pWords{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:min(560px,100%);margin:0 auto}
+.pOpt.pW{aspect-ratio:auto;padding:12px}.pOpt.pW .ar{font:400 30px/1.8 Amiri,serif}
+@media (min-width:900px){.pGrid{grid-template-columns:repeat(4,minmax(0,1fr));width:min(900px,100%)}}
 </style>
 </head>
 <body>
@@ -239,7 +258,7 @@ h2{font-size:22px;color:var(--ink2);margin:22px 0 10px}
   let DATA = [];
   $('#back').onclick = () => { if (CUR) { CUR = null; list(); } else location.href = '../index.html'; };
   saveP();
-  fetch(SUBJ === 'is' ? 'islamic.json' : 'arabic.json', { cache: 'no-cache' }).then((r) => r.json()).then((d) => { DATA = d; list(); }).catch(() => { $('#main').innerHTML = '<p class="lockMsg">Could not load the topics — check the internet and try again.</p>'; });
+  Promise.all([fetch(SUBJ === 'is' ? 'islamic.json' : 'arabic.json', { cache: 'no-cache' }).then((r) => r.json()), SUBJ === 'is' ? null : fetch('pics.json', { cache: 'no-cache' }).then((r) => r.json()).catch(() => null)]).then(([d, pc]) => { DATA = d; PICS = pc || {}; list(); }).catch(() => { $('#main').innerHTML = '<p class="lockMsg">Could not load the topics — check the internet and try again.</p>'; });
 
   let CUR = null, YSEL = 0;
   function list() {
@@ -272,7 +291,7 @@ h2{font-size:22px;color:var(--ink2);margin:22px 0 10px}
     $('#main').innerHTML = `
       <div class="lHero"><div class="ic ar" lang="ar">${esc(L.ar || '')}</div><div><h2>${esc(L.title)}</h2><p>${esc(L.unit || '')} · Year ${L.year}</p>${ps ? `<span class="chip ok">✓ Passed on ${new Date(ps).toLocaleDateString('en-GB')}</span>` : '<span class="chip">Topic ' + L.n + '</span>'}</div></div>
       <div class="card"><h3 style="margin-top:0">🎯 Today I can…</h3><ul class="can">${(L.can || []).map((c) => `<li>${esc(c)}</li>`).join('')}</ul></div>
-      <div class="card"><h3 style="margin-top:0">🔤 New words <small class="note">tap to hear</small></h3><div class="words">${L.words.map((w) => `<button class="w" data-say="${esc(w[0])}"><span class="ar" lang="ar">${esc(w[0])}</span><span>${esc(w[1])}</span></button>`).join('')}</div></div>
+      <div class="card"><h3 style="margin-top:0">🔤 New words <small class="note">tap to hear</small></h3><div class="words">${L.words.map((w, wi) => `<button class="w${picOf(L, wi) ? ' hasP' : ''}" data-say="${esc(w[0])}">${picOf(L, wi) ? picHtml(picOf(L, wi), 'sm') : ''}<span class="ar" lang="ar">${esc(w[0])}</span><span>${esc(w[1])}</span></button>`).join('')}</div></div>
       ${gram.length ? `<div class="card"><h3 style="margin-top:0">🧩 Grammar focus</h3><div class="gram">${gram.join(' ')}</div></div>` : ''}
       <div class="card"><h3 style="margin-top:0">📖 Let's read</h3><div class="sent">${L.sent.map((s) => `<button data-say="${esc(s[0])}"><span class="ar" lang="ar">${esc(s[0])}</span><small>${esc(s[1])}</small></button>`).join('')}</div></div>
       <h2>🎮 Play and practise</h2>
@@ -280,6 +299,7 @@ h2{font-size:22px;color:var(--ink2);margin:22px 0 10px}
         <button class="act" data-a="flash" style="background:linear-gradient(#ff7eb3,#e91e63)"><i>🃏</i>Flashcards<small>Turn and learn</small></button>
         <button class="act" data-a="match" style="background:linear-gradient(#5fd0ff,#2196f3)"><i>🔗</i>Match up<small>Arabic with English</small></button>
         <button class="act" data-a="quiz" style="background:linear-gradient(#b388ff,#7b2ff7)"><i>❓</i>Word quiz<small>Pick the meaning</small></button>
+        ${hasPics(L) ? `<button class="act pAct" data-a="pics" style="background:linear-gradient(135deg,#ffd166,#ef476f)"><i>📸</i>Picture it<small>Listen, look and tap the picture</small></button>` : ''}
         <button class="act" data-a="listen" style="background:linear-gradient(#80deea,#00838f)"><i>👂</i>Listen and pick<small>Which word did you hear?</small></button>
         <button class="act" data-a="gap" style="background:linear-gradient(#ffab91,#f4511e)"><i>✏️</i>Fill the gap<small>Finish the sentence</small></button>
         <button class="act" data-a="build" style="background:linear-gradient(#a5d6a7,#43a047)"><i>🧩</i>Build it<small>Put the words in order</small></button>
@@ -384,7 +404,7 @@ h2{font-size:22px;color:var(--ink2);margin:22px 0 10px}
   const bar = (f) => { $('#pBar').style.width = Math.round(Math.min(1, f) * 100) + '%'; };
   function play(L, a) {
     if (SUBJ === 'is') { const B = isBank(L); return ({ flash: aFlash, match: aMatch, quiz: (L) => aRun(L, B.filter((q) => q.k[0] === 'q' || q.k[0] === 'w'), '❓ Quiz', 10), tf: (L) => aRun(L, B.filter((q) => q.tf), '✅ True or false?', 99), balloon: aBalloon, order: (L) => aRun(L, B.filter((q) => q.kind === 'build'), '🔢 Put in order', 99), sort: aSort, test: aTest })[a](L); }
-    ({ flash: aFlash, match: aMatch, quiz: (L) => aRun(L, bank(L).filter((q) => q.k[0] === 'w' || q.k[0] === 'p'), '❓ Word quiz', 10), listen: aListen, gap: (L) => aRun(L, bank(L).filter((q) => q.k[0] === 'p'), '✏️ Fill the gap', 99), build: (L) => aRun(L, bank(L).filter((q) => q.kind === 'build'), '🧩 Build it', 99), sort: aSort, test: aTest })[a](L);
+    ({ flash: aFlash, match: aMatch, quiz: (L) => aRun(L, bank(L).filter((q) => q.k[0] === 'w' || q.k[0] === 'p'), '❓ Word quiz', 10), listen: aListen, pics: aPics, gap: (L) => aRun(L, bank(L).filter((q) => q.k[0] === 'p'), '✏️ Fill the gap', 99), build: (L) => aRun(L, bank(L).filter((q) => q.kind === 'build'), '🧩 Build it', 99), sort: aSort, test: aTest })[a](L);
   }
   // a run of questions: wrong ones go back into the queue (a little later) until each is right; weak ones come first
   function aRun(L, Q, title, max, onDone) {
@@ -459,6 +479,55 @@ h2{font-size:22px;color:var(--ink2);margin:22px 0 10px}
     const Q = L.words.map((w, i) => ({ k: 'w' + i + 'a', kind: 'mc', q: '👂 Listen — which word is it?', sayQ: w[0], o: shuffle([w[0], ...shuffle(L.words.filter((x) => x !== w)).slice(0, 3).map((x) => x[0])]), a: w[0] }));
     aRun(L, Q, '👂 Listen and pick', 99); setTimeout(() => { const b = $('#stage .say'); if (b) b.click(); }, 300);
     const st = $('#stage'); const ob = new MutationObserver(() => { const b = st.querySelector('.say'); if (b && !b.dataset.auto) { b.dataset.auto = 1; setTimeout(() => b.click(), 250); } }); ob.observe(st, { childList: true }); STOP = () => ob.disconnect();
+  }
+  // ---------- pictures (Rosetta Stone style) ----------
+  let PICS = {};
+  const picOf = (L, i) => { const r = PICS[L.id]; return r && r[i] ? r[i] : null; };   // [key, how many]
+  const picSig = (p) => p[0] + '*' + p[1];
+  const picHtml = (p, cls) => `<span class="pimg ${cls || ''}${p[1] > 1 ? ' two' : ''}">${Array.from({ length: Math.min(p[1], 3) }, () => `<img src="pics/${p[0]}.webp" alt="" draggable="false">`).join('')}</span>`;
+  const arBare = (t) => String(t).replace(/[\u064B-\u065F\u0670\u06E1]/g, '').replace(/[.!؟?،,]/g, '').trim();
+  // every picture this topic can use, and spare ones from the same year for the wrong answers
+  function picPool(L) {
+    const mine = [], seen = new Set();
+    L.words.forEach((w, i) => { const p = picOf(L, i); if (p && !seen.has(picSig(p))) { seen.add(picSig(p)); mine.push({ w, i, p }); } });
+    const spare = [];
+    DATA.filter((T) => T.year === L.year && T.id !== L.id).forEach((T) => (PICS[T.id] || []).forEach((p) => { if (p && !seen.has(picSig(p))) { seen.add(picSig(p)); spare.push(p); } }));
+    return { mine, spare };
+  }
+  const hasPics = (L) => { const { mine, spare } = picPool(L); return mine.length >= 2 && mine.length + spare.length >= 4; };
+  // Picture it: hear and see the Arabic, tap the right picture; then see a picture, tap the right Arabic; then whole sentences
+  function aPics(L) {
+    const s = shell('📸 Picture it'), { mine, spare } = picPool(L);
+    const wrongPics = (p, n) => shuffle(mine.map((m) => m.p).filter((x) => picSig(x) !== picSig(p))).concat(shuffle(spare)).slice(0, n);
+    const Q = [];
+    shuffle(mine).forEach((m) => Q.push({ k: 'g' + m.i, t: 'see', ar: m.w[0], p: m.p, o: shuffle([m.p, ...wrongPics(m.p, 3)]) }));
+    if (mine.length >= 4) shuffle(mine).slice(0, Math.ceil(mine.length / 2)).forEach((m) => Q.push({ k: 'h' + m.i, t: 'word', ar: m.w[0], p: m.p, o: shuffle([m.w[0], ...shuffle(mine.filter((x) => x !== m)).slice(0, 3).map((x) => x.w[0])]) }));
+    // sentences that name exactly one pictured word of the topic
+    const stems = mine.map((m) => ({ m, b: arBare(m.w[0]).replace(/^ال/, '').replace(/[ةه]$/, '') })).filter((x) => x.b.length >= 2);
+    L.sent.forEach((st, i) => { const toks = arBare(st[0]).split(/\s+/).map((t) => t.replace(/^(و|ف|ب|ل)?ال/, '').replace(/[ةه]$/, ''));
+      const hit = [...new Set(stems.filter((x) => toks.some((t) => t === x.b)).map((x) => x.m))]; if (hit.length === 1) Q.push({ k: 'gs' + i, t: 'see', ar: st[0], en: st[1], p: hit[0].p, o: shuffle([hit[0].p, ...wrongPics(hit[0].p, 3)]) }); });
+    const sents = Q.filter((q) => q.k.startsWith('gs')); let q = Q.filter((x) => !x.k.startsWith('gs')).concat(shuffle(sents).slice(0, 5));
+    const total = q.length; let done = 0, tries = 0;
+    function next() {
+      bar(done / total); s.querySelectorAll('.pOpt').forEach((b) => b.disabled = true);
+      if (!q.length) { yay(); s.innerHTML = '<div class="win"><div class="big">📸</div><h2>Brilliant!</h2><p class="note">You matched every word with its picture.</p><button class="next" id="ag">Play again</button></div>'; s.querySelector('#ag').onclick = () => aPics(L); return; }
+      const c = q[0]; tries = 0;
+      if (c.t === 'see') {
+        s.innerHTML = `<div class="pAsk"><button class="say pSay" aria-label="Listen">🔊</button><span class="ar" lang="ar">${esc(c.ar)}</span></div><div class="pGrid">${c.o.map((p, j) => `<button class="pOpt" data-j="${j}">${picHtml(p)}</button>`).join('')}</div>`;
+        s.querySelector('.pSay').onclick = () => say(c.ar); setTimeout(() => say(c.ar), 250);
+      } else {
+        s.innerHTML = `<div class="pBig">${picHtml(c.p, 'big')}</div><p class="q" style="text-align:center">Which word is it?</p><div class="pWords">${c.o.map((w, j) => `<button class="pOpt pW" data-j="${j}"><span class="ar" lang="ar">${esc(w)}</span></button>`).join('')}</div>`;
+      }
+      s.querySelectorAll('.pOpt').forEach((b) => b.onclick = (e) => {
+        const pick = c.o[+b.dataset.j], ok = c.t === 'see' ? picSig(pick) === picSig(c.p) : pick === c.ar;
+        if (ok) { yay(); b.classList.add('yes'); s.querySelectorAll('.pOpt').forEach((x) => { x.disabled = true; if (x !== b) x.classList.add('dim'); });
+          if (c.t === 'word') say(c.ar); if (!tries) { markRight(L, c.k); gain(L, 1, e.clientX, e.clientY); }
+          if (c.en) b.insertAdjacentHTML('beforeend', `<small class="pEn">${esc(c.en)}</small>`);
+          q.shift(); done++; setTimeout(next, c.en ? 1600 : 1100); }
+        else { boo(); tries++; b.classList.add('no'); b.disabled = true; markWrong(L, c.k); if (tries === 1) q.splice(Math.min(q.length, 4), 0, Object.assign({}, c, { o: shuffle(c.o.slice()) })); if (c.t === 'see') setTimeout(() => say(c.ar), 400); }
+      });
+    }
+    next();
   }
   // Sort it: put each word in the right group
   function aSort(L) {
