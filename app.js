@@ -4249,6 +4249,7 @@ async function clsPush(force) {
 }
 function clsCount(newOnes) { if (!newOnes) return; const m = monKey(), w = wkKey(); MEMM[m] = (MEMM[m] || 0) + newOnes; store.set('memMon', MEMM); MEMW[w] = (MEMW[w] || 0) + newOnes; for (const k in MEMW) if (k < wkKey(2)) delete MEMW[k]; store.set('memWk', MEMW); clsSoon(); }
 function clsRender() {
+  setTimeout(clsPinCheck, 1500);
   const b = $('#clsBox'); if (!b) return; b.hidden = !fbOn(); if (!fbOn()) return;
   if (opt.role === 'teacher') {
     b.innerHTML = `<div class="row"><button class="btn" id="clsTch">${FBS.tch ? 'My classes' : 'Teacher login'}</button></div>`;
@@ -4302,29 +4303,50 @@ async function clsJoined(cid, c, k) {
   if (!(opt.student || '').trim()) { opt.student = k.name; store.set('opt', opt); const i = $('#optStudent'); if (i) i.value = k.name; }
   clsDlgClose(); clsRender(); clsPush(true); toast(`Welcome to ${c.name}, ${k.name}!`, 3500);
 }
-// another device of the same pupil: the code shown on the device already joined lets this one in too
-function clsLinkIn(cid, c, k) {
-  clsDlg(`<h3>${clsEsc(k.name)} on this device too</h3><p class="note">On the phone, tablet or computer where you already use SchoolTilaawah, open the menu → Settings → your class, and tap <b>📱 Use on another device</b>. Type the 6-number code it shows:</p>
-    <input type="text" id="lkIn" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="123456" style="width:100%;letter-spacing:6px;font-size:24px;text-align:center"><p class="note err" id="lkErr"></p>
-    <div class="row"><button class="btn" id="lkGo">Join</button><button class="btn alt" id="lkBack">Back</button></div>`, (d) => {
+// another device of the same pupil: the pupil's own secret number lets this one in too
+const PIN_P = (cid, sid) => `/classes/${cid}/students/${sid}/pin/p`;
+function clsPinIn(cid, c, k) {
+  clsDlg(`<h3>Hello ${clsEsc(k.name)}!</h3><p class="note">Type your <b>secret number</b> (4 numbers).</p>
+    <input type="password" id="lkIn" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" style="width:100%;letter-spacing:12px;font-size:30px;text-align:center"><p class="note err" id="lkErr"></p>
+    <div class="row"><button class="btn" id="lkGo">Go</button><button class="btn alt" id="lkBack">Back</button></div>
+    <p class="note">Forgotten it? Ask your teacher, or look on your other device: menu → Settings → your class → 📱 Use on another device.</p>`, (d) => {
     d.querySelector('#lkBack').onclick = () => clsFound(cid);
-    const go = async () => { const code = d.querySelector('#lkIn').value.replace(/\D/g, ''); if (code.length !== 6) { d.querySelector('#lkErr').textContent = 'The code has 6 numbers.'; return; }
+    const go = async () => { const pin = d.querySelector('#lkIn').value.replace(/\D/g, ''); if (pin.length !== 4) { d.querySelector('#lkErr').textContent = 'Your secret number has 4 numbers.'; return; }
+      d.querySelector('#lkGo').disabled = true;
       try { const s = await fbTok('kid'), path = `/classes/${cid}/students/${k.id}`, now = fsO(await fsReq('kid', 'GET', path));
         if (now.dev === s.uid || String(now.devs || '').split(',').includes(s.uid)) return clsJoined(cid, c, k);
-        await fsPatch('kid', path, { devs: (now.devs || '') + ',' + s.uid, lkTry: code }, 1); await clsJoined(cid, c, k);
-      } catch (e) { d.querySelector('#lkErr').textContent = e.code === 403 ? 'That code is wrong or too old — make a new one on the other device.' : e.message; } };
+        await fsPatch('kid', `${path}/link/${s.uid}`, { pin });   // only allowed with the right number
+        await fsPatch('kid', path, { devs: (now.devs || '') + ',' + s.uid }, 1); store.set('pinOk', cid + k.id); await clsJoined(cid, c, k);
+      } catch (e) { d.querySelector('#lkGo').disabled = false; d.querySelector('#lkErr').textContent = e.code === 403 ? 'That is not the right number. Try again, or ask your teacher.' : e.message; } };
     d.querySelector('#lkGo').onclick = go; d.querySelector('#lkIn').onkeydown = (e) => { if (e.key === 'Enter') go(); }; setTimeout(() => { const i = d.querySelector('#lkIn'); if (i) i.focus(); }, 50);
   });
 }
-// on the device already joined: a code (good for 10 minutes) for the pupil's other device
+// choose (or change) the secret number; then() runs afterwards
+function clsPinMake(cid, sid, then, again) {
+  clsDlg(`<h3>🔑 ${again ? 'A new' : 'Choose your'} secret number</h3><p class="note">4 numbers that you will remember. You type it to use SchoolTilaawah on another phone, tablet or computer. Keep it secret!</p>
+    <input type="text" id="pnIn" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="1234" style="width:100%;letter-spacing:12px;font-size:30px;text-align:center"><p class="note err" id="pnErr"></p>
+    <div class="row"><button class="btn" id="pnGo">Save</button></div>`, (d) => {
+    const go = async () => { const pin = d.querySelector('#pnIn').value.replace(/\D/g, ''); if (pin.length !== 4) { d.querySelector('#pnErr').textContent = 'It needs 4 numbers.'; return; }
+      try { await fsPatch('kid', PIN_P(cid, sid), { pin }); store.set('pinOk', cid + sid); toast(`Your secret number is ${pin} — remember it!`, 5000); then(); }
+      catch (e) { d.querySelector('#pnErr').textContent = e.code === 403 ? 'Not allowed yet — ask your teacher to check the app is up to date.' : e.message; } };
+    d.querySelector('#pnGo').onclick = go; d.querySelector('#pnIn').onkeydown = (e) => { if (e.key === 'Enter') go(); }; setTimeout(() => { const i = d.querySelector('#pnIn'); if (i) i.focus(); }, 50);
+  });
+}
+// pupils who joined before secret numbers: asked once to choose one
+let PIN_ASK = 0;
+async function clsPinCheck() {
+  if (PIN_ASK || !CLS.cid || !CLS.sid || opt.role !== 'student' || store.get('pinOk', '') === CLS.cid + CLS.sid) return; PIN_ASK = 1;
+  try { await fsReq('kid', 'GET', PIN_P(CLS.cid, CLS.sid)); store.set('pinOk', CLS.cid + CLS.sid); }
+  catch (e) { if (e.code === 404) clsPinMake(CLS.cid, CLS.sid, () => clsDlgClose()); }
+}
+// on the device already joined: shows the pupil's secret number for their other devices
 async function clsLinkOut() {
-  const code = String(100000 + Math.floor(Math.random() * 900000));
-  try { const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code + ':' + CLS.sid)))].map((b) => b.toString(16).padStart(2, '0')).join('');   // only a scrambled form is kept online
-    await fsPatch('kid', `/classes/${CLS.cid}/students/${CLS.sid}`, { lk: h, lkT: Date.now() + 10 * 60000 }, 1); }
-  catch (e) { toast(e.code === 403 ? 'Not allowed yet — ask your teacher to check the app is up to date.' : e.message, 5000); return; }
-  CLS.mdAt = 0; store.set('cls', CLS);
-  clsDlg(`<h3>📱 Use on another device</h3><p class="note">On your other phone, tablet or computer: open SchoolTilaawah → Join your class → type the class code → tap <b>${clsEsc(CLS.name)}</b>, then type this code:</p>
-    <p style="font:800 44px/1.2 system-ui,sans-serif;letter-spacing:8px;text-align:center;margin:10px 0">${code}</p><p class="note">It works for 10 minutes. Your reading on every device is added together.</p><div class="row"><button class="btn" data-dlgx>Done</button></div>`);
+  let pin = '';
+  try { pin = fsO(await fsReq('kid', 'GET', PIN_P(CLS.cid, CLS.sid))).pin || ''; } catch (e) { if (e.code !== 404) { toast(e.message, 4000); return; } }
+  if (!pin) return clsPinMake(CLS.cid, CLS.sid, () => clsLinkOut());
+  clsDlg(`<h3>📱 Use on another device</h3><p class="note">On your other phone, tablet or computer: open SchoolTilaawah → <b>Join your class</b> → scan or type the class code → tap <b>${clsEsc(CLS.name)}</b> → type your secret number:</p>
+    <p style="font:800 48px/1.2 system-ui,sans-serif;letter-spacing:14px;text-align:center;margin:10px 0">${clsEsc(pin)}</p><p class="note">Your reading on every device is added together.</p>
+    <div class="row"><button class="btn" data-dlgx>Done</button><button class="btn alt" id="pnNew">Change it</button></div>`, (d) => { d.querySelector('#pnNew').onclick = () => clsPinMake(CLS.cid, CLS.sid, () => clsLinkOut(), 1); });
 }
 function clsTyped() {
   clsDlg(`<h3>Type the class code</h3><p class="note">It is the 12 letters and numbers your teacher gives you.</p><input type="text" id="cidIn" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABCD-EFGH-JKLM" style="width:100%;letter-spacing:2px">
@@ -4339,9 +4361,9 @@ async function clsFound(cid) {
     const c = fsO(await fsReq('kid', 'GET', `/classes/${cid}`)), kids = (await fsList('kid', `/classes/${cid}/students`)).filter((k) => !k.teacher).sort((a, b) => a.name.localeCompare(b.name));
     const me = FBS.kid && FBS.kid.uid, used = (k) => (k.dev || k.devs) && k.dev !== me;
     clsDlg(`<h3>${clsEsc(c.name)}</h3><p class="note">${c.teacher ? clsEsc(c.teacher) + ' · ' : ''}Tap your name.</p>
-      <div class="nameList">${kids.map((k) => `<button class="nm${used(k) ? ' taken' : ''}" data-sid="${clsEsc(k.id)}">${clsEsc(k.name)}${used(k) ? '<small>joined on another device — tap if it is you</small>' : ''}</button>`).join('') || '<p class="note">Your teacher has not added any names yet.</p>'}</div>
-      <p class="note">Already using SchoolTilaawah on another phone, tablet or computer? Tap your name and type the code from that device.</p><div class="row"><button class="btn alt" data-dlgx>Cancel</button></div>`, (d2) => {
-      d2.querySelectorAll('.nm.taken').forEach((b) => b.onclick = () => clsLinkIn(cid, c, kids.find((x) => x.id === b.dataset.sid)));
+      <div class="nameList">${kids.map((k) => `<button class="nm${used(k) ? ' taken' : ''}" data-sid="${clsEsc(k.id)}">${clsEsc(k.name)}${used(k) ? '<small>🔑 tap if it is you, then type your secret number</small>' : ''}</button>`).join('') || '<p class="note">Your teacher has not added any names yet.</p>'}</div>
+      <p class="note">Already using SchoolTilaawah on another device? Tap your name and type your secret number.</p><div class="row"><button class="btn alt" data-dlgx>Cancel</button></div>`, (d2) => {
+      d2.querySelectorAll('.nm.taken').forEach((b) => b.onclick = () => clsPinIn(cid, c, kids.find((x) => x.id === b.dataset.sid)));
       d2.querySelectorAll('.nm:not(.taken)').forEach((b) => b.onclick = () => {
         const k = kids.find((x) => x.id === b.dataset.sid);
         clsDlg(`<h3>Are you ${clsEsc(k.name)}?</h3><p class="note">Only choose your own name. Your teacher can see who joined.</p><div class="row"><button class="btn" id="imMe">Yes, that's me</button><button class="btn alt" id="notMe">Back</button></div>`, (d3) => {
@@ -4349,7 +4371,7 @@ async function clsFound(cid) {
           d3.querySelector('#imMe').onclick = async () => {
             try {
               const s = await fbTok('kid'); await fsPatch('kid', `/classes/${cid}/students/${k.id}`, { dev: s.uid }, 1);
-              await clsJoined(cid, c, k);
+              clsPinMake(cid, k.id, () => clsJoined(cid, c, k));
             } catch (e) { toast(e.code === 403 ? 'Someone has just taken that name — ask your teacher.' : e.message, 4000); clsFound(cid); }
           };
         });
@@ -4984,8 +5006,16 @@ async function tchClass() {
       TC.kids = (await fsList('tch', `/classes/${c.id}/students`)).sort((a, b) => a.name.localeCompare(b.name));
       const m = monKey();
       $('#tKids').innerHTML = TC.kids.length ? `<table class="tKids"><thead><tr><th>Name</th><th>Joined</th><th>Memorised</th><th>Reading</th><th></th></tr></thead><tbody>${TC.kids.map((k) => `<tr><td>${k.fruit ? `<img class="frS" src="img/fruit/${clsEsc(k.fruit)}.png" alt="">` : ''}${clsEsc(k.name)}${k.teacher ? ' <span class="tBadge">teacher</span>' : ''}</td><td>${k.dev || k.devs ? '✓' + (String(k.devs || '').split(',').filter(Boolean).length ? ` <span class="note">(${String(k.devs).split(',').filter(Boolean).length + (k.dev ? 1 : 0)} devices)</span>` : '') : '<span class="note">not yet</span>'}</td><td>${k.m === m ? k.mem || 0 : 0}</td><td>${fmtRd(k.m === m ? k.rd || 0 : 0)}</td>
-        <td class="acts">${(k.dev || k.devs) && !k.teacher ? `<button class="btn alt sm" data-un="${clsEsc(k.id)}">Unlink</button>` : ''}<button class="btn alt sm" data-rm="${clsEsc(k.id)}">Remove</button></td></tr>`).join('')}</tbody></table><p class="note">Memorised is this month's āyāt, Reading is this month's reading time. "Unlink" frees a name so the right child can join with it (e.g. a new phone).</p>` : '<p class="note">No names yet.</p>';
+        <td class="acts">${(k.dev || k.devs) && !k.teacher ? `<button class="btn alt sm" data-un="${clsEsc(k.id)}">Unlink</button>` : ''}${k.teacher ? '' : `<button class="btn alt sm" data-pin="${clsEsc(k.id)}">🔑</button>`}<button class="btn alt sm" data-rm="${clsEsc(k.id)}">Remove</button></td></tr>`).join('')}</tbody></table><p class="note">Memorised is this month's āyāt, Reading is this month's reading time. "Unlink" frees a name so the right child can join with it. 🔑 shows a pupil's secret number, which they type to use SchoolTilaawah on another device; tap it again to give them a new one.</p>` : '<p class="note">No names yet.</p>';
       $('#tKids').querySelectorAll('[data-un]').forEach((x) => x.onclick = async () => { try { await fsPatch('tch', `/classes/${c.id}/students/${x.dataset.un}`, { dev: '', devs: '', dv: '' }, 1); loadKids(); } catch (e) { toast(e.message); } });
+      // 🔑: shows the pupil's secret number (for another device); tap again for a new one
+      $('#tKids').querySelectorAll('[data-pin]').forEach((x) => x.onclick = async () => {
+        const pp = PIN_P(c.id, x.dataset.pin);
+        try {
+          if (x.dataset.shown) { const pin = String(1000 + Math.floor(Math.random() * 9000)); await fsPatch('tch', pp, { pin }); x.textContent = '🔑 ' + pin; x.title = 'New secret number'; return; }
+          let pin = ''; try { pin = fsO(await fsReq('tch', 'GET', pp)).pin || ''; } catch (e) { if (e.code !== 404) throw e; }
+          x.dataset.shown = '1'; x.textContent = pin ? '🔑 ' + pin : '🔑 none — tap to make one'; x.title = 'Tap again for a new secret number';
+        } catch (e) { toast(e.code === 403 ? 'Not allowed — publish the new database rules first.' : e.message, 5000); } });
       $('#tKids').querySelectorAll('[data-rm]').forEach((x) => x.onclick = async () => {
         if (x.dataset.sure !== '1') { x.dataset.sure = '1'; x.textContent = 'Tap again to remove'; return; }
         try { await fsReq('tch', 'DELETE', `/classes/${c.id}/students/${x.dataset.rm}`); loadKids(); } catch (e) { toast(e.message); } });
