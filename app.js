@@ -2425,8 +2425,8 @@ function learnChars(r, e, ref) {
 }
 let ccAny = Object.keys(VL.cc).length + Object.keys(VL.ccr).length > 0;
 function subCost(a, b) {                       // a letter the model often hears instead of this one costs less
-  const x = (VL.cc[a + b] || 0) + 0.5 * (VL.cc[b + a] || 0) + 0.5 * (VL.ccr[a + b] || 0);
-  return x >= 3 ? Math.max(0.35, 1 - x / (x + 8)) : 1;
+  const x = (VL.cc[a + b] || 0) + 0.5 * (VL.cc[b + a] || 0) + 0.2 * (VL.ccr[a + b] || 0);
+  return x >= 5 ? Math.max(0.6, 1 - x / (x + 12)) : 1;   // (stricter since Dec 2026: too many cheap letters made unlike words match, and the place jumped)
 }
 function wlev(a, b) {
   const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
@@ -2437,7 +2437,7 @@ function wlev(a, b) {
 function same(r, e) {
   if (r === e) return true;
   const k = r + '|' + e;
-  if ((VOICE[k] || 0) >= 2 || (VL.vref[k] || 0) >= 3) return true;
+  if ((VOICE[k] || 0) >= 3 || (VL.vref[k] || 0) >= 8) return true;
   const L = Math.max(r.length, e.length);
   if (e.length <= 2 || r.length <= 2) return lev(r, e) === 0 || (L <= 3 && lev(r, e) <= 1 && r[0] === e[0]);
   return 1 - (ccAny ? wlev(r, e) : lev(r, e)) / L >= 0.62;
@@ -2822,8 +2822,12 @@ const WEB_SR = !IN_APP && !IS_IOS && !!(window.SpeechRecognition || window.webki
   if (want && !store.get('engDef2', 0)) { opt.engine = want; store.set('engDef2', 1); store.set('opt', opt); }
   if (!store.get('engDef3', 0)) { opt.engine = 'model'; opt.quality = 'accurate'; store.set('engDef3', 1); store.set('opt', opt); }   // once: the larger Qur'an model (Accurate) for everyone
   if (!store.get('engDef4', 0)) {   // once, for everyone: the phone's / browser's own speech recognition, the Accurate model behind it on the graphics chip, full microphone sensitivity, find my place, learn from the reciters, 30 times from memory
-    opt.engine = want || 'model'; opt.quality = 'accurate'; opt.device = 'auto'; opt.sens = 10; opt.locate = true; opt.learnRec = true; opt.mmN = 30;
+    opt.engine = want || 'model'; opt.quality = 'accurate'; opt.device = 'auto'; opt.sens = 10; opt.locate = true; opt.learnRec = false; opt.mmN = 30;
     store.set('engDef4', 1); store.set('devAnd', 1); store.set('opt', opt); }
+  if (!store.get('vlReset5', 0)) {   // once: what was learnt from the reciters in the background had made matching far too loose (place jumping, words not taken) — start clean, with background learning off
+    VOICE = {}; store.set('voice', VOICE);
+    Object.assign(VL, { u: null, r: null, ab: [0, 0], on: false, cc: {}, ccr: {}, vref: {}, nUser: 0, nRef: 0, done: {}, dayN: 0 }); ccAny = false; store.set('vl', VL);
+    opt.learnRec = false; store.set('opt', opt); store.set('vlReset5', 1); }
   if (opt.engine === 'web' && !WEB_SR) opt.engine = 'model'; }
 let nRound = 0, nAnch = {};
 window.__nativeSpeech = (text, fin) => {
