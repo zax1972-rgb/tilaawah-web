@@ -2557,6 +2557,7 @@ function jumpTo(j) {
 }
 
 function applyText(text, anchor, final) {
+  if (((text || '').match(/[\u0621-\u064A]/g) || []).length >= 3) idleHeard = performance.now();   // the child is reciting, even if no word matched yet
   let words = norm(text).split(/\s+/).filter(Boolean);
   $('#heard').innerHTML = text ? `<b>${text.replace(/</g, '')}</b>` : '';
   words = stripOpeners(words, anchor);
@@ -2808,7 +2809,8 @@ function startWebSpeech() {
     }
   };
   rec.onerror = (e) => { if (e.error === 'not-allowed') { toast('Microphone permission was refused'); stopListening(); } };
-  rec.onend = () => { if (listening && rec) { recRound++; recAnch = {}; try { rec.start(); } catch (e) {} } };
+  rec.onend = () => { if (listening && rec) { recRound++; recAnch = {}; const r0 = rec;   // Chrome stops now and then: start again, and keep trying if it isn't ready yet
+    const again = (n) => { if (!listening || rec !== r0) return; try { r0.start(); } catch (e) { if (n < 10) setTimeout(() => again(n + 1), 250 * (n + 1)); } }; again(0); } };
   rec.start(); return true;
 }
 
@@ -2864,12 +2866,12 @@ async function startListening() {
   tick = setInterval(() => { if (!document.hidden) { day().t++; pgTick(); timerTick(); if (day().t % 10 === 0) { saveLog(); store.set('pgq', PGQ); renderRail(); } } idleCheck(); }, 1000);
 }
 // (school) the microphone switches itself off after 20 seconds with no recitation; those idle seconds don't count as reading time
-let idleP = -1, idleT = 0;
+let idleP = -1, idleT = 0, idleHeard = 0;
 function idleCheck() {
   if (EDITION !== 'school' || !listening) return;
   const now = performance.now();
   if (ptr !== idleP || (opt.engine === 'model' && modelState !== 'ready' && !WATCH)) { idleP = ptr; idleT = now; return; }
-  if (now - idleT < 20000) return;
+  if (now - Math.max(idleT, idleHeard) < 20000) return;
   const d = day(); d.t = Math.max(0, d.t - 20); stopListening(); saveLog(); renderRail();
   toast('Microphone switched off: no recitation for 20 seconds. Tap the microphone to carry on.', 4500);
 }

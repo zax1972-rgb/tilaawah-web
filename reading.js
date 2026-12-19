@@ -150,7 +150,7 @@
         this.lastVoice = performance.now(); const alts = [...e.results[i]].map((a) => a.transcript);
         if (this.checkable()) this.match(alts); else { this.lastHeard = dedupe(alts[0]).slice(0, 40); this.vrState(); this.advance(); } } };
       r.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { this.stop(true); toast('Please allow the microphone so your reading can be heard.', 4500); } else if (e.error === 'network') { this.netErr = true; this.vrState(); } };
-      r.onend = () => { if (this.on && this.sr === r) setTimeout(() => { try { r.start(); } catch (x) {} }, 250); };
+      r.onend = () => { const again = (n) => { if (!this.on || this.sr !== r) return; try { r.start(); } catch (x) { if (n < 10) setTimeout(() => again(n + 1), 300 * (n + 1)); } }; setTimeout(() => again(0), 250); };   // keep listening: try again if Chrome isn't ready
       try { r.start(); } catch (e) { toast('Speech recognition could not start in this browser.'); return; }
       this.lastVoice = 0; this.started = performance.now(); this.pending = 0; this.seq = o_seq(this.o); this.idx = -1; this.cur = null;
       this.noHl = false; if (this.seq.length) { const st = this.o.startAt ? this.o.startAt() : this.seq[0]; if (st || !this.o.startAt) this.setNext(st || this.seq[0]); else this.noHl = true; }   // nothing to highlight on this page: no highlight at all
