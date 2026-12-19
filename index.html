@@ -1413,7 +1413,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
     document.getElementById('hubToday').innerHTML = all ? 'Reading time today: <b>' + fmt(all) + '</b>' : 'Bismillah — let’s begin';
     // Arabic and Islamic Studies: for pupils of a Noor ul Islam class (and teachers); open after 15 minutes of reading today
     var cl = {}, op = {}, fbs = {}; try { cl = JSON.parse(localStorage.getItem('qr.cls')) || {}; op = JSON.parse(localStorage.getItem('qr.opt')) || {}; fbs = JSON.parse(localStorage.getItem('qr.fbS')) || {}; } catch (e) {}
-    var tch = op.role === 'teacher' || !!fbs.tch, show = !!cl.cid || tch, open = tch || (d.t || 0) - (d.qg || 0) >= 900;
+    var tch = op.role === 'teacher' || !!fbs.tch, ex = /ex[\s-]*students?/i.test(cl.cname || ''), show = !!cl.cid || tch, open = tch || ex || (d.t || 0) - (d.qg || 0) >= 900;   // Ex-Students: always open
     ['hubAr', 'hubIs'].forEach(function (id) { var b = document.getElementById(id); b.hidden = !show; b.classList.toggle('locked', !open); b.querySelector('em').textContent = open ? '' : '🔒'; });
     window.hubLearnLeft = Math.max(0, 900 - ((d.t || 0) - (d.qg || 0)));
     var lft = Math.ceil(window.hubLearnLeft / 60), pc = Math.round(100 * (1 - window.hubLearnLeft / 900));
