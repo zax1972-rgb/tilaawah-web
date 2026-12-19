@@ -35,9 +35,11 @@
   window.dayGoalCheck = check;
   // today's show again (from the league) — only today's, and only once it has been earned
   function todayTier() { var L = J('qr.log') || {}, t = (L[day(0)] && L[day(0)].t) || 0; for (var j = 0; j < TIERS.length; j++) if (t >= TIERS[j][0]) return { tier: TIERS[j], t: t }; return null; }
-  window.dayGoalToday = function () { var x = todayTier(); return x ? x.tier[2] : ''; };
+  function replayed() { try { return localStorage.getItem('qr.fwRe') === day(0); } catch (e) { return false; } }   // once a day only
+  window.dayGoalToday = function () { var x = todayTier(); return x && !replayed() ? x.tier[2] : ''; };
   window.dayGoalReplay = function () {
-    var x = todayTier(); if (!x || busy || !window.Celebrate) return false;
+    var x = todayTier(); if (!x || busy || !window.Celebrate || replayed()) return false;
+    try { localStorage.setItem('qr.fwRe', day(0)); } catch (e) {}
     var o = J('qr.opt') || {}, nm = (o.student || (o.role === 'teacher' ? J('qr.tchName') : '') || '').trim(), tier = x.tier;
     busy = true;
     window.Celebrate.show(tier[1], { name: nm, ar: tier[3], arFont: "system-ui,'Segoe UI',Roboto,sans-serif", big: tier[3],

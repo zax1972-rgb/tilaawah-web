@@ -4366,7 +4366,7 @@ const LG = { tab: 't', sv: 'c', sc: 'c', cl: '', ed: null };   // ed: set while 
 const lgTch = () => opt.role === 'teacher' && !!FBS.tch;   // teachers see every pupil of every class; pupils see the top 10
 const lgEx = (c) => /^\s*ex[\s-]*(students?|pupils?)\b/i.test((c && c.name) || '');   // the Ex-Students group: only its class total shows to the rest of the madrasah
 document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-fwre]'); if (!b || !window.dayGoalReplay) return;   // today's fireworks again, from the league
-  const sh = document.querySelector('.sheet.open, .sheet.on'); if (!window.dayGoalReplay()) toast('No fireworks earned today yet — read for 15 minutes!'); });
+  const sh = document.querySelector('.sheet.open, .sheet.on'); if (window.dayGoalReplay()) b.remove(); else toast('No fireworks to replay today — read for 15 minutes!'); });
 function lgTop(rows, n = 10) { if (lgTch() || rows.length <= n) return rows; const top = rows.slice(0, n), mi = rows.findIndex((r) => r.me); if (mi >= n) top.push({ ...rows[mi], gap: 1, pos: mi + 1 }); return top; }
 function lgView(c, kids, me, at) {
   const m = monKey(), key = LG.tab === 'm' ? 'mem' : 'rd', joined = kids.filter((k) => k.dev);
