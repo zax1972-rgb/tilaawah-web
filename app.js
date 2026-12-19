@@ -4174,7 +4174,7 @@ function learnOwn() {   // this device's Arabic / Islamic Studies points and its
   let L = {}; try { L = JSON.parse(localStorage.getItem('qr.lrn') || '{}'); } catch (e) {}
   const sub = (k) => { const re = k === 'is' ? /^is/ : /^(?!is)/, b = Object.entries(L.best || {}).filter(([id]) => re.test(id)).map(([, v]) => v);
     return { p: (L.sp || {})[k] || 0, n: Object.keys(L.pass || {}).filter((id) => re.test(id)).length, t: b.length, b: b.length ? Math.round(b.reduce((x, y) => x + y, 0) / b.length) : 0 }; };
-  return { lq: { p: L.p || 0, ps: Object.keys(L.pass || {}), s: { ar: sub('ar'), is: sub('is') } }, tm: { m: monKey(), mo: timeSplit(monKey()), all: timeSplit('') } };
+  return { lq: { p: L.p || 0, ps: Object.keys(L.pass || {}), bs: L.best || {}, s: { ar: sub('ar'), is: sub('is') } }, tm: { m: monKey(), mo: timeSplit(monKey()), all: timeSplit('') } };
 }
 // ---- one pupil on more than one device (phone, tablet, a computer at school): each device keeps its own totals in 'dv'
 // and every device sends the sum of them all, so nothing is counted twice and nothing is lost
@@ -4183,13 +4183,13 @@ function dvSum(dv) {
   const m = monKey(), w = wkKey(), pw = wkKey(1), E = Object.values(dv);
   const S = { m, mem: 0, rd: 0, w, wrd: 0, wmem: 0, pw, pwrd: 0, pwmem: 0, up: Date.now() }, F = { fm: m, f30: 0, f60: 0, f120: 0 }, Q = { wqd: 0, wbr: 0, pwqd: 0, pwbr: 0 };
   const wk = (e, X, f, pf) => e.w === X ? (e[f] || 0) : e.pw === X ? (e[pf] || 0) : 0;
-  const lq = { p: 0, ps: new Set(), s: { ar: { p: 0, n: 0, t: 0, b: 0 }, is: { p: 0, n: 0, t: 0, b: 0 } } }, tm = { m, mo: { q: 0, qd: 0, br: 0, ar: 0, is: 0 }, all: { q: 0, qd: 0, br: 0, ar: 0, is: 0 } }, bw = { ar: 0, is: 0 };
+  const lq = { p: 0, ps: new Set(), bs: {}, s: { ar: { p: 0, n: 0, t: 0, b: 0 }, is: { p: 0, n: 0, t: 0, b: 0 } } }, tm = { m, mo: { q: 0, qd: 0, br: 0, ar: 0, is: 0 }, all: { q: 0, qd: 0, br: 0, ar: 0, is: 0 } }, bw = { ar: 0, is: 0 };
   for (const e of E) {
     if (e.m === m) { S.mem += e.mem || 0; S.rd += e.rd || 0; }
     S.wrd += wk(e, w, 'wrd', 'pwrd'); S.wmem += wk(e, w, 'wmem', 'pwmem'); S.pwrd += wk(e, pw, 'wrd', 'pwrd'); S.pwmem += wk(e, pw, 'wmem', 'pwmem');
     Q.wqd += wk(e, w, 'wqd', 'pwqd'); Q.wbr += wk(e, w, 'wbr', 'pwbr'); Q.pwqd += wk(e, pw, 'wqd', 'pwqd'); Q.pwbr += wk(e, pw, 'wbr', 'pwbr');
     if (e.fm === m) { F.f30 += e.f30 || 0; F.f60 += e.f60 || 0; F.f120 += e.f120 || 0; }
-    const l = e.lq || {}; lq.p += l.p || 0; (l.ps || []).forEach((x) => lq.ps.add(x));
+    const l = e.lq || {}; lq.p += l.p || 0; (l.ps || []).forEach((x) => lq.ps.add(x)); for (const [id, v] of Object.entries(l.bs || {})) lq.bs[id] = Math.max(lq.bs[id] || 0, v || 0);
     for (const k of ['ar', 'is']) { const a = (l.s || {})[k] || {}; lq.s[k].p += a.p || 0; lq.s[k].t += a.t || 0; bw[k] += (a.b || 0) * (a.t || 0); }
     const t = e.tm || {}; for (const k in tm.all) { tm.all[k] += (t.all || {})[k] || 0; if (t.m === m) tm.mo[k] += (t.mo || {})[k] || 0; }
   }
@@ -4364,25 +4364,27 @@ const lgEx = (c) => /^\s*ex[\s-]*(students?|pupils?)\b/i.test((c && c.name) || '
 function lgTop(rows, n = 10) { if (lgTch() || rows.length <= n) return rows; const top = rows.slice(0, n), mi = rows.findIndex((r) => r.me); if (mi >= n) top.push({ ...rows[mi], gap: 1, pos: mi + 1 }); return top; }
 function lgView(c, kids, me, at) {
   const m = monKey(), key = LG.tab === 'm' ? 'mem' : 'rd', joined = kids.filter((k) => k.dev);
-  const ed = LG.ed && c.id && LG.ed.own.has(c.id);
+  const ed = LG.ed && c.id && LG.ed.own.has(c.id), LQ = LG.tab === 'a' || LG.tab === 'i';
+  const lqV = (k) => { let l = k.lq; try { if (typeof l === 'string') l = JSON.parse(l); } catch (e) { l = null; } const a = l && l.s ? l.s[LG.tab === 'a' ? 'ar' : 'is'] : null; return a ? a.p || 0 : 0; };
   const fw = (k) => k.fm === m ? [k.f30 || 0, k.f60 || 0, k.f120 || 0] : [0, 0, 0];
-  const rows = kids.map((k) => ({ fw: fw(k), n: k.name, v: k.m === m ? (k[key] || 0) : 0, me: k.id === me, on: !!k.dev || !!ed, t: !!k.teacher, f: k.fruit, kid: k.id })).filter((r) => r.on || r.v).sort((a, b) => b.v - a.v || a.n.localeCompare(b.n));
+  const rows = kids.map((k) => ({ fw: fw(k), n: k.name, v: LQ ? lqV(k) : k.m === m ? (k[key] || 0) : 0, me: k.id === me, on: !!k.dev || !!ed, t: !!k.teacher, f: k.fruit, kid: k.id })).filter((r) => r.on || r.v).sort((a, b) => b.v - a.v || a.n.localeCompare(b.n));
   const ini = (n) => n.split(/\s+/).map((w) => w[0] || '').join('').slice(0, 2).toUpperCase(), col = (n) => AVC[[...n].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % AVC.length];
   const when = new Date(at || Date.now()).toLocaleString(undefined, { weekday: 'long', month: 'long', day: '2-digit', hour: 'numeric', minute: '2-digit' });
   return `${c.msg ? `<div class="lgMsg"><p>${clsEsc(c.msg).replace(/\n/g, '<br>')}</p>${c.teacher ? `<p class="by">${clsEsc(c.teacher)}</p>` : ''}<p class="dt">${new Date(c.msgT || Date.now()).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</p></div><hr class="lgHr">` : ''}
     <div class="lgTitle"><h2>${(schLook() || {}).logo ? `<img class="lgLogo" src="${clsEsc(schLook().logo)}" alt="">` : ''}${clsEsc(c.name)}</h2><span class="cnt"><svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="3"/><circle cx="5" cy="18" r="3"/><circle cx="19" cy="18" r="3"/><path d="M12 9v4M12 13l-6 4M12 13l6 4" stroke="currentColor" stroke-width="2" fill="none"/></svg>${joined.length}</span></div>
     <p class="lgUpd"><b>Last updated:</b> ${clsEsc(when)} <span>(local time)</span> · ${monName(m)}, starts again on ${nextMon(m)}</p>
     <div class="lgTot"><span>Class total this month</span><b>${fmtRd(kids.reduce((a, k) => a + (k.m === m ? k.rd || 0 : 0), 0))}</b><b>${kids.reduce((a, k) => a + (k.m === m ? k.mem || 0 : 0), 0)} <small>āyāt memorised</small></b></div>
-    <div class="lgTabs"><button data-lt="t" class="${LG.tab === 't' ? 'on' : ''}">Reading time</button><button data-lt="m" class="${LG.tab === 'm' ? 'on' : ''}">Memorised</button><button data-lt="p" class="${LG.tab === 'p' ? 'on' : ''}">🌱 Progress</button></div>
-    ${LG.tab === 'p' ? lgProgress(kids, me, ed, ini, col) : `<table class="lgT fwT"><colgroup><col class="cP"><col><col class="cF"><col class="cF"><col class="cF"><col class="cV"></colgroup><thead><tr><th>Pos</th><th>Name</th><th class="fwH" title="Fireworks for 30 minutes of reading in a day, this month"><i>🎆</i>30m</th><th class="fwH" title="Fireworks for 1 hour of reading in a day, this month"><i>🎆</i>1h</th><th class="fwH" title="Fireworks for 2 hours of reading in a day, this month"><i>🦸</i>2h</th><th>${LG.tab === 't' ? 'Time' : 'Āyāt'}</th></tr></thead><tbody>
+    <div class="lgTabs"><button data-lt="t" class="${LG.tab === 't' ? 'on' : ''}">Reading time</button><button data-lt="m" class="${LG.tab === 'm' ? 'on' : ''}">Memorised</button><button data-lt="a" class="${LG.tab === 'a' ? 'on' : ''}">🔤 Arabic</button><button data-lt="i" class="${LG.tab === 'i' ? 'on' : ''}">🕌 Islamic Studies</button><button data-lt="p" class="${LG.tab === 'p' ? 'on' : ''}">🌱 Progress</button></div>
+    ${LQ ? `<p class="note">${LG.tab === 'a' ? 'Arabic' : 'Islamic Studies'} points: one for each right answer in the topics, since they started.</p>` : ''}
+    ${LG.tab === 'p' ? lgProgress(kids, me, ed, ini, col) : `<table class="lgT fwT"><colgroup><col class="cP"><col><col class="cF"><col class="cF"><col class="cF"><col class="cV"></colgroup><thead><tr><th>Pos</th><th>Name</th><th class="fwH" title="Fireworks for 30 minutes of reading in a day, this month"><i>🎆</i>30m</th><th class="fwH" title="Fireworks for 1 hour of reading in a day, this month"><i>🎆</i>1h</th><th class="fwH" title="Fireworks for 2 hours of reading in a day, this month"><i>🦸</i>2h</th><th>${LG.tab === 't' ? 'Time' : LQ ? 'Points' : 'Āyāt'}</th></tr></thead><tbody>
     ${(() => {   // teachers in the league sit at the top with their time, as an example; 1st, 2nd and 3rd always go to pupils
       const pupils = lgTop(rows.filter((r) => !r.t)), T = rows.filter((r) => r.t);
-      const tr = (i) => i === 0 ? T.map((t) => `<tr class="tchRow${t.me ? ' me' : ''}"><td class="pos"></td><td class="who">${fruitImg(t.f) || `<span class="av" style="background:${col(t.n)}">${clsEsc(ini(t.n))}</span>`}<span class="nm">${clsEsc(t.n)}${t.me ? ' <span class="you">(you)</span>' : ''} <span class="tchB">teacher</span></span></td>${fwC(t)}<td class="v">${LG.tab === 't' ? fmtRd(t.v) : `${t.v} <small>āyāt</small>`}</td></tr>`).join('') : '';
+      const tr = (i) => i === 0 ? T.map((t) => `<tr class="tchRow${t.me ? ' me' : ''}"><td class="pos"></td><td class="who">${fruitImg(t.f) || `<span class="av" style="background:${col(t.n)}">${clsEsc(ini(t.n))}</span>`}<span class="nm">${clsEsc(t.n)}${t.me ? ' <span class="you">(you)</span>' : ''} <span class="tchB">teacher</span></span></td>${fwC(t)}<td class="v">${LG.tab === 't' ? fmtRd(t.v) : `${t.v} <small>${LQ ? 'pts' : 'āyāt'}</small>`}</td></tr>`).join('') : '';
       const tg = () => '';
       const fwC = (r) => (r.fw || [0, 0, 0]).map((n) => `<td class="fw${n ? ' on' : ''}">${n || '·'}</td>`).join('');
       if (!pupils.length) return T.length ? tr(0) : '<tr><td colspan="6" class="note">Nobody yet this month.</td></tr>';
       return pupils.map((r, i) => `${r.gap ? '<tr class="gap"><td colspan="6">⋯</td></tr>' : ''}${tr(i)}<tr class="${r.me ? 'me' : ''}"><td class="pos">${r.pos || (i < 3 && r.v ? medal(i + 1) : i + 1)}</td><td class="who">${fruitImg(r.f) || `<span class="av" style="background:${col(r.n)}">${clsEsc(ini(r.n))}</span>`}<span class="nm">${clsEsc(r.n)}${r.me ? ' <span class="you">(you)</span>' : ''}${r.t ? ' <span class="tBadge">teacher</span>' : ''}</span>${ed && !r.t ? lgDelB('dk', c.id + '|' + r.kid + '|' + r.n, 'Delete ' + r.n) : ''}</td>
-      ${fwC(r)}<td class="v">${LG.tab === 't' ? fmtRd(r.v) : `${r.v} <small>āyāt</small>`}${tg(i)}</td></tr>`).join('');
+      ${fwC(r)}<td class="v">${LG.tab === 't' ? fmtRd(r.v) : `${r.v} <small>${LQ ? 'pts' : 'āyāt'}</small>`}${tg(i)}</td></tr>`).join('');
     })()}</tbody></table>`}`;
 }
 // the Progress board: effort this week against last week, so a pupil who reads more than before is seen, however they rank
@@ -4485,6 +4487,7 @@ function schView(S, myCid, mySid) {
     if (c) return `<div class="lgTabs"><button data-clx="1">← ${clsEsc(S.sch.name || 'All classes')}</button></div>` + lgView({ ...c, msg: c.id === myCid ? (store.get('lgCache', {}).c || {}).msg : '' }, c.kids, c.id === myCid ? mySid : '', S.at);
     LG.cl = '';
   }
+  if (LG.tab === 'a' || LG.tab === 'i') LG.tab = 't';
   const m = monKey(), key = LG.tab === 'm' ? 'mem' : 'rd', val = (k) => (k.m === m ? (k[key] || 0) : 0), byC = LG.sv === 'c';
   S = { ...S, cls: S.cls.filter((c) => !c.hid || lgTch() || c.id === myCid) };   // classes a teacher has hidden
   const rows = byC
