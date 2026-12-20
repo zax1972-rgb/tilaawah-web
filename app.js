@@ -4702,6 +4702,29 @@ function roleAsk(force) {
   });
 }
 // (web) after the first "who is using the app?", the opening menu appears once joining the class or signing in is done
+// ---- the menu's top 5s (only when a pupil is signed in to a class) ----
+// Arabic and Islamic Studies: points from the online lessons (all time); the Qur'an: reading time this month (as in the league).
+// One look at every class of the madrasah, kept on the device for 2 hours (to stay inside Firestore's free daily reads).
+const HUBTOP_TTL = 2 * 3600e3;
+async function hubTopLoad(force) {
+  if (!window.hubTopDraw) return;
+  if (!CLS.cid || !CLS.sid || opt.role !== 'student') { window.hubTopDraw(null); return; }
+  const C = store.get('hubTop', null);
+  if (C && C.cid === CLS.cid) window.hubTopDraw(C);
+  if (!force && C && C.cid === CLS.cid && Date.now() - C.at < HUBTOP_TTL) return;
+  try {
+    const L = await lgFetch(false); if (!L.c || !L.c.school) return;
+    const S = L.S && L.S.sid === L.c.school ? L.S : { k: 'kid', sid: L.c.school };
+    await schFetch('kid', S.sid, { S, kids: true });
+    const m = monKey(), pts = (k, x) => { let l = k.lq; try { if (typeof l === 'string') l = JSON.parse(l); } catch (e) { l = null; } return (l && l.s && l.s[x] && l.s[x].p) || 0; };
+    const all = S.cls.filter((c) => !lgEx(c) || c.id === CLS.cid).flatMap((c) => (c.kids || []).filter((k) => !k.teacher && k.dev !== undefined).map((k) => ({ n: k.name || '', ar: pts(k, 'ar'), is: pts(k, 'is'), qn: k.m === m ? (k.rd || 0) : 0, me: c.id === CLS.cid && k.id === CLS.sid })));
+    const top = (f) => all.filter((x) => x[f] > 0).sort((a, b) => b[f] - a[f] || a.n.localeCompare(b.n)).slice(0, 5).map((x) => ({ n: x.n, me: x.me }));
+    const T = { cid: CLS.cid, at: Date.now(), ar: top('ar'), is: top('is'), qn: top('qn') };
+    store.set('hubTop', T); window.hubTopDraw(T);
+  } catch (e) { /* offline: keep the last ones */ }
+}
+window.hubTopLoad = hubTopLoad;
+setTimeout(() => { const h = document.getElementById('hub'); if (h && !h.hidden) hubTopLoad(); }, 2500);
 function hubAfterRole() {
   if (!window.hubFirst) return;
   const t = setInterval(() => { if (document.querySelector('#clsDlg.open') || document.querySelector('.sheet.open')) return; clearInterval(t); window.hubFirst = false; if (window.hubShow) window.hubShow(); }, 400);

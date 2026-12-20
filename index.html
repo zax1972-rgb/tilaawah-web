@@ -1363,6 +1363,33 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
 #hub .hFoot{margin-top:auto;padding-top:20px;font-size:12px;color:#cbbf9a;text-align:center}
 @media (max-width:440px){body.school .schLogo{display:none}header .ib{min-width:33px!important;width:33px!important}header .seg button{padding:0 6px!important}}@media (max-width:400px){header .ib{min-width:30px!important;width:30px!important}header .ib svg{width:21px;height:21px}header .seg button{padding:0 4px!important;font-size:12px!important}}@media (max-width:370px){#bView{display:none!important}}
 @media (max-width:380px){#hub .hIco{width:54px;height:54px;font-size:26px}#hub .hTxt b{font-size:17px}}
+
+/* the madrasah's top 5s (pupils only): balloons the colours of the Arabic (pink) and Islamic Studies (green) buttons, and the Qur'an on a plane's banner */
+#hubTop{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:18px;z-index:3}
+#hubTop[hidden]{display:none}
+#hubTop .bl{position:absolute;bottom:0;width:max(10.5cqw,58px);height:max(12.6cqw,70px);margin-left:min(-5.25cqw,-29px);transform:translateY(115%);animation:blUp 15s linear infinite;opacity:0}
+#hubTop .bl b{position:absolute;inset:0;border-radius:50% 50% 47% 47%/56% 56% 44% 44%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;
+  font:800 max(1.55cqw,10.5px)/1.15 Nunito,system-ui,sans-serif;padding:0 max(.8cqw,4px);text-shadow:0 1px 2px rgba(0,0,0,.35);box-shadow:inset -1cqw -1.2cqw 2cqw rgba(0,0,0,.18),0 .6cqw 1.4cqw rgba(0,0,0,.18);overflow:hidden;word-break:break-word}
+#hubTop .bl b i{font:900 max(2.5cqw,15px)/1 Nunito,system-ui,sans-serif;font-style:normal;margin-bottom:.3cqw}
+#hubTop .bl b::before{content:'';position:absolute;left:22%;top:14%;width:20%;height:16%;border-radius:50%;background:rgba(255,255,255,.55);transform:rotate(-30deg)}
+#hubTop .bl::before{content:'';position:absolute;left:50%;bottom:-.9cqw;margin-left:-.75cqw;border:.75cqw solid transparent;border-bottom:1cqw solid;border-top:0;transform:rotate(180deg)}
+#hubTop .bl::after{content:'';position:absolute;left:50%;top:calc(100% + .9cqw);width:.25cqw;height:7cqw;background:rgba(80,80,80,.55);border-radius:2px;transform-origin:top;animation:blStr 2.4s ease-in-out infinite alternate}
+#hubTop .ar b{background:radial-gradient(circle at 35% 30%,#ffb3d6,#e91e63 55%,#8e0f4f)}#hubTop .ar::before{color:#8e0f4f}
+#hubTop .is b{background:radial-gradient(circle at 35% 30%,#a6f2d6,#11a37f 55%,#075c47)}#hubTop .is::before{color:#075c47}
+#hubTop .bl.me b{box-shadow:0 0 0 .45cqw #ffd54a,inset -1cqw -1.2cqw 2cqw rgba(0,0,0,.18),0 .6cqw 1.4cqw rgba(0,0,0,.18)}
+@keyframes blUp{0%{transform:translateY(115%) translateX(0);opacity:0}6%{opacity:1}30%{transform:translateY(-130%) translateX(1.2cqw)}55%{transform:translateY(-330%) translateX(-1.2cqw)}80%{transform:translateY(-530%) translateX(1cqw);opacity:1}100%{transform:translateY(-700%) translateX(0);opacity:0}}
+@keyframes blStr{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+#hubTop .cap{position:absolute;bottom:1.4%;padding:.5cqw 1.2cqw;border-radius:99px;color:#fff;font:800 max(1.45cqw,9.5px)/1.2 Nunito,system-ui,sans-serif;box-shadow:0 .4cqw 1cqw rgba(0,0,0,.2)}
+#hubTop .cap.ar{left:1.4%;background:linear-gradient(160deg,#ff8ac0,#e91e63 55%,#9c1458)}#hubTop .cap.is{right:1.4%;background:linear-gradient(160deg,#5ee0b5,#11a37f 55%,#0a6b54)}
+#hubTop .pl{position:absolute;top:1.6%;left:0;display:flex;align-items:center;white-space:nowrap;animation:plFly 26s linear infinite;transform:translateX(105cqw)}
+#hubTop .pl svg{width:max(9cqw,46px);height:auto;flex:none;filter:drop-shadow(0 .4cqw .6cqw rgba(0,0,0,.25))}
+#hubTop .pl .rope{width:3cqw;height:.2cqw;background:#666;flex:none}
+#hubTop .pl .ban{position:relative;padding:.7cqw 2.2cqw .7cqw 1.6cqw;background:linear-gradient(#fffdf4,#ffeeb8);border:.25cqw solid #d9a521;color:#5b3a00;font:800 max(1.75cqw,11.5px)/1.2 Nunito,system-ui,sans-serif;
+  clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%);box-shadow:0 .4cqw 1cqw rgba(0,0,0,.2);animation:banW 1.2s ease-in-out infinite alternate}
+#hubTop .pl .ban em{font-style:normal;color:#b15d00}#hubTop .pl .ban u{text-decoration:none;background:#ffd54a;border-radius:.5cqw;padding:0 .4cqw}
+@keyframes plFly{from{transform:translateX(105cqw)}to{transform:translateX(-100%)}}
+@keyframes banW{from{transform:skewY(-1deg)}to{transform:skewY(1deg)}}
+@media (prefers-reduced-motion:reduce){#hubTop .bl,#hubTop .pl{animation-duration:60s}}
 </style>
 <script src="wakelock.js"></script>
 </head>
@@ -1375,6 +1402,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
     <button class="hHot" style="left:31%;top:57.5%;width:37%;height:7%" data-go="bridge/index.html" aria-label="Bridge to Quraan"><i data-t="br"></i></button>
     <button class="hHot" style="left:31%;top:65.65%;width:37%;height:7%" data-go="quran" aria-label="The Qur'an"><i data-t="qn"></i></button>
     <button class="hHot" style="left:31%;top:73.85%;width:37%;height:8.15%" id="hubMicGo" aria-label="Recitation and voice recognition settings"></button>
+    <div id="hubTop" hidden aria-hidden="true"></div>
     <button class="hLearn" id="hubAr" data-learn="ar" hidden style="left:1.6%"><b class="hlI">أ ب</b><span>Arabic<small>العربية</small><i class="hlTag">🎮 Games ⭐</i></span><em></em><i class="hlS s1">✨</i><i class="hlS s2">⭐</i><i class="hlS s3">✨</i><span class="hlBar"><b></b><span></span></span></button>
     <button class="hLearn" id="hubIs" data-learn="is" hidden style="right:1.6%"><b class="hlI">🕌</b><span>Islamic Studies<small>الدراسات الإسلامية</small><i class="hlTag">🎈 Quizzes ⭐</i></span><em></em><i class="hlS s1">✨</i><i class="hlS s2">⭐</i><i class="hlS s3">✨</i><span class="hlBar"><b></b><span></span></span></button>
   </div>
@@ -1419,7 +1447,23 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
     var lft = Math.ceil(window.hubLearnLeft / 60), pc = Math.round(100 * (1 - window.hubLearnLeft / 900));
     [].forEach.call(hub.querySelectorAll('.hlBar'), function (x) { x.querySelector('b').style.width = pc + '%'; x.querySelector('span').textContent = '📖 ' + lft + ' min to go'; });
   }
-  function show() { fill(); hub.hidden = false; }
+  function show() { fill(); hub.hidden = false; if (window.hubTopLoad) window.hubTopLoad(); }
+  // the madrasah's top 5s (the app fills them in for pupils signed in to a class)
+  window.hubTopDraw = function (T) {
+    var el = document.getElementById('hubTop'); if (!el) return;
+    if (!T || !(T.ar.length || T.is.length || T.qn.length)) { el.hidden = true; el.innerHTML = ''; return; }
+    var key = JSON.stringify([T.ar, T.is, T.qn]); if (el.dataset.k === key && !el.hidden) return; el.dataset.k = key;
+    var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var short = function (n) { var w = String(n).trim().split(/\s+/); return w.length > 1 ? w[0] + ' ' + w[w.length - 1][0] + '.' : w[0]; };
+    var h = '', xs = { ar: [6, 14, 22, 10, 18], is: [94, 86, 78, 90, 82] };
+    ['ar', 'is'].forEach(function (k) {
+      T[k].forEach(function (x, i) { h += '<div class="bl ' + k + (x.me ? ' me' : '') + '" style="left:' + xs[k][i] + '%;animation-delay:' + (i * 3 + (k === 'is' ? 1.5 : 0)) + 's"><b><i>' + (i + 1) + '</i>' + esc(short(x.n)) + '</b></div>'; });
+      if (T[k].length) h += '<span class="cap ' + k + '">' + (k === 'ar' ? '⭐ Arabic top 5' : '⭐ Islamic Studies top 5') + '</span>';
+    });
+    if (T.qn.length) h += '<div class="pl"><svg viewBox="0 0 120 60"><path d="M8 30c0-4 6-7 14-7h58l22-15h10l-12 20 18 2c3 0 5 2 5 2s-2 2-5 2l-18 2 12 20h-10L80 37H22c-8 0-14-3-14-7z" fill="#f5f7fb" stroke="#3a5a8c" stroke-width="2.5"/><path d="M58 30L44 8h10l22 22-22 22H44z" fill="#3f8efc"/><circle cx="30" cy="29" r="2.6" fill="#3a5a8c"/><circle cx="40" cy="29" r="2.6" fill="#3a5a8c"/><circle cx="20" cy="29" r="2.6" fill="#3a5a8c"/><path d="M8 30h8" stroke="#ef476f" stroke-width="4"/></svg><span class="rope"></span><span class="ban">📖 <em>Top in the Qur’an this month:</em> '
+      + T.qn.map(function (x, i) { return (x.me ? '<u>' : '') + (i + 1) + '. ' + esc(short(x.n)) + (x.me ? '</u>' : ''); }).join(' · ') + '</span></div>';
+    el.innerHTML = h; el.hidden = false;
+  };
   function quran(quiet) { hub.hidden = true; go(); if (!quiet) try { history.pushState({ hub: 1 }, ''); } catch (e) {} }
   // "skip this menu": straight to the Qur'an at the last page read; the same switch is in Settings
   function skipGet() { try { return localStorage.getItem('qr.hubSkip') === '1'; } catch (e) { return false; } }
