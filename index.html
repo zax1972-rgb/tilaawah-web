@@ -1367,8 +1367,8 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
 /* the madrasah's top 5s (pupils and teachers): glossy balloons in the Arabic (pink) and Islamic Studies (green) colours; a plane towing a banner with the Qur'an's top 5 */
 #hubTop{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:18px;z-index:3}
 #hubTop[hidden]{display:none}
-#hubTop .bl{position:absolute;bottom:0;--z:1;width:calc(max(10cqw,56px) * var(--z));aspect-ratio:100/190;margin-left:calc(min(-5cqw,-28px) * var(--z));transform:translateY(102%);animation:blUp 16s linear infinite;opacity:0;filter:drop-shadow(0 .5cqw .7cqw rgba(0,0,0,.28))}
-#hubTop .bl svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#hubTop .bl{position:absolute;bottom:0;--z:1;width:max(10cqw,56px);aspect-ratio:100/190;margin-left:min(-5cqw,-28px);transform:translateY(102%);animation:blUp 16s linear infinite;opacity:0;filter:drop-shadow(0 .5cqw .7cqw rgba(0,0,0,.28))}
+#hubTop .bl svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;transform:scale(var(--z));transform-origin:50% 100%}
 #hubTop .bl .str{transform-origin:50px 106px;animation:blStr 2.6s ease-in-out infinite alternate}
 #hubTop .bl.me svg .body{stroke:#ffd23f;stroke-width:3}
 #hubTop .bl text{font-family:Nunito,system-ui,sans-serif;font-weight:900;fill:#fff;paint-order:stroke;stroke-linejoin:round}
@@ -1489,7 +1489,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
         + '<path d="M72 88 Q81 79 85 66" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="3" stroke-linecap="round"/></svg>';
     };
     var Z = [1.4, 1.2, 1.05, .92, .82];   // 1st place biggest
-    var xs = { ar: [11, 20, 27, 14, 23], is: [89, 80, 73, 86, 77] };
+    var xs = { ar: [13, 26, 13, 26, 13], is: [87, 74, 87, 74, 87] };   // two even lanes each side
     ['ar', 'is'].forEach(function (k) {
       T[k].forEach(function (x, i) { h += '<div class="bl ' + k + (x.me ? ' me' : '') + '" style="--z:' + Z[i] + ';left:' + xs[k][i] + '%;animation-delay:' + (i * 3.2 + (k === 'is' ? 1.6 : 0)) + 's">' + balloon(k, i + 1, short(x.n), x.y) + '</div>'; });
       if (T[k].length) h += '<span class="cap ' + k + '">' + (k === 'ar' ? '⭐ Arabic top 5' : '⭐ Islamic Studies top 5') + '</span>';
@@ -1507,26 +1507,29 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
       + '<g class="prop"><ellipse cx="9" cy="49" rx="2.6" ry="24" fill="rgba(60,60,60,.32)"/><rect x="7.6" y="27" width="2.8" height="44" rx="1.4" fill="rgba(40,40,40,.55)"/></g>'
       + '</svg>';
     function banner(list) {
-      var parts = [{ t: '📖 ', c: '#5b3a00' }, { t: 'Top in the Qur’an this month', c: '#a34f00' }];
-      list.forEach(function (x, i) { parts.push({ t: '   ' + (i + 1) + '. ', c: '#2f6fe0' }); parts.push({ t: short(x.n), c: x.me ? '#c2185b' : '#5b3a00' }); });
-      var txt = parts.map(function (p) { return p.t; }).join(''), cv = document.createElement('canvas').getContext('2d'); cv.font = '800 24px Nunito, system-ui, sans-serif';
-      var tw = Math.ceil(cv.measureText(txt).width) + 12, W = tw + 64, H = 78, A = 5, P = 150, N = Math.ceil(W / 8);
+      var cv = document.createElement('canvas').getContext('2d'), mw = function (t, f) { cv.font = (f || '800 24px') + ' Nunito, system-ui, sans-serif'; return cv.measureText(t).width; };
+      var title = '📖 Top in the Qur’an this month', tW = mw(title), lab = list.map(function (x, i) { return (i + 1) + '. ' + short(x.n); });
+      var slot = Math.ceil(Math.max.apply(null, lab.map(function (t) { return mw(t); }).concat(list.map(function (x) { return mw(x.y || '', '800 12px'); })))) + 40, x0 = 16 + tW + 28;
+      var W = Math.ceil(x0 + list.length * slot + 22), H = 78, A = 5, P = 150, N = Math.ceil(W / 8);
       var edge = function (y0, ph, sgn) { var a = []; for (var i = 0; i <= N; i++) { var x = i * W / N; a.push([x, y0 + sgn * A * Math.sin((x / P + ph) * 2 * Math.PI) * (0.35 + 0.65 * x / W)]); } return a; };
       var cloth = function (ph) { var t = edge(5, ph, 1), b = edge(H - 5, ph, 1).reverse(); t[t.length - 1][0] = W; var tip = [W - 16, H / 2 + A * Math.sin((1 + ph) * 2 * Math.PI)];
         return 'M' + t.map(function (q) { return q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join(' L') + ' L' + tip[0].toFixed(1) + ' ' + tip[1].toFixed(1) + ' L' + b.map(function (q) { return q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join(' L') + 'Z'; };
+      var tl = function (ph) { var a = edge(H / 2 + 9, ph, 1); return 'M' + a.map(function (q) { return q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join(' L'); };
       var low = function (ph) { var a = edge(H / 2 + 23, ph, 1); return 'M' + a.map(function (q) { return q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join(' L'); };
       var mid = function (ph) { var a = edge(H / 2 + 3, ph, 1); return 'M' + a.map(function (q) { return q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join(' L'); };
       var ph = [0, .25, .5, .75, 1], vals = function (f) { return ph.map(f).join(';'); }, id = 'bn' + Math.random().toString(36).slice(2, 7);
       return '<svg class="banS" viewBox="-8 -4 ' + (W + 12) + ' ' + (H + 8) + '"><defs>'
         + '<linearGradient id="' + id + 'g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf6"/><stop offset=".55" stop-color="#fff0c4"/><stop offset="1" stop-color="#f0cf74"/></linearGradient>'
         + '<linearGradient id="' + id + 'f" x1="0" y1="0" x2="' + P + '" y2="0" gradientUnits="userSpaceOnUse" spreadMethod="repeat"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".75" stop-color="#8a5a00" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity=".35"/>'
-        + '</linearGradient><path id="' + id + 'm" d="' + mid(0) + '"><animate attributeName="d" dur="1.4s" repeatCount="indefinite" values="' + vals(mid) + '"/></path><path id="' + id + 'l" d="' + low(0) + '"><animate attributeName="d" dur="1.4s" repeatCount="indefinite" values="' + vals(low) + '"/></path></defs>'
+        + '</linearGradient><path id="' + id + 'm" d="' + mid(0) + '"><animate attributeName="d" dur="1.4s" repeatCount="indefinite" values="' + vals(mid) + '"/></path><path id="' + id + 'l" d="' + low(0) + '"><animate attributeName="d" dur="1.4s" repeatCount="indefinite" values="' + vals(low) + '"/></path><path id="' + id + 't" d="' + tl(0) + '"><animate attributeName="d" dur="1.4s" repeatCount="indefinite" values="' + vals(tl) + '"/></path></defs>'
         + '<rect x="-6" y="-2" width="6" height="' + (H + 4) + '" rx="3" fill="#8a5a2b"/>'
         + '<path d="' + cloth(0) + '" fill="url(#' + id + 'g)" stroke="#d7a531" stroke-width="1.5"><animate attributeName="d" dur="1.4s" repeatCount="indefinite" values="' + vals(cloth) + '"/></path>'
         + '<path d="' + cloth(0) + '" fill="url(#' + id + 'f)"><animate attributeName="d" dur="1.4s" repeatCount="indefinite" values="' + vals(cloth) + '"/><animateTransform attributeName="transform" type="translate" values="0 0;0 0" dur="1.4s" repeatCount="indefinite"/></path>'
-        + '<text font-size="24"><textPath href="#' + id + 'm" startOffset="12">' + parts.map(function (p) { return '<tspan fill="' + p.c + '"' + (p.c === '#2f6fe0' ? ' font-weight="900"' : '') + '>' + esc(p.t).replace(/ /g, '\u00a0') + '</tspan>'; }).join('') + '</textPath></text>'
-        + list.map(function (x, i) { if (!x.y) return ''; var pre = parts.slice(0, 3 + 2 * i).map(function (p) { return p.t; }).join(''), c = 12 + cv.measureText(pre).width + cv.measureText(short(x.n)).width / 2;
-            return '<text font-size="12" font-weight="800" fill="#8a6a2a" text-anchor="middle"><textPath href="#' + id + 'l" startOffset="' + c.toFixed(1) + '">' + esc(x.y) + '</textPath></text>'; }).join('')
+        + '<text font-size="24" fill="#a34f00"><textPath href="#' + id + 't" startOffset="16">' + esc(title) + '</textPath></text>'
+        + list.map(function (x, i) { var c = (x0 + i * slot + slot / 2).toFixed(1);
+            return '<text font-size="24" text-anchor="middle"><textPath href="#' + id + 'm" startOffset="' + c + '"><tspan fill="#2f6fe0" font-weight="900">' + (i + 1) + '.\u00a0</tspan><tspan fill="' + (x.me ? '#c2185b' : '#5b3a00') + '">' + esc(short(x.n)) + '</tspan></textPath></text>'
+              + (x.y ? '<text font-size="12" font-weight="800" fill="#8a6a2a" text-anchor="middle"><textPath href="#' + id + 'l" startOffset="' + c + '">' + esc(x.y) + '</textPath></text>' : '')
+              + (i ? '<line x1="' + (x0 + i * slot).toFixed(1) + '" y1="' + (H / 2 - 10) + '" x2="' + (x0 + i * slot).toFixed(1) + '" y2="' + (H / 2 + 22) + '" stroke="#d7a531" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="2 3"/>' : ''); }).join('')
         + '</svg>';
     }
     var rope = '<svg class="rope" viewBox="0 0 40 46" preserveAspectRatio="none"><path d="M0 23 Q20 10 40 2 M0 23 Q20 36 40 44" stroke="#4a3b2a" stroke-width="2" fill="none" vector-effect="non-scaling-stroke"/></svg>';
