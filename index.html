@@ -1400,6 +1400,25 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
 @keyframes banRip{to{background-position:9cqw 0,0 0;-webkit-mask-position:9cqw 0;mask-position:9cqw 0}}
 @media (prefers-reduced-motion:reduce){#hubTop .bl,#hubTop .pl{animation-duration:60s}#hubTop .pl .ban,#hubTop .pl .prop{animation:none}}
 #hubTop .msg{position:absolute;top:2%;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.92);color:#333;border-radius:99px;padding:4px 12px;font:700 12px Nunito,system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.2);white-space:nowrap}
+
+/* Arabic / Islamic Studies buttons: icon, title, Arabic and the reading counter evenly spaced down the circle */
+#hub .hLearn{justify-content:space-evenly!important;gap:0!important;padding:2.2cqw 1cqw 2.4cqw!important}
+#hub .hLearn.locked .hlI{width:3.8cqw;height:3.8cqw;font-size:2cqw}#hub #hubIs.locked .hlI{font-size:2.3cqw}
+#hub .hLearn>*{margin:0!important}
+#hub .hLearn>span:first-of-type{display:flex;flex-direction:column;align-items:center;gap:.5cqw}
+#hub .hLearn small{margin-top:0!important}
+#hub .hLearn .hlCnt{display:none;flex-direction:column;align-items:center;line-height:1;padding:.45cqw 1.1cqw .5cqw;border-radius:99px;background:rgba(0,0,0,.32);border:.18cqw solid #ffd75e;box-shadow:inset 0 .2cqw .4cqw rgba(0,0,0,.25)}
+#hub .hLearn .hlCnt b{font:900 max(12px,2cqw)/1 'Baloo 2',Nunito,system-ui,sans-serif;color:#ffe27a;letter-spacing:.02em}
+#hub .hLearn .hlCnt small{font:800 max(7.5px,.95cqw)/1.1 Nunito,system-ui,sans-serif!important;opacity:.95;margin-top:.15cqw!important;text-transform:uppercase;letter-spacing:.04em}
+#hub .hLearn.locked .hlCnt{display:flex}
+#hub .hLearn .hlRing{display:none;position:absolute;inset:-1.1cqw;border-radius:50%;pointer-events:none;
+  background:conic-gradient(#ffd75e calc(var(--pc,0) * 1%),rgba(255,255,255,.28) 0);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - .75cqw),#000 calc(100% - .7cqw));mask:radial-gradient(farthest-side,transparent calc(100% - .75cqw),#000 calc(100% - .7cqw))}
+#hub .hLearn.locked .hlRing{display:block}
+#hub #hubIs.locked>span:first-of-type{font-size:max(9.5px,1.45cqw);line-height:1}#hub #hubIs.locked small{font-size:max(8px,1.15cqw)}
+#hub .hLearn.locked .hlCnt b{font-size:max(11px,1.75cqw)}#hub #hubIs.locked .hlCnt{padding:.35cqw 1cqw .4cqw}
+#hub .hLearn .hlBar{display:none!important}
+@media (max-width:700px){#hub .hLearn{padding:9px 4px 11px!important}#hub .hLearn.locked .hlI{width:20px;height:20px;font-size:10px}#hub #hubIs.locked .hlI{font-size:12px}#hub .hLearn>span:first-of-type{gap:2px}#hub .hLearn .hlCnt{padding:2px 7px 3px;border-width:1px}#hub .hLearn .hlRing{inset:-6px;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3.5px))}}
 </style>
 <script src="wakelock.js"></script>
 </head>
@@ -1413,8 +1432,8 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
     <button class="hHot" style="left:31%;top:65.65%;width:37%;height:7%" data-go="quran" aria-label="The Qur'an"><i data-t="qn"></i></button>
     <button class="hHot" style="left:31%;top:73.85%;width:37%;height:8.15%" id="hubMicGo" aria-label="Recitation and voice recognition settings"></button>
     <div id="hubTop" hidden aria-hidden="true"></div>
-    <button class="hLearn" id="hubAr" data-learn="ar" hidden style="left:1.6%"><b class="hlI">أ ب</b><span>Arabic<small>العربية</small><i class="hlTag">🎮 Games ⭐</i></span><em></em><i class="hlS s1">✨</i><i class="hlS s2">⭐</i><i class="hlS s3">✨</i><span class="hlBar"><b></b><span></span></span></button>
-    <button class="hLearn" id="hubIs" data-learn="is" hidden style="right:1.6%"><b class="hlI">🕌</b><span>Islamic Studies<small>الدراسات الإسلامية</small><i class="hlTag">🎈 Quizzes ⭐</i></span><em></em><i class="hlS s1">✨</i><i class="hlS s2">⭐</i><i class="hlS s3">✨</i><span class="hlBar"><b></b><span></span></span></button>
+    <button class="hLearn" id="hubAr" data-learn="ar" hidden style="left:1.6%"><b class="hlI">أ ب</b><span>Arabic<small>العربية</small><i class="hlTag">🎮 Games ⭐</i></span><em></em><i class="hlS s1">✨</i><i class="hlS s2">⭐</i><i class="hlS s3">✨</i><span class="hlCnt" aria-live="polite"><b></b><small>min to go</small></span><span class="hlRing"></span></button>
+    <button class="hLearn" id="hubIs" data-learn="is" hidden style="right:1.6%"><b class="hlI">🕌</b><span>Islamic Studies<small>الدراسات الإسلامية</small><i class="hlTag">🎈 Quizzes ⭐</i></span><em></em><i class="hlS s1">✨</i><i class="hlS s2">⭐</i><i class="hlS s3">✨</i><span class="hlCnt" aria-live="polite"><b></b><small>min to go</small></span><span class="hlRing"></span></button>
   </div>
   <p class="hLearnMsg" id="hubLearnMsg" hidden></p>
   <div class="hBody">
@@ -1455,7 +1474,8 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
     ['hubAr', 'hubIs'].forEach(function (id) { var b = document.getElementById(id); b.hidden = !show; b.classList.toggle('locked', !open); b.querySelector('em').textContent = open ? '' : '🔒'; });
     window.hubLearnLeft = Math.max(0, 900 - ((d.t || 0) - (d.qg || 0)));
     var lft = Math.ceil(window.hubLearnLeft / 60), pc = Math.round(100 * (1 - window.hubLearnLeft / 900));
-    [].forEach.call(hub.querySelectorAll('.hlBar'), function (x) { x.querySelector('b').style.width = pc + '%'; x.querySelector('span').textContent = '📖 ' + lft + ' min to go'; });
+    // the counter on each button: minutes still to read today, and a gold ring that fills as they read
+    [].forEach.call(hub.querySelectorAll('.hLearn'), function (x) { x.style.setProperty('--pc', pc); x.querySelector('.hlCnt b').textContent = '🔒 ' + lft; x.querySelector('.hlCnt small').textContent = lft === 1 ? 'min to go' : 'mins to go'; x.querySelector('em').textContent = ''; });
   }
   function show() { fill(); hub.hidden = false; if (window.hubTopLoad) window.hubTopLoad(); }
   // the madrasah's top 5s (the app fills them in for pupils signed in to a class)
