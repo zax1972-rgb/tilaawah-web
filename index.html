@@ -1390,6 +1390,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
 @keyframes plFly{from{transform:translateX(105cqw)}to{transform:translateX(-100%)}}
 @keyframes banW{from{transform:skewY(-1deg)}to{transform:skewY(1deg)}}
 @media (prefers-reduced-motion:reduce){#hubTop .bl,#hubTop .pl{animation-duration:60s}}
+#hubTop .msg{position:absolute;top:2%;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.92);color:#333;border-radius:99px;padding:4px 12px;font:700 12px Nunito,system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.2);white-space:nowrap}
 </style>
 <script src="wakelock.js"></script>
 </head>
@@ -1451,6 +1452,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
   // the madrasah's top 5s (the app fills them in for pupils signed in to a class)
   window.hubTopDraw = function (T) {
     var el = document.getElementById('hubTop'); if (!el) return;
+    if (T && T.msg && !(T.ar.length || T.is.length || T.qn.length)) { el.dataset.k = ''; el.innerHTML = '<span class="msg">' + String(T.msg).replace(/[&<>]/g, '') + '</span>'; el.hidden = false; return; }   // (teachers) why nothing shows
     if (!T || !(T.ar.length || T.is.length || T.qn.length)) { el.hidden = true; el.innerHTML = ''; return; }
     var key = JSON.stringify([T.ar, T.is, T.qn]); if (el.dataset.k === key && !el.hidden) return; el.dataset.k = key;
     var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };

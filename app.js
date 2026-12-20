@@ -4727,8 +4727,9 @@ async function hubTopLoad(force) {
     const all = S.cls.filter((c) => !lgEx(c) || c.id === myC).flatMap((c) => (c.kids || []).filter((k) => !k.teacher).map((k) => ({ n: k.name || '', ar: pts(k, 'ar'), is: pts(k, 'is'), qn: k.m === m ? (k.rd || 0) : 0, me: c.id === myC && k.id === myS })));
     const top = (f) => all.filter((x) => x[f] > 0).sort((a, b) => b[f] - a[f] || a.n.localeCompare(b.n)).slice(0, 5).map((x) => ({ n: x.n, me: x.me }));
     const T = { who, at: Date.now(), ar: top('ar'), is: top('is'), qn: top('qn') };
+    if (tch && !T.ar.length && !T.is.length && !T.qn.length) T.msg = `Top 5s: no scores yet (${S.cls.length} classes, ${all.length} pupils found)`;
     store.set('hubTop', T); window.hubTopDraw(T);
-  } catch (e) { /* offline: keep the last ones */ }
+  } catch (e) { if (tch) window.hubTopDraw({ ar: [], is: [], qn: [], msg: 'Top 5s could not load: ' + (e.code === 403 ? 'not allowed by the database rules' : e.message) }); }   // pupils: offline, keep the last ones
 }
 window.hubTopLoad = hubTopLoad;
 setTimeout(() => { const h = document.getElementById('hub'); if (h && !h.hidden) hubTopLoad(); }, 2500);
