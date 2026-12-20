@@ -1466,7 +1466,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
   function fill() {
     var d = {}; try { var L = JSON.parse(localStorage.getItem('qr.log')) || {}, n = new Date(), k = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0'); d = L[k] || {}; } catch (e) {}
     var qd = d.qd || 0, br = d.br || 0, all = d.t || 0, qn = Math.max(0, all - qd - br), v = { qd: qd, br: br, qn: qn };
-    [].forEach.call(hub.querySelectorAll('i[data-t]'), function (i) { var s = v[i.dataset.t]; i.hidden = !s; i.textContent = 'Today: ' + fmt(s); });
+    [].forEach.call(hub.querySelectorAll('i[data-t]'), function (i) { var s = v[i.dataset.t] || 0; i.hidden = false; i.textContent = 'Today: ' + fmt(s); });   // Qaaidah, Bridge and Qur'an: today's time, 0 min too
     document.getElementById('hubToday').innerHTML = all ? 'Reading time today: <b>' + fmt(all) + '</b>' : 'Bismillah — let’s begin';
     // Arabic and Islamic Studies: for pupils of a Noor ul Islam class (and teachers); open after 15 minutes of reading today
     var cl = {}, op = {}, fbs = {}; try { cl = JSON.parse(localStorage.getItem('qr.cls')) || {}; op = JSON.parse(localStorage.getItem('qr.opt')) || {}; fbs = JSON.parse(localStorage.getItem('qr.fbS')) || {}; } catch (e) {}
