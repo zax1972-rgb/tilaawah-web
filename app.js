@@ -4764,6 +4764,63 @@ async function fdTeacher(email, password) {
   if (!r.ok || !['owner', 'admin', 'teacher'].includes(role)) throw new Error('That Fruitful Deeds login is not a teacher login, so it cannot be used here.');
   return { name: name || '' };
 }
+// ---------- Super admin ----------
+const SA_OWNER = 'issacs.ganee@noorulislam.org.uk';   // can always get in, and is the only one who can add or remove super admins
+const SA = { cfg: null, tab: 't', q: '', cls: '' };
+const saMail = () => String((FBS.tch && FBS.tch.email) || '').trim().toLowerCase();
+const saList = () => [...new Set([SA_OWNER, ...String((SA.cfg || {}).emails || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean)])];
+const saIs = () => !!FBS.tch && saList().includes(saMail()), saOwner = () => saMail() === SA_OWNER;
+async function saCfg() { try { SA.cfg = fsO(await fsReq('tch', 'GET', '/admin/cfg')); } catch (e) { SA.cfg = { emails: '' }; } return SA.cfg; }
+// each teacher's sign-in is noted (once a day) so super admins can see who uses the app
+async function staffNote() {
+  if (!FBS.tch || store.get('staffDay', '') === today()) return;
+  try { const s = await fbTok('tch'), path = `/staff/${s.uid}`; let first = 0; try { first = fsO(await fsReq('tch', 'GET', path)).first || 0; } catch (e) {}
+    await fsPatch('tch', path, { email: saMail(), name: store.get('tchName', ''), last: Date.now(), first: first || Date.now() }); store.set('staffDay', today()); } catch (e) {}
+}
+const saWhen = (t) => { if (!t) return '—'; const d = new Date(t), td = new Date(); const same = d.toDateString() === td.toDateString(); return same ? 'Today ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: d.getFullYear() === td.getFullYear() ? undefined : 'numeric' }); };
+async function saLoad() {
+  const [staff, cls] = await Promise.all([fsList('tch', '/staff').catch(() => []), fsList('tch', '/classes')]);
+  await Promise.all(cls.map(async (c) => { try { c.kids = (await fsList('tch', `/classes/${c.id}/students`)).filter((k) => !k.teacher); } catch (e) { c.kids = []; } }));
+  SA.staff = staff; SA.classes = cls.sort((a, b) => String(a.name).localeCompare(String(b.name))); SA.at = Date.now();
+}
+function saOpen() {
+  let ov = $('#saOv'); if (!ov) { ov = document.createElement('div'); ov.id = 'saOv'; document.body.appendChild(ov); }
+  ov.classList.add('open'); ov.innerHTML = `<div class="saBar"><h2>⭐ Super admin</h2><button class="btn alt" id="saX">Close</button></div><div id="saBody"><p class="note" style="text-align:center;margin-top:20vh">Loading every teacher and pupil…</p></div>`;
+  $('#saX').onclick = () => ov.classList.remove('open');
+  saLoad().then(saDraw).catch((e) => { $('#saBody').innerHTML = `<p class="note err">${clsEsc(e.code === 403 ? 'Not allowed yet — publish the new database rules (firestore.rules) in Firebase first.' : e.message)}</p>`; });
+}
+function saDraw() {
+  const B = $('#saBody'); if (!B) return;
+  const m = monKey(), pts = (k, x) => { let l = k.lq; try { if (typeof l === 'string') l = JSON.parse(l); } catch (e) { l = null; } return (l && l.s && l.s[x] && l.s[x].p) || 0; };
+  const byOwner = {}; SA.classes.forEach((c) => (byOwner[c.owner] = byOwner[c.owner] || []).push(c));
+  // teachers: everyone who has signed in, plus any class owner not yet seen signing in since this was added
+  const T = SA.staff.map((x) => ({ uid: x.id, name: x.name, email: x.email, first: x.first, last: x.last }));
+  Object.keys(byOwner).forEach((uid) => { if (!T.some((t) => t.uid === uid)) T.push({ uid, name: (byOwner[uid][0] || {}).teacher || '', email: '', first: 0, last: 0 }); });
+  T.sort((a, b) => (b.last || 0) - (a.last || 0));
+  const kids = SA.classes.flatMap((c) => c.kids.map((k) => ({ ...k, cname: c.name, cid: c.id })));
+  const joined = kids.filter((k) => k.dev).length, devN = (k) => (k.dev ? 1 : 0) + String(k.devs || '').split(',').filter(Boolean).length;
+  const tabs = `<div class="lgTabs"><button data-sa="t" class="${SA.tab === 't' ? 'on' : ''}">Teachers (${T.length})</button><button data-sa="s" class="${SA.tab === 's' ? 'on' : ''}">Students (${kids.length})</button><button data-sa="a" class="${SA.tab === 'a' ? 'on' : ''}">Super admins</button></div>`;
+  const sum = `<p class="note">${SA.classes.length} classes · ${T.length} teachers · ${kids.length} pupils (${joined} joined on a device) · updated ${saWhen(SA.at)} <button class="btn alt sm" id="saRe">Refresh</button></p>`;
+  let body = '';
+  if (SA.tab === 't') body = `<table class="saT"><thead><tr><th>Teacher</th><th>Email</th><th>Classes</th><th>Pupils</th><th>First sign-in</th><th>Last sign-in</th></tr></thead><tbody>${T.map((t) => { const cs = byOwner[t.uid] || [];
+      return `<tr><td><b>${clsEsc(t.name || '—')}</b>${saList().includes(String(t.email || '').toLowerCase()) ? ' ⭐' : ''}</td><td>${clsEsc(t.email || '(not signed in since this list began)')}</td><td>${cs.map((c) => clsEsc(c.name)).join(', ') || '—'}</td><td>${cs.reduce((n, c) => n + c.kids.length, 0)}</td><td>${saWhen(t.first)}</td><td>${saWhen(t.last)}</td></tr>`; }).join('')}</tbody></table>`;
+  else if (SA.tab === 's') {
+    const q = SA.q.toLowerCase(), list = kids.filter((k) => (!SA.cls || k.cid === SA.cls) && (!q || String(k.name).toLowerCase().includes(q))).sort((a, b) => String(a.cname).localeCompare(String(b.cname)) || String(a.name).localeCompare(String(b.name)));
+    body = `<div class="row"><input type="search" id="saQ" placeholder="Search a pupil" value="${clsEsc(SA.q)}" style="flex:1"><select id="saC"><option value="">All classes</option>${SA.classes.map((c) => `<option value="${clsEsc(c.id)}"${SA.cls === c.id ? ' selected' : ''}>${clsEsc(c.name)} (${c.kids.length})</option>`).join('')}</select></div>
+      <table class="saT"><thead><tr><th>Pupil</th><th>Class</th><th>Joined</th><th>Devices</th><th>Last active</th><th>Qur'an this month</th><th>Memorised</th><th>Arabic</th><th>Islamic Studies</th></tr></thead><tbody>${list.map((k) =>
+        `<tr><td><b>${clsEsc(k.name)}</b></td><td>${clsEsc(k.cname)}</td><td>${k.dev ? '✓' : '<span class="note">not yet</span>'}</td><td>${devN(k) || '—'}</td><td>${saWhen(k.up)}</td><td>${k.m === m ? fmtRd(k.rd || 0).replace(/<[^>]+>/g, '') : '0 min'}</td><td>${k.m === m ? (k.mem || 0) : 0}</td><td>${pts(k, 'ar')} pts</td><td>${pts(k, 'is')} pts</td></tr>`).join('') || '<tr><td colspan="9" class="note">No pupils found</td></tr>'}</tbody></table>`;
+  } else body = `<p class="note">Super admins can open this page. ${saOwner() ? 'Only you can add or remove them.' : 'Only ' + SA_OWNER + ' can add or remove them.'}</p>
+      <div class="nameList">${saList().map((e) => `<div class="nm">${clsEsc(e)}${e === SA_OWNER ? ' <small>owner</small>' : saOwner() ? ` <button class="btn alt sm" data-sarm="${clsEsc(e)}">Remove</button>` : ''}</div>`).join('')}</div>
+      ${saOwner() ? `<div class="row"><input type="email" id="saAdd" placeholder="teacher@noorulislam.org.uk" style="flex:1"><button class="btn" id="saAddGo">Make super admin</button></div><p class="note err" id="saErr"></p>` : ''}`;
+  B.innerHTML = tabs + sum + body;
+  B.querySelectorAll('[data-sa]').forEach((x) => x.onclick = () => { SA.tab = x.dataset.sa; saDraw(); });
+  $('#saRe').onclick = () => { B.innerHTML = '<p class="note" style="text-align:center;margin-top:20vh">Loading…</p>'; saLoad().then(saDraw).catch((e) => toast(e.message, 5000)); };
+  const q = $('#saQ'); if (q) q.oninput = () => { SA.q = q.value; const pos = q.selectionStart; saDraw(); const q2 = $('#saQ'); q2.focus(); q2.setSelectionRange(pos, pos); };
+  const sc = $('#saC'); if (sc) sc.onchange = () => { SA.cls = sc.value; saDraw(); };
+  const save = async (emails) => { try { await fsPatch('tch', '/admin/cfg', { emails: emails.join(',') }); await saCfg(); saDraw(); } catch (e) { const er = $('#saErr'); if (er) er.textContent = e.code === 403 ? 'Not allowed — publish the new database rules first.' : e.message; } };
+  B.querySelectorAll('[data-sarm]').forEach((x) => x.onclick = () => { if (confirm(`Remove ${x.dataset.sarm} as a super admin?`)) save(saList().filter((e) => e !== SA_OWNER && e !== x.dataset.sarm)); });
+  const ag = $('#saAddGo'); if (ag) ag.onclick = () => { const e = $('#saAdd').value.trim().toLowerCase(); if (!/^[^\s@]+@noorulislam\.org\.uk$/.test(e)) { $('#saErr').textContent = 'Use a @noorulislam.org.uk email address.'; return; } save([...saList().filter((x) => x !== SA_OWNER), e]); };
+}
 async function tchRender() {
   const b = $('#tchBox'); if (!b) return;
   if (!FBS.tch) {
@@ -4818,6 +4875,7 @@ async function tchRender() {
   const S = TC.schools.find((x) => x.id === sid), mine = S.owner === TC.uid, cls = TC.cls.filter((c) => c.school === sid), loose = TC.cls.filter((c) => c.school !== sid);
   if (opt.role !== 'student') setLook(S, store.get('tchName', ''));
   b.innerHTML = `<div class="row acctRow"><span class="note">Signed in as <b>${clsEsc(FBS.tch.email || '')}</b></span><button class="btn alt" id="tOut">Sign out</button><button class="btn alt danger" id="tDel">Delete account</button></div>
+    <div class="row" id="saRow" hidden><button class="btn" id="saGo">⭐ Super admin — all teachers and pupils</button></div>
     <div class="schHead">${S.logo ? `<img src="${clsEsc(S.logo)}" alt="">` : ''}<div><h2>${clsEsc(S.name)}</h2><span class="note">${mine ? 'Your madrasah' : 'You teach here'} · ${cls.length} class${cls.length === 1 ? '' : 'es'}</span></div></div>
     ${mine ? '<div class="row"><button class="btn alt" id="tEdS">Edit name, logo or stamp</button></div>' : ''}
     <div class="row"><label for="tName">Your name for students</label><input type="text" id="tName" placeholder="e.g. Ustaadh Ishaaq" value="${clsEsc(store.get('tchName', ''))}"></div>
@@ -4831,6 +4889,7 @@ async function tchRender() {
   $('#tOut').onclick = tchOut;
   if ($('#tEdS')) $('#tEdS').onclick = () => schForm(S);
   $('#tName').onchange = () => { tchNameSet($('#tName').value).catch((e) => toast(e.message)); };
+  staffNote(); saCfg().then(() => { const r = $('#saRow'); if (r && saIs()) { r.hidden = false; $('#saGo').onclick = saOpen; } });   // (super admins only)
   b.querySelectorAll('#tList .nm').forEach((x) => x.onclick = () => { TC.cur = TC.cls.find((c) => c.id === x.dataset.id); tchClass(); });
   b.querySelectorAll('[data-mv]').forEach((x) => x.onclick = async () => { try { await linkCls(sid, TC.cls.find((c) => c.id === x.dataset.mv)); tchRender(); } catch (e) { $('#tErr').textContent = e.message; } });
   $('#tImp').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) fdImport(f, sid); };
