@@ -4393,6 +4393,7 @@ const lgTch = () => opt.role === 'teacher' && !!FBS.tch;   // teachers see every
 const lgEx = (c) => /^\s*ex[\s-]*(students?|pupils?)\b/i.test((c && c.name) || '');   // the Ex-Students group: only its class total shows to the rest of the madrasah
 document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-fwre]'); if (!b || !window.dayGoalReplay) return;   // today's fireworks again, from the league
   const sh = document.querySelector('.sheet.open, .sheet.on'); if (window.dayGoalReplay()) b.remove(); else toast('No fireworks to replay today — read for 15 minutes!'); });
+const lgMeEx = () => !lgTch() && !!CLS.cid && lgEx({ name: CLS.cname });   // an Ex-Students pupil: sees the classes table and their own members only
 function lgTop(rows, n = 10) { if (lgTch() || rows.length <= n) return rows; const top = rows.slice(0, n), mi = rows.findIndex((r) => r.me); if (mi >= n) top.push({ ...rows[mi], gap: 1, pos: mi + 1 }); return top; }
 function lgView(c, kids, me, at) {
   const m = monKey(), key = LG.tab === 'm' ? 'mem' : 'rd', joined = kids.filter((k) => k.dev);
@@ -4510,7 +4511,7 @@ function schView(S, myCid, mySid) {
   // only your own class shows its pupils; every other class shows just its class total
   const own = (id) => !!id && (lgTch() || id === myCid || (LG.ed && LG.ed.own && LG.ed.own.has(id)) || ((TC && TC.cls) || []).some((c) => c.id === id && c.owner === TC.uid));
   if (LG.cl && !own(LG.cl)) LG.cl = '';
-  if (LG.sv !== 'p') LG.sv = 'c';
+  if (LG.sv !== 'p' || lgMeEx()) LG.sv = 'c';
   const wait = (t) => `<p class="note" style="text-align:center;margin:12vh 0">${S.err ? clsEsc(S.err) : t}</p>`;
   if (!S.cls || Date.now() - (S.at || 0) > LG_CLS_TTL) { schEnsure(S, false); if (!S.cls) return wait('Loading the madrasah league…'); }
   if (!S.sch) { schEnsure(S, false); return wait('Loading the madrasah…'); }
@@ -4534,7 +4535,7 @@ function schView(S, myCid, mySid) {
   return `<div class="lgTitle"><h2>${S.sch.logo ? `<img class="lgLogo" src="${clsEsc(S.sch.logo)}" alt="">` : ''}${clsEsc(S.sch.name || 'Whole school')}</h2><span class="cnt"><svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="3"/><circle cx="5" cy="18" r="3"/><circle cx="19" cy="18" r="3"/><path d="M12 9v4M12 13l-6 4M12 13l6 4" stroke="currentColor" stroke-width="2" fill="none"/></svg>${pupils}</span></div>
     <p class="lgUpd"><b>Last updated:</b> ${clsEsc(when)} <span>(local time)</span> · ${S.cls.length} classes · ${monName(m)}, starts again on ${nextMon(m)}</p>
     
-    <div class="lgTabs sm"><button data-sv="c" class="${byC ? 'on' : ''}">Classes</button><button data-sv="p" class="${byC ? '' : 'on'}">${lgTch() ? 'All pupils' : 'Top 10 pupils'}</button></div>
+    ${lgMeEx() ? '' : `<div class="lgTabs sm"><button data-sv="c" class="${byC ? 'on' : ''}">Classes</button><button data-sv="p" class="${byC ? '' : 'on'}">${lgTch() ? 'All pupils' : 'Top 10 pupils'}</button></div>`}
     <div class="lgTabs sm"><button data-lt="t" class="${LG.tab === 't' ? 'on' : ''}">Reading time</button><button data-lt="m" class="${LG.tab === 'm' ? 'on' : ''}">Memorised</button></div>
     <table class="lgT"><thead><tr><th>Pos</th><th>${byC ? 'Class' : 'Name'}</th><th>${byC ? (LG.tab === 't' ? 'Class total' : 'Class total') : LG.tab === 't' ? 'Time' : 'Āyāt'}</th></tr></thead><tbody>
     ${show.map((r, i) => `${r.gap ? '<tr class="gap"><td colspan="3">⋯</td></tr>' : ''}<tr class="${r.me ? 'me' : ''}${r.id && own(r.id) ? ' clk' : ''}"${r.id && own(r.id) ? ` data-cl="${clsEsc(r.id)}" title="See the pupils"` : ''}><td class="pos">${r.pos || (i < 3 && r.v ? medal(i + 1) : i + 1)}</td><td class="who">${fruitImg(r.f) || `<span class="av" style="background:${col(r.n)}">${clsEsc(ini(r.n))}</span>`}<span class="nm">${clsEsc(r.n)}${r.me ? ` <span class="you">(${byC ? 'your class' : 'you'})</span>` : ''}<small class="sub">${clsEsc(r.sub || '')}</small></span>${r.own ? lgDelB('dc', r.id + '|' + r.n, 'Delete the class ' + r.n) : ''}${r.dk ? lgDelB('dk', r.dk, 'Delete ' + r.n) : ''}${r.id ? '<span class="chev">›</span>' : ''}</td>
@@ -4714,7 +4715,7 @@ async function hubTopLoad(force) {
   if (!window.hubTopDraw) return;
   // a pupil signed in to a class, or a teacher signed in (the whole madrasah); nobody else
   const kid = !!(CLS.cid && CLS.sid && opt.role === 'student'), tch = !kid && !!FBS.tch;
-  if (!kid && !tch) { window.hubTopDraw(null); return; }
+  if ((!kid && !tch) || (kid && lgMeEx())) { window.hubTopDraw(null); return; }   // (Ex-Students: none)
   const who = kid ? 'k:' + CLS.cid + CLS.sid : 't:' + (FBS.tch.uid || ''), C = store.get('hubTop', null);
   if (tch && !hubTopLoad.fresh) { hubTopLoad.fresh = true; force = true; }   // teachers: every time the page is opened or refreshed, the latest top 5s at once (pupils: every 2 hours)
   if (C && C.who === who) window.hubTopDraw(C);
