@@ -1259,8 +1259,9 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
 #hub .hHot:hover{box-shadow:0 0 0 .35cqw #f2c94c}
 #hub .hHot:active{background:#ffffff40;transform:scale(.985)}
 #hub .hHot:focus-visible{outline:3px solid #f2c94c;outline-offset:2px}
-#hub .hHot i{position:absolute;right:2.5%;top:12%;font:600 max(9px,1.25cqw)/1.2 system-ui,sans-serif;color:#1f4d3a;background:#e8f1ea;border:1px solid #bcd6c4;border-radius:999px;padding:.25cqw .8cqw}
-#hub .hHot i[hidden]{display:none}@container (max-width:620px){#hub .hHot i{display:none}}
+#hub .hHot{min-height:0;min-width:0}   /* exactly over each card, however small the menu */
+#hub .hHot i{position:absolute;right:2.5%;top:50%;transform:translateY(-50%);font:600 max(9px,1.25cqw)/1.2 system-ui,sans-serif;color:#1f4d3a;background:#e8f1ea;border:1px solid #bcd6c4;border-radius:999px;padding:.25cqw .8cqw}
+#hub .hHot i[hidden]{display:none}@container (max-width:620px){#hub .hHot i{font-size:max(7px,1.4cqw);padding:1px 5px;border-width:.5px}}   /* small menus (e.g. a phone on its side): the times stay, smaller */
 #hub .hHot{overflow:hidden}
 #hub .hLearn{position:absolute;bottom:2.4%;width:25.5%;height:14.5%;display:flex;align-items:center;gap:1.3cqw;padding:0 1.6cqw 0 1.2cqw;border:.45cqw solid #ffd75e;border-radius:3cqw;cursor:pointer;color:#fff;text-align:left;overflow:visible;isolation:isolate;
   font:800 max(12px,1.95cqw)/1.05 'Baloo 2',system-ui,sans-serif;text-shadow:0 .2cqw 0 #0004;box-shadow:0 .7cqw 0 #0006,0 0 2.2cqw #ffd75e88,inset 0 -.8cqw 0 #0002;animation:hlBob 2.6s ease-in-out infinite;transition:transform .15s}
@@ -1466,7 +1467,8 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
   function fill() {
     var d = {}; try { var L = JSON.parse(localStorage.getItem('qr.log')) || {}, n = new Date(), k = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0'); d = L[k] || {}; } catch (e) {}
     var qd = d.qd || 0, br = d.br || 0, all = d.t || 0, qn = Math.max(0, all - qd - br), v = { qd: qd, br: br, qn: qn };
-    [].forEach.call(hub.querySelectorAll('i[data-t]'), function (i) { var s = v[i.dataset.t] || 0; i.hidden = false; i.textContent = 'Today: ' + fmt(s); });   // Qaaidah, Bridge and Qur'an: today's time, 0 min too
+    var sm = (hub.querySelector('.hPoster') || hub).clientWidth < 620;   // a small menu (phone on its side): the short form
+    [].forEach.call(hub.querySelectorAll('i[data-t]'), function (i) { var s = v[i.dataset.t] || 0; i.hidden = false; i.textContent = (sm ? '⏱ ' : 'Today: ') + fmt(s); });   // Qaaidah, Bridge and Qur'an: today's time, 0 min too
     document.getElementById('hubToday').innerHTML = all ? 'Reading time today: <b>' + fmt(all) + '</b>' : 'Bismillah — let’s begin';
     // Arabic and Islamic Studies: for pupils of a Noor ul Islam class (and teachers); open after 15 minutes of reading today
     var cl = {}, op = {}, fbs = {}; try { cl = JSON.parse(localStorage.getItem('qr.cls')) || {}; op = JSON.parse(localStorage.getItem('qr.opt')) || {}; fbs = JSON.parse(localStorage.getItem('qr.fbS')) || {}; } catch (e) {}
@@ -1479,6 +1481,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
     // the counter on each button: minutes still to read today, and a gold ring that fills as they read
     [].forEach.call(hub.querySelectorAll('.hLearn'), function (x) { x.style.setProperty('--pc', pc); x.querySelector('.hlCnt b').textContent = '🔒 ' + lft; x.querySelector('.hlCnt small').textContent = lft === 1 ? 'min to go' : 'mins to go'; x.querySelector('em').textContent = ''; });
   }
+  addEventListener('resize', function () { if (!hub.hidden) fill(); });   // turning the phone
   function show() { fill(); hub.hidden = false; if (window.hubTopLoad) window.hubTopLoad(); }
   // the madrasah's top 5s (the app fills them in for pupils signed in to a class)
   window.hubTopDraw = function (T) {
