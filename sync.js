@@ -203,7 +203,7 @@
 
   // on opening: fetch anything newer from the other devices first (up to 4 s), then start the app
   const start = async () => {
-    if (M.s && navigator.onLine) { try { await Promise.race([pull(), new Promise((r) => setTimeout(r, 4000))]); } catch (e) {} }
+    if (M.s && navigator.onLine) { const P = pull().then(() => { if (late && pull.got.length) window.dispatchEvent(new CustomEvent('qh-sync', { detail: { keys: pull.got } })); }).catch(() => {}); let late = false; try { await Promise.race([P, new Promise((r) => setTimeout(r, 4000))]); } catch (e) {} late = true; }   // a slow fetch that ends after the app has started still reaches it
     boot().then(() => { render(); push().catch(() => {}); });
   };
   const leave = () => { if (M.s) { clearTimeout(T); T = 0; push().catch(() => {}); } };
@@ -212,7 +212,7 @@
     if (!M.s) return;
     if (document.hidden) return leave();
     if (Date.now() - (M.chk || 0) < 60000) return; M.chk = Date.now();
-    try { await pull(['posW']); if (pull.got.includes('posW')) window.dispatchEvent(new CustomEvent('qh-sync', { detail: { keys: pull.got } })); } catch (e) {}
+    try { await pull(['posW', 'rvPlan']); if (pull.got.length) window.dispatchEvent(new CustomEvent('qh-sync', { detail: { keys: pull.got } })); } catch (e) {}   // the place you were reading and the revision plan
   });
   window.addEventListener('pagehide', leave);
   window.addEventListener('online', () => { if (M.s) push().catch(() => {}); });

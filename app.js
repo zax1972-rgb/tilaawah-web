@@ -3222,6 +3222,8 @@ function holdShow(on) {
 }
 function setMode(m) { opt.mode = m; store.set('opt', opt); document.body.classList.toggle('hidemode', m === 'hide'); $('#mHide').setAttribute('aria-pressed', m === 'hide'); $('#mFollow').setAttribute('aria-pressed', m === 'follow'); $('#bHint .lbl').textContent = m === 'hide' ? 'Show' : 'Hide'; book.classList.toggle('follow', m === 'follow'); paint(); }
 function openSheet(id) { document.querySelectorAll('.sheet').forEach((s) => s.classList.remove('open')); $(id).classList.add('open'); }
+// every panel's Close button works from the moment the page loads (even while the app is still waiting at the opening menu or the first "who are you?")
+document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('.sheet [data-close]'); if (b) b.closest('.sheet').classList.remove('open'); });
 
 // ---------- stats ----------
 // letters in each āyah (for the good-deeds estimate: ten for every letter recited)
@@ -5063,7 +5065,20 @@ async function tchClass() {
 // ---- Revision (all versions but the school one): the juz you know, split over a number of days; one portion a day,
 // done when recited from memory (Memorise / by-heart mode); an email to a chosen address when it is done ----
 const RV = Object.assign({ mj: 0, mk: '0', mAuto: [], juz: [], days: 7, start: '', notify: true, time: '07:00', name: '', email: '', heard: {}, done: {}, pend: [] }, store.get('rvPlan', {}));
-const rvSave = () => store.set('rvPlan', RV);
+// the plan's settings (newest edit wins, by RV.pt) and its progress (added together from every device)
+const RV_PLAN = ['juz', 'custom', 'days', 'start', 'mj', 'mk', 'mAuto', 'notify', 'time', 'name', 'email'];
+function rvAdopt(S) {
+  if (!S) return false; let ch = false;
+  if ((S.pt || 0) > (RV.pt || 0)) { for (const k of RV_PLAN) { if (k in S) RV[k] = S[k]; else delete RV[k]; } RV.pt = S.pt; ch = true; }
+  for (const k of ['done', 'heard', 'looks']) { const a = S[k] || {}, o = RV[k] || (RV[k] = {});
+    for (const x in a) { const v = typeof a[x] === 'number' && typeof o[x] === 'number' ? Math.max(a[x], o[x]) : (o[x] || a[x]); if (o[x] !== v) { o[x] = v; ch = true; } } }
+  return ch;
+}
+function rvSave() { rvAdopt(store.get('rvPlan', null)); store.set('rvPlan', RV); }
+const rvEdited = () => { RV.pt = Date.now(); };   // the user changed the plan itself
+// another device's plan arrived (or this device was opened again): take it, and redraw
+function rvReload() { if (rvAdopt(store.get('rvPlan', null))) { try { rvSync(); } catch (e) {} if ($('#rvBox') && $('#rvBox').closest('.sheet.open')) showRv(); } }
+window.addEventListener('qh-sync', (e) => { if (!e.detail || !e.detail.keys || e.detail.keys.includes('rvPlan')) rvReload(); });
 const rvDK = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 function rvParts() {                                   // the known juz split into RV.days portions of about equal length (whole āyāt)
   const key = (RV.custom ? [...new Set(RV.juz)] : [...new Set(RV.juz)].sort((a, b) => a - b)).join(',') + '/' + RV.days + (RV.custom ? 'c' : '');
@@ -5275,9 +5290,9 @@ function showRv() {
   if (!PP.length) h += set;
   h += `<h3>Progress</h3>${rvChart()}` + mem + who;
   B.innerHTML = h;
-  const ch = () => { rvSave(); rvSync(); showRv(); };
-  $('#rvName').onchange = () => { RV.name = $('#rvName').value.trim(); rvSave(); rvSync(); showRv(); };
-  $('#rvEmail').onchange = () => { const v = $('#rvEmail').value.trim(); if (v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { toast('That email address does not look right'); return; } RV.email = v; rvSave(); rvSend(); showRv(); };
+  const ch = () => { rvEdited(); rvSave(); rvSync(); showRv(); };
+  $('#rvName').onchange = () => { RV.name = $('#rvName').value.trim(); rvEdited(); rvSave(); rvSync(); showRv(); };
+  $('#rvEmail').onchange = () => { const v = $('#rvEmail').value.trim(); if (v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { toast('That email address does not look right'); return; } RV.email = v; rvEdited(); rvSave(); rvSend(); showRv(); };
   B.querySelectorAll('[data-rj]').forEach((x) => (x.onclick = () => { const j = +x.dataset.rj; RV.juz = RV.juz.includes(j) ? RV.juz.filter((y) => y !== j) : [...RV.juz, j]; if (!RV.start) RV.start = dk; ch(); }));
   B.querySelectorAll('[data-ra]').forEach((x) => (x.onclick = () => { const a = x.dataset.ra; RV.juz = a === 'all' ? Array.from({ length: 30 }, (_, j) => j + 1) : a === 'rev' ? [...RV.juz].reverse() : []; if (!RV.start) RV.start = dk; ch(); }));
   B.querySelectorAll('[data-rm]').forEach((x) => (x.onclick = () => { RV.custom = x.dataset.rm === '1'; if (!RV.custom) { RV.juz.sort((a, b) => a - b); RV.days = Math.min(RV.days, 60); } ch(); }));
