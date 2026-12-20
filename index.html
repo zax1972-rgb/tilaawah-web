@@ -1331,7 +1331,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
 #hub .hBody{position:relative;width:100%;display:flex;flex-direction:column;align-items:center}
 #hub .hBody>.hMic{margin-bottom:0}
 #hub .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-#hub .hToday{margin:12px 0 14px}
+#hub .hToday{margin:12px 0 14px;font-size:15px!important;max-width:min(92%,640px);text-align:center;line-height:1.45;border-radius:18px!important;padding:6px 16px!important}
 #hub .hList{display:grid;gap:14px;width:min(100%,560px)}
 #hub .hCard{display:flex;align-items:center;gap:16px;width:100%;text-align:left;padding:16px 18px;border-radius:18px;border:1px solid #d9cfae;background:#fffdf6;color:#1b1b1b;
  cursor:pointer;box-shadow:0 8px 24px #0004;font:inherit;transition:transform .12s,box-shadow .12s}
@@ -1473,6 +1473,8 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
     var tch = op.role === 'teacher' || !!fbs.tch, ex = /ex[\s-]*students?/i.test(cl.cname || ''), show = !!cl.cid || tch, open = tch || ex || (d.t || 0) - (d.qg || 0) >= 900;   // Ex-Students: always open
     ['hubAr', 'hubIs'].forEach(function (id) { var b = document.getElementById(id); b.hidden = !show; b.classList.toggle('locked', !open); b.querySelector('em').textContent = open ? '' : '🔒'; });
     window.hubLearnLeft = Math.max(0, 900 - ((d.t || 0) - (d.qg || 0)));
+    // until they unlock: what to do, in place of "Bismillah — let's begin"
+    if (show && !open) document.getElementById('hubToday').innerHTML = (all ? 'Reading time today: <b>' + fmt(all) + '</b><br>' : '') + 'Read Qaaidah, Bridge or Quraan for 15 minutes to unlock the Arabic and Islamic Studies sections.';
     var lft = Math.ceil(window.hubLearnLeft / 60), pc = Math.round(100 * (1 - window.hubLearnLeft / 900));
     // the counter on each button: minutes still to read today, and a gold ring that fills as they read
     [].forEach.call(hub.querySelectorAll('.hLearn'), function (x) { x.style.setProperty('--pc', pc); x.querySelector('.hlCnt b').textContent = '🔒 ' + lft; x.querySelector('.hlCnt small').textContent = lft === 1 ? 'min to go' : 'mins to go'; x.querySelector('em').textContent = ''; });
