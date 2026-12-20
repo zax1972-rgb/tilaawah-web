@@ -4712,6 +4712,7 @@ async function hubTopLoad(force) {
   const kid = !!(CLS.cid && CLS.sid && opt.role === 'student'), tch = !kid && !!FBS.tch;
   if (!kid && !tch) { window.hubTopDraw(null); return; }
   const who = kid ? 'k:' + CLS.cid + CLS.sid : 't:' + (FBS.tch.uid || ''), C = store.get('hubTop', null);
+  if (tch && !hubTopLoad.fresh) { hubTopLoad.fresh = true; force = true; }   // teachers: every time the page is opened or refreshed, the latest top 5s at once (pupils: every 2 hours)
   if (C && C.who === who) window.hubTopDraw(C);
   if (!force && C && C.who === who && C.v === 2 && Date.now() - C.at < HUBTOP_TTL) return;
   try {
