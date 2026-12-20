@@ -4713,7 +4713,7 @@ async function hubTopLoad(force) {
   if (!kid && !tch) { window.hubTopDraw(null); return; }
   const who = kid ? 'k:' + CLS.cid + CLS.sid : 't:' + (FBS.tch.uid || ''), C = store.get('hubTop', null);
   if (C && C.who === who) window.hubTopDraw(C);
-  if (!force && C && C.who === who && Date.now() - C.at < HUBTOP_TTL) return;
+  if (!force && C && C.who === who && C.v === 2 && Date.now() - C.at < HUBTOP_TTL) return;
   try {
     let S, myC = '', myS = '';
     if (kid) { const L = await lgFetch(false); if (!L.c || !L.c.school) return; S = L.S && L.S.sid === L.c.school ? L.S : { k: 'kid', sid: L.c.school }; myC = CLS.cid; myS = CLS.sid; }
@@ -4724,9 +4724,9 @@ async function hubTopLoad(force) {
     }
     await schFetch(S.k, S.sid, { S, kids: true });
     const m = monKey(), pts = (k, x) => { let l = k.lq; try { if (typeof l === 'string') l = JSON.parse(l); } catch (e) { l = null; } return (l && l.s && l.s[x] && l.s[x].p) || 0; };
-    const all = S.cls.filter((c) => !lgEx(c) || c.id === myC).flatMap((c) => (c.kids || []).filter((k) => !k.teacher).map((k) => ({ n: k.name || '', ar: pts(k, 'ar'), is: pts(k, 'is'), qn: k.m === m ? (k.rd || 0) : 0, me: c.id === myC && k.id === myS })));
-    const top = (f) => all.filter((x) => x[f] > 0).sort((a, b) => b[f] - a[f] || a.n.localeCompare(b.n)).slice(0, 5).map((x) => ({ n: x.n, me: x.me }));
-    const T = { who, at: Date.now(), ar: top('ar'), is: top('is'), qn: top('qn') };
+    const all = S.cls.filter((c) => !lgEx(c) || c.id === myC).flatMap((c) => { const yr = (/year\s*(\d+)/i.exec(c.name || '') || [])[1], y = yr ? 'Year ' + yr : String(c.name || '').slice(0, 16); return (c.kids || []).filter((k) => !k.teacher).map((k) => ({ n: k.name || '', y, ar: pts(k, 'ar'), is: pts(k, 'is'), qn: k.m === m ? (k.rd || 0) : 0, me: c.id === myC && k.id === myS })); });
+    const top = (f) => all.filter((x) => x[f] > 0).sort((a, b) => b[f] - a[f] || a.n.localeCompare(b.n)).slice(0, 5).map((x) => ({ n: x.n, y: x.y, me: x.me }));
+    const T = { v: 2, who, at: Date.now(), ar: top('ar'), is: top('is'), qn: top('qn') };
     if (tch && !T.ar.length && !T.is.length && !T.qn.length) T.msg = `Top 5s: no scores yet (${S.cls.length} classes, ${all.length} pupils found)`;
     store.set('hubTop', T); window.hubTopDraw(T);
   } catch (e) { if (tch) window.hubTopDraw({ ar: [], is: [], qn: [], msg: 'Top 5s could not load: ' + (e.code === 403 ? 'not allowed by the database rules' : e.message) }); }   // pupils: offline, keep the last ones
