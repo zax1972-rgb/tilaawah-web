@@ -1367,15 +1367,13 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
 /* the madrasah's top 5s (pupils and teachers): glossy balloons in the Arabic (pink) and Islamic Studies (green) colours; a plane towing a banner with the Qur'an's top 5 */
 #hubTop{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:18px;z-index:3}
 #hubTop[hidden]{display:none}
-#hubTop .bl{position:absolute;bottom:0;width:max(10cqw,56px);aspect-ratio:100/190;margin-left:min(-5cqw,-28px);transform:translateY(102%);animation:blUp 16s linear infinite;opacity:0;filter:drop-shadow(0 .5cqw .7cqw rgba(0,0,0,.28))}
+#hubTop .bl{position:absolute;bottom:0;--z:1;width:calc(max(10cqw,56px) * var(--z));aspect-ratio:100/190;margin-left:calc(min(-5cqw,-28px) * var(--z));transform:translateY(102%);animation:blUp 16s linear infinite;opacity:0;filter:drop-shadow(0 .5cqw .7cqw rgba(0,0,0,.28))}
 #hubTop .bl svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #hubTop .bl .str{transform-origin:50px 106px;animation:blStr 2.6s ease-in-out infinite alternate}
-#hubTop .bl b{position:absolute;left:8%;right:8%;top:9%;height:42%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;
-  font:800 max(1.45cqw,10px)/1.12 Nunito,system-ui,sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.45);word-break:break-word}
-#hubTop .bl b i{display:grid;place-items:center;width:max(3cqw,19px);height:max(3cqw,19px);margin-bottom:.35cqw;border-radius:50%;font:900 max(1.7cqw,12px)/1 Nunito,system-ui,sans-serif;font-style:normal;
-  color:#6b4200;text-shadow:none;background:radial-gradient(circle at 35% 30%,#fff6c4,#ffd23f 55%,#d99a00);box-shadow:0 1px 3px rgba(0,0,0,.35),inset 0 -1px 2px rgba(0,0,0,.2)}
-#hubTop .bl.me b{color:#fff7c2}
 #hubTop .bl.me svg .body{stroke:#ffd23f;stroke-width:3}
+#hubTop .bl text{font-family:Nunito,system-ui,sans-serif;font-weight:900;fill:#fff;paint-order:stroke;stroke-linejoin:round}
+#hubTop .pl .banS{height:max(6cqw,34px);width:auto;flex:none;overflow:visible;margin-left:-.6cqw}
+#hubTop .pl .banS text{font-family:Nunito,system-ui,sans-serif;font-weight:800}
 @keyframes blUp{0%{transform:translateY(102%) translateX(0) rotate(-3deg);opacity:0}5%{opacity:1}25%{transform:translateY(-60%) translateX(1.4cqw) rotate(3deg)}50%{transform:translateY(-220%) translateX(-1.2cqw) rotate(-3deg)}75%{transform:translateY(-380%) translateX(1.2cqw) rotate(2deg);opacity:1}100%{transform:translateY(-520%) translateX(0) rotate(-2deg);opacity:0}}
 @keyframes blStr{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
 #hubTop .cap{position:absolute;bottom:1.4%;padding:.5cqw 1.3cqw;border-radius:99px;color:#fff;font:800 max(1.4cqw,9.5px)/1.2 Nunito,system-ui,sans-serif;box-shadow:0 .4cqw 1cqw rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.4);border:2px solid rgba(255,255,255,.7)}
@@ -1477,17 +1475,22 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
       + '<linearGradient id="htBlue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5aa0ff"/><stop offset="1" stop-color="#1d4fb8"/></linearGradient>'
       + '<linearGradient id="htGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6f6ff"/><stop offset=".5" stop-color="#7cc3ef"/><stop offset="1" stop-color="#2a6f9e"/></linearGradient>'
       + '</defs></svg>';
-    var balloon = function (k) {
-      return '<svg viewBox="0 0 100 190"><g class="str"><path d="M50 108 C44 122 56 132 50 146 C44 160 56 170 50 188" fill="none" stroke="rgba(70,70,70,.7)" stroke-width="1.6" stroke-linecap="round"/></g>'
-        + '<path d="M45 103 L55 103 L58 110 Q50 113 42 110Z" fill="' + (k === 'ar' ? '#9c1458' : '#0a6b54') + '"/>'
+    // the place and name are printed on the balloon, curving with it
+    var balloon = function (k, n, name) {
+      var dk = k === 'ar' ? '#8e0f4f' : '#06503d', fs = Math.min(15, Math.max(8.5, 128 / Math.max(6, name.length)));
+      return '<svg viewBox="0 0 100 190"><defs><path id="bp' + k + n + '" d="M10 66 Q50 92 90 66"/></defs><g class="str"><path d="M50 108 C44 122 56 132 50 146 C44 160 56 170 50 188" fill="none" stroke="rgba(70,70,70,.7)" stroke-width="1.6" stroke-linecap="round"/></g>'
+        + '<path d="M45 103 L55 103 L58 110 Q50 113 42 110Z" fill="' + dk + '"/>'
         + '<path class="body" d="M50 3 C79 3 96 25 96 51 C96 79 72 100 54 104 Q50 105 46 104 C28 100 4 79 4 51 C4 25 21 3 50 3Z" fill="url(#' + (k === 'ar' ? 'htAr' : 'htIs') + ')"/>'
         + '<path d="M50 3 C79 3 96 25 96 51 C96 79 72 100 54 104 Q50 105 46 104 C28 100 4 79 4 51 C4 25 21 3 50 3Z" fill="url(#htRim)"/>'
-        + '<ellipse cx="31" cy="27" rx="10" ry="15" transform="rotate(-28 31 27)" fill="#fff" opacity=".55"/><ellipse cx="25" cy="44" rx="3" ry="5" transform="rotate(-20 25 44)" fill="#fff" opacity=".45"/>'
-        + '<path d="M70 86 Q80 76 84 62" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="3" stroke-linecap="round"/></svg>';
+        + '<text x="50" y="57" text-anchor="middle" font-size="40" transform="translate(50 46) scale(1 .92) translate(-50 -46)" stroke="' + dk + '" stroke-width="3" fill-opacity=".95">' + n + '</text>'
+        + '<text font-size="' + fs.toFixed(1) + '" stroke="' + dk + '" stroke-width="2.2" fill-opacity=".95"><textPath href="#bp' + k + n + '" startOffset="50%" text-anchor="middle">' + esc(name) + '</textPath></text>'
+        + '<ellipse cx="31" cy="25" rx="10" ry="14" transform="rotate(-28 31 25)" fill="#fff" opacity=".5"/><ellipse cx="22" cy="44" rx="2.6" ry="4.5" transform="rotate(-20 22 44)" fill="#fff" opacity=".4"/>'
+        + '<path d="M72 88 Q81 79 85 66" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="3" stroke-linecap="round"/></svg>';
     };
-    var xs = { ar: [7, 16, 25, 11, 20], is: [93, 84, 75, 89, 80] };
+    var Z = [1.4, 1.2, 1.05, .92, .82];   // 1st place biggest
+    var xs = { ar: [11, 20, 27, 14, 23], is: [89, 80, 73, 86, 77] };
     ['ar', 'is'].forEach(function (k) {
-      T[k].forEach(function (x, i) { h += '<div class="bl ' + k + (x.me ? ' me' : '') + '" style="left:' + xs[k][i] + '%;animation-delay:' + (i * 3.2 + (k === 'is' ? 1.6 : 0)) + 's">' + balloon(k) + '<b><i>' + (i + 1) + '</i>' + esc(short(x.n)) + '</b></div>'; });
+      T[k].forEach(function (x, i) { h += '<div class="bl ' + k + (x.me ? ' me' : '') + '" style="--z:' + Z[i] + ';left:' + xs[k][i] + '%;animation-delay:' + (i * 3.2 + (k === 'is' ? 1.6 : 0)) + 's">' + balloon(k, i + 1, short(x.n)) + '</div>'; });
       if (T[k].length) h += '<span class="cap ' + k + '">' + (k === 'ar' ? '⭐ Arabic top 5' : '⭐ Islamic Studies top 5') + '</span>';
     });
     // a little propeller plane (nose to the left) towing the banner
@@ -1502,9 +1505,28 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
       + '<path d="M20 42 Q8 44 7 49 Q8 55 20 57Z" fill="#e53950" stroke="#a21f33" stroke-width="1"/>'          // nose cone
       + '<g class="prop"><ellipse cx="9" cy="49" rx="2.6" ry="24" fill="rgba(60,60,60,.32)"/><rect x="7.6" y="27" width="2.8" height="44" rx="1.4" fill="rgba(40,40,40,.55)"/></g>'
       + '</svg>';
+    function banner(list) {
+      var parts = [{ t: '📖 ', c: '#5b3a00' }, { t: 'Top in the Qur’an this month', c: '#a34f00' }];
+      list.forEach(function (x, i) { parts.push({ t: '   ' + (i + 1) + '. ', c: '#2f6fe0' }); parts.push({ t: short(x.n), c: x.me ? '#c2185b' : '#5b3a00' }); });
+      var txt = parts.map(function (p) { return p.t; }).join(''), cv = document.createElement('canvas').getContext('2d'); cv.font = '800 24px Nunito, system-ui, sans-serif';
+      var tw = Math.ceil(cv.measureText(txt).width) + 12, W = tw + 64, H = 64, A = 5, P = 150, N = Math.ceil(W / 8);
+      var edge = function (y0, ph, sgn) { var a = []; for (var i = 0; i <= N; i++) { var x = i * W / N; a.push([x, y0 + sgn * A * Math.sin((x / P + ph) * 2 * Math.PI) * (0.35 + 0.65 * x / W)]); } return a; };
+      var cloth = function (ph) { var t = edge(5, ph, 1), b = edge(H - 5, ph, 1).reverse(); t[t.length - 1][0] = W; var tip = [W - 16, H / 2 + A * Math.sin((1 + ph) * 2 * Math.PI)];
+        return 'M' + t.map(function (q) { return q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join(' L') + ' L' + tip[0].toFixed(1) + ' ' + tip[1].toFixed(1) + ' L' + b.map(function (q) { return q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join(' L') + 'Z'; };
+      var mid = function (ph) { var a = edge(H / 2 + 8, ph, 1); return 'M' + a.map(function (q) { return q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join(' L'); };
+      var ph = [0, .25, .5, .75, 1], vals = function (f) { return ph.map(f).join(';'); }, id = 'bn' + Math.random().toString(36).slice(2, 7);
+      return '<svg class="banS" viewBox="-8 -4 ' + (W + 12) + ' ' + (H + 8) + '"><defs>'
+        + '<linearGradient id="' + id + 'g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf6"/><stop offset=".55" stop-color="#fff0c4"/><stop offset="1" stop-color="#f0cf74"/></linearGradient>'
+        + '<linearGradient id="' + id + 'f" x1="0" y1="0" x2="' + P + '" y2="0" gradientUnits="userSpaceOnUse" spreadMethod="repeat"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".75" stop-color="#8a5a00" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity=".35"/>'
+        + '</linearGradient><path id="' + id + 'm" d="' + mid(0) + '"><animate attributeName="d" dur="1.4s" repeatCount="indefinite" values="' + vals(mid) + '"/></path></defs>'
+        + '<rect x="-6" y="-2" width="6" height="' + (H + 4) + '" rx="3" fill="#8a5a2b"/>'
+        + '<path d="' + cloth(0) + '" fill="url(#' + id + 'g)" stroke="#d7a531" stroke-width="1.5"><animate attributeName="d" dur="1.4s" repeatCount="indefinite" values="' + vals(cloth) + '"/></path>'
+        + '<path d="' + cloth(0) + '" fill="url(#' + id + 'f)"><animate attributeName="d" dur="1.4s" repeatCount="indefinite" values="' + vals(cloth) + '"/><animateTransform attributeName="transform" type="translate" values="0 0;0 0" dur="1.4s" repeatCount="indefinite"/></path>'
+        + '<text font-size="24"><textPath href="#' + id + 'm" startOffset="12">' + parts.map(function (p) { return '<tspan fill="' + p.c + '"' + (p.c === '#2f6fe0' ? ' font-weight="900"' : '') + '>' + esc(p.t).replace(/ /g, '\u00a0') + '</tspan>'; }).join('') + '</textPath></text>'
+        + '</svg>';
+    }
     var rope = '<svg class="rope" viewBox="0 0 40 46" preserveAspectRatio="none"><path d="M0 23 Q20 10 40 2 M0 23 Q20 36 40 44" stroke="#4a3b2a" stroke-width="2" fill="none" vector-effect="non-scaling-stroke"/></svg>';
-    if (T.qn.length) h += '<div class="pl"><div class="bob">' + plane + rope + '<span class="ban">📖 <em>Top in the Qur’an this month</em>'
-      + T.qn.map(function (x, i) { return '<s' + (x.me ? ' class="me"' : '') + '><i>' + (i + 1) + '</i>' + esc(short(x.n)) + '</s>'; }).join('') + '</span></div></div>';
+    if (T.qn.length) h += '<div class="pl"><div class="bob">' + plane + rope + banner(T.qn) + '</div></div>';
     el.innerHTML = h; el.hidden = false;
   };
   function quran(quiet) { hub.hidden = true; go(); if (!quiet) try { history.pushState({ hub: 1 }, ''); } catch (e) {} }
