@@ -4689,13 +4689,15 @@ async function pictureData(file, max, ink) {
 // --- first opening: who is using the app? ---
 function roleAsk(force) {
   if (EDITION !== 'school' || (opt.role && !force)) return;
-  clsDlg(`<h3 style="text-align:center">Assalamu alaykum — who is using this app?</h3>
-    <div class="roles"><button class="role" data-r="teacher"><span>👳</span><b>Madrasah teacher</b><small>Make your classes at Noor Ul Islam Primary School</small></button>
-    <button class="role" data-r="student"><span>🎒</span><b>Student of a madrasah</b><small>Join your class with your teacher's code</small></button>
-    <button class="role" data-r="ordinary"><span>📖</span><b>Ordinary user</b><small>Go straight to the Qur'an</small></button></div>
+  clsDlg(`<h3 style="text-align:center">Assalamu alaykum — who are you?</h3>
+    <div class="roles"><button class="role" data-r="teacher"><span>👳</span><b>Are you a teacher at Noor Ul Islam Primary School?</b><small>Sign in, then see the school menu</small></button>
+    <button class="role" data-r="student"><span>🎒</span><b>Are you a student at Noor Ul Islam Primary School?</b><small>Type your class code, then see the school menu</small></button>
+    <button class="role" data-r="ordinary"><span>📖</span><b>Are you an ordinary user?</b><small>Go straight to the Qur'an</small></button></div>
     <p class="note" style="text-align:center">You can change this later in Settings → Student.</p>`, (d) => {
     d.querySelectorAll('.role').forEach((b) => b.onclick = () => {
-      opt.role = b.dataset.r; store.set('opt', opt); clsDlgClose(); roleUi(); hubAfterRole();
+      opt.role = b.dataset.r; store.set('opt', opt); clsDlgClose(); roleUi();
+      if (opt.role === 'ordinary') { window.hubFirst = false; if (window.hubGo) window.hubGo(); return; }   // straight to the mushaf
+      hubAfterRole();
       if (opt.role === 'teacher') tchOpen();
       else if (opt.role === 'student') joinAsk();
     });

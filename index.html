@@ -1420,6 +1420,18 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
 #hub .hLearn.locked .hlCnt b{font-size:max(11px,1.75cqw)}#hub #hubIs.locked .hlCnt{padding:.35cqw 1cqw .4cqw}
 #hub .hLearn .hlBar{display:none!important}
 @media (max-width:700px){#hub .hLearn{padding:9px 4px 11px!important}#hub .hLearn.locked .hlI{width:20px;height:20px;font-size:10px}#hub #hubIs.locked .hlI{font-size:12px}#hub .hLearn>span:first-of-type{gap:2px}#hub .hLearn .hlCnt{padding:2px 7px 3px;border-width:1px}#hub .hLearn .hlRing{inset:-6px;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3.5px))}}
+
+/* ordinary users' page: just the Audio Qaaidah, the Bridge and back to the Qur'an */
+#hub.ord .hPoster,#hub.ord .hLearnMsg,#hub.ord .hSkip,#hub.ord .hToday{display:none!important}
+#hub .hOrd{width:min(100%,640px);margin:10px auto 6px;padding:22px 18px;border-radius:22px;background:linear-gradient(160deg,#0f3d2b,#0b2a1e);box-shadow:0 10px 30px #0006;color:#fff;text-align:center}
+#hub .hOrd[hidden]{display:none}
+#hub .hOrd h2{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 4px;font:800 26px/1.2 Nunito,system-ui,sans-serif}#hub .hOrd h2 img{width:42px;height:42px;border-radius:10px}
+#hub .hOrd p{margin:0 0 16px;color:#cfe8da;font:600 15px/1.4 Nunito,system-ui,sans-serif}
+#hub .hOrd .oc{display:flex;align-items:center;gap:14px;width:100%;margin:10px 0;padding:12px 14px;border-radius:16px;background:#fff;color:#123;text-align:left;box-shadow:0 4px 12px #0004;min-height:0;cursor:pointer;transition:transform .12s}
+#hub .hOrd .oc:hover{transform:translateY(-2px)}#hub .hOrd .oc:active{transform:scale(.98)}
+#hub .hOrd .oc b{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:14px;font-size:26px;box-shadow:inset 0 -3px 0 #0003}
+#hub .hOrd .oc span{flex:1;font:800 18px/1.2 Nunito,system-ui,sans-serif}#hub .hOrd .oc small{display:block;font:600 13.5px/1.3 Nunito,system-ui,sans-serif;color:#567;margin-top:2px}
+#hub .hOrd .oc i{flex:none;font:700 13px/1 system-ui,sans-serif;font-style:normal;color:#1f4d3a;background:#e8f1ea;border:1px solid #bcd6c4;border-radius:999px;padding:5px 10px}
 </style>
 <script src="wakelock.js"></script>
 </head>
@@ -1437,6 +1449,13 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
     <button class="hLearn" id="hubIs" data-learn="is" hidden style="right:1.6%"><b class="hlI">🕌</b><span>Islamic Studies<small>الدراسات الإسلامية</small><i class="hlTag">🎈 Quizzes ⭐</i></span><em></em><i class="hlS s1">✨</i><i class="hlS s2">⭐</i><i class="hlS s3">✨</i><span class="hlCnt" aria-live="polite"><b></b><small>min to go</small></span><span class="hlRing"></span></button>
   </div>
   <p class="hLearnMsg" id="hubLearnMsg" hidden></p>
+  <div class="hOrd" id="hubOrd" hidden>
+    <h2><img src="img/icon-192.png" alt="" onerror="this.remove()">SchoolTilaawah</h2>
+    <p>Learn to read with the Audio Qaaidah, then the Bridge to Quraan.</p>
+    <button class="oc" data-go="qaaidah/index.html"><b style="background:linear-gradient(#f2b632,#c98a00)">📖</b><span>Audio Qaaidah<small>Learn the basics, listen and learn</small></span><i data-t="qd"></i></button>
+    <button class="oc" data-go="bridge/index.html"><b style="background:linear-gradient(#3d9bff,#1565c0)">🌉</b><span>Bridge to Quraan<small>Progress from basic to fluent</small></span><i data-t="br"></i></button>
+    <button class="oc" data-go="quran"><b style="background:linear-gradient(#36b56a,#1b7f43)">📗</b><span>The Qur'an<small>Back to the mushaf</small></span><i data-t="qn"></i></button>
+  </div>
   <div class="hBody">
   <div class="hToday" id="hubToday"></div>
   <div class="hList">
@@ -1482,7 +1501,8 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
     [].forEach.call(hub.querySelectorAll('.hLearn'), function (x) { x.style.setProperty('--pc', pc); x.querySelector('.hlCnt b').textContent = '🔒 ' + lft; x.querySelector('.hlCnt small').textContent = lft === 1 ? 'min to go' : 'mins to go'; x.querySelector('em').textContent = ''; });
   }
   addEventListener('resize', function () { if (!hub.hidden) fill(); });   // turning the phone
-  function show() { fill(); hub.hidden = false; if (window.hubTopLoad) window.hubTopLoad(); }
+  function ordUser() { try { return (JSON.parse(localStorage.getItem('qr.opt')) || {}).role === 'ordinary'; } catch (e) { return false; } }
+  function show() { var o = ordUser(); hub.classList.toggle('ord', o); document.getElementById('hubOrd').hidden = !o; fill(); hub.hidden = false; if (window.hubTopLoad) window.hubTopLoad(); }
   // the madrasah's top 5s (the app fills them in for pupils signed in to a class)
   window.hubTopDraw = function (T) {
     var el = document.getElementById('hubTop'); if (!el) return;
@@ -1577,7 +1597,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
   addEventListener('popstate', function () { if (hub.hidden) show(); });
   addEventListener('pageshow', function (e) { if (e.persisted && !hub.hidden) fill(); });
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#bHub')) show(); });
-  window.hubShow = show;
+  window.hubShow = show; window.hubGo = function () { quran(true); };
   // Microphone and voice recognition for the Qaaidah and Bridge pages (reading.js reads "qr.vr")
   (function () {
     var web = !!(window.SpeechRecognition || window.webkitSpeechRecognition), $ = function (id) { return document.getElementById(id); };
@@ -1598,7 +1618,8 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
     $('vrSt').oninput = function () { c.st = +this.value; save(); };
     draw();
   })();
-  if (/[#&?]quran\b/.test(location.hash + location.search)) quran(); else if (first) hub.hidden = true; else if (skipGet()) quran(true); else fill();
+  // ordinary users: always straight to the mushaf (the home icon brings the Qaaidah and Bridge page)
+  if (/[#&?]quran\b/.test(location.hash + location.search)) quran(); else if (first) hub.hidden = true; else if (skipGet() || ordUser()) quran(true); else fill();
 })();
 </script>
 <div id="surBar" hidden></div>
