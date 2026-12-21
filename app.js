@@ -4393,6 +4393,8 @@ const lgTch = () => opt.role === 'teacher' && !!FBS.tch;   // teachers see every
 const lgEx = (c) => /^\s*ex[\s-]*(students?|pupils?)\b/i.test((c && c.name) || '');   // the Ex-Students group: only its class total shows to the rest of the madrasah
 document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-fwre]'); if (!b || !window.dayGoalReplay) return;   // today's fireworks again, from the league
   const sh = document.querySelector('.sheet.open, .sheet.on'); if (window.dayGoalReplay()) b.remove(); else toast('No fireworks to replay today — read for 15 minutes!'); });
+const lgSaf = (c) => /safar\s*academy/i.test((c && c.name) || '');   // the Safar Academy class: hidden from the madrasah league; its members see only each other
+const lgMeSaf = () => !!CLS.cid && lgSaf({ name: CLS.cname });
 const lgMeEx = () => !lgTch() && !!CLS.cid && lgEx({ name: CLS.cname });   // an Ex-Students pupil: sees the classes table and their own members only
 function lgTop(rows, n = 10) { if (lgTch() || rows.length <= n) return rows; const top = rows.slice(0, n), mi = rows.findIndex((r) => r.me); if (mi >= n) top.push({ ...rows[mi], gap: 1, pos: mi + 1 }); return top; }
 function lgView(c, kids, me, at) {
@@ -4523,7 +4525,7 @@ function schView(S, myCid, mySid) {
   }
   if (LG.tab === 'a' || LG.tab === 'i') LG.tab = 't';
   const m = monKey(), key = LG.tab === 'm' ? 'mem' : 'rd', val = (k) => (k.m === m ? (k[key] || 0) : 0), byC = LG.sv === 'c';
-  S = { ...S, cls: S.cls.filter((c) => !c.hid || lgTch() || c.id === myCid) };   // classes a teacher has hidden
+  S = { ...S, cls: S.cls.filter((c) => (!c.hid || lgTch() || c.id === myCid) && (lgSaf(c) ? c.id === myCid : !lgMeSaf())) };   // classes a teacher has hidden; Safar Academy (seen only by its own members, who see only it)
   const rows = byC
     ? S.cls.map((c) => { const hidT = c.hid && lgTch(); const j = c.kids ? c.kids.filter((k) => k.dev) : { length: (c.agg && c.agg.n) || 0 }, tot = c.kids ? c.kids.reduce((a, k) => a + val(k), 0) : ((c.agg && c.agg[key]) || 0), avg = j.length ? Math.round(tot / j.length) : 0; return { id: c.id, own: !!(LG.ed && LG.ed.own.has(c.id)), n: c.name + (hidT ? ' (hidden from pupils)' : ''), sub: `${c.teacher ? c.teacher + ' · ' : ''}${j.length} pupil${j.length === 1 ? '' : 's'}${j.length ? ' · ' + (LG.tab === 't' ? fmtRd(avg).replace(/<[^>]+>/g, '') : avg + ' āyāt') + ' each' : ''}`, v: tot, me: c.id === myCid }; })
     : S.cls.filter((c) => !lgEx(c) || lgTch() || c.id === myCid).flatMap((c) => c.kids.filter((k) => !k.teacher && (k.dev || val(k))).map((k) => ({ n: k.name, sub: c.name, v: val(k), me: c.id === myCid && k.id === mySid, f: k.fruit, dk: LG.ed && LG.ed.own.has(c.id) ? c.id + '|' + k.id + '|' + k.name : '' })));
@@ -4695,10 +4697,11 @@ function roleAsk(force) {
   clsDlg(`<h3 style="text-align:center">Assalamu alaykum — who are you?</h3>
     <div class="roles"><button class="role" data-r="teacher"><span>👳</span><b>Are you a teacher at Noor Ul Islam Primary School?</b><small>Sign in, then see the school menu</small></button>
     <button class="role" data-r="student"><span>🎒</span><b>Are you a student at Noor Ul Islam Primary School?</b><small>Type your class code, then see the school menu</small></button>
+    <button class="role" data-r="safar"><span>🌙</span><b>Are you a Safar Academy student?</b><small>Type your class code, then choose the Qaaidah, the Bridge or the Qur'an</small></button>
     <button class="role" data-r="ordinary"><span>📖</span><b>Are you an ordinary user?</b><small>Go straight to the Qur'an</small></button></div>
     <p class="note" style="text-align:center">You can change this later in Settings → Student.</p>`, (d) => {
     d.querySelectorAll('.role').forEach((b) => b.onclick = () => {
-      opt.role = b.dataset.r; store.set('opt', opt); clsDlgClose(); roleUi();
+      const saf = b.dataset.r === 'safar'; opt.role = saf ? 'student' : b.dataset.r; opt.safar = saf; store.set('opt', opt); clsDlgClose(); roleUi();   // Safar Academy pupils are students too
       if (opt.role === 'ordinary') { window.hubFirst = false; if (window.hubGo) window.hubGo(); return; }   // straight to the mushaf
       hubAfterRole();
       if (opt.role === 'teacher') tchOpen();
@@ -4715,7 +4718,7 @@ async function hubTopLoad(force) {
   if (!window.hubTopDraw) return;
   // a pupil signed in to a class, or a teacher signed in (the whole madrasah); nobody else
   const kid = !!(CLS.cid && CLS.sid && opt.role === 'student'), tch = !kid && !!FBS.tch;
-  if ((!kid && !tch) || (kid && lgMeEx())) { window.hubTopDraw(null); return; }   // (Ex-Students: none)
+  if ((!kid && !tch) || (kid && (lgMeEx() || lgMeSaf()))) { window.hubTopDraw(null); return; }   // (Ex-Students: none)
   const who = kid ? 'k:' + CLS.cid + CLS.sid : 't:' + (FBS.tch.uid || ''), C = store.get('hubTop', null);
   if (tch && !hubTopLoad.fresh) { hubTopLoad.fresh = true; force = true; }   // teachers: every time the page is opened or refreshed, the latest top 5s at once (pupils: every 2 hours)
   if (C && C.who === who) window.hubTopDraw(C);
@@ -4730,7 +4733,7 @@ async function hubTopLoad(force) {
     }
     await schFetch(S.k, S.sid, { S, kids: true });
     const m = monKey(), pts = (k, x) => { let l = k.lq; try { if (typeof l === 'string') l = JSON.parse(l); } catch (e) { l = null; } return (l && l.s && l.s[x] && l.s[x].p) || 0; };
-    const all = S.cls.filter((c) => !lgEx(c) || c.id === myC).flatMap((c) => { const yr = (/year\s*(\d+)/i.exec(c.name || '') || [])[1], y = yr ? 'Year ' + yr : String(c.name || '').slice(0, 16); return (c.kids || []).filter((k) => !k.teacher).map((k) => ({ n: k.name || '', y, ar: pts(k, 'ar'), is: pts(k, 'is'), qn: k.m === m ? (k.rd || 0) : 0, me: c.id === myC && k.id === myS })); });
+    const all = S.cls.filter((c) => (!lgEx(c) || c.id === myC) && !lgSaf(c)).flatMap((c) => { const yr = (/year\s*(\d+)/i.exec(c.name || '') || [])[1], y = yr ? 'Year ' + yr : String(c.name || '').slice(0, 16); return (c.kids || []).filter((k) => !k.teacher).map((k) => ({ n: k.name || '', y, ar: pts(k, 'ar'), is: pts(k, 'is'), qn: k.m === m ? (k.rd || 0) : 0, me: c.id === myC && k.id === myS })); });
     const top = (f) => all.filter((x) => x[f] > 0).sort((a, b) => b[f] - a[f] || a.n.localeCompare(b.n)).slice(0, 5).map((x) => ({ n: x.n, y: x.y, me: x.me }));
     const T = { v: 2, who, at: Date.now(), ar: top('ar'), is: top('is'), qn: top('qn') };
     if (tch && !T.ar.length && !T.is.length && !T.qn.length) T.msg = `Top 5s: no scores yet (${S.cls.length} classes, ${all.length} pupils found)`;

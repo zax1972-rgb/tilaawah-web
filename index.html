@@ -1510,7 +1510,9 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
   }
   addEventListener('resize', function () { if (!hub.hidden) fill(); });   // turning the phone
   function ordUser() { try { return (JSON.parse(localStorage.getItem('qr.opt')) || {}).role === 'ordinary'; } catch (e) { return false; } }
-  function show() { var o = ordUser(); hub.classList.toggle('ord', o); document.getElementById('hubOrd').hidden = !o; fill(); hub.hidden = false; if (window.hubTopLoad) window.hubTopLoad(); }
+  // Safar Academy pupils (chose it first time, or are in the Safar Academy class): the Qaaidah / Bridge / Qur'an page, every time
+  function safUser() { try { return !!(JSON.parse(localStorage.getItem('qr.opt')) || {}).safar || /safar\s*academy/i.test((JSON.parse(localStorage.getItem('qr.cls')) || {}).cname || ''); } catch (e) { return false; } }
+  function show() { var sf = safUser(), o = ordUser() || sf; var oh = document.querySelector('#hubOrd h2'), op = document.querySelector('#hubOrd p'); if (oh) oh.lastChild.textContent = sf ? 'Safar Academy' : 'SchoolTilaawah'; if (op) op.textContent = sf ? 'What would you like to read today?' : 'Learn to read with the Audio Qaaidah, then the Bridge to Quraan.'; var oq = document.querySelector('#hubOrd [data-go="quran"] small'); if (oq) oq.textContent = sf ? 'Read, listen and revise' : 'Back to the mushaf'; hub.classList.toggle('ord', o); document.getElementById('hubOrd').hidden = !o; fill(); hub.hidden = false; if (window.hubTopLoad) window.hubTopLoad(); }
   // the madrasah's top 5s (the app fills them in for pupils signed in to a class)
   window.hubTopDraw = function (T) {
     var el = document.getElementById('hubTop'); if (!el) return;
@@ -1627,7 +1629,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
     draw();
   })();
   // ordinary users: always straight to the mushaf (the home icon brings the Qaaidah and Bridge page)
-  if (/[#&?]quran\b/.test(location.hash + location.search)) quran(); else if (first) hub.hidden = true; else if (skipGet() || ordUser()) quran(true); else fill();
+  if (/[#&?]quran\b/.test(location.hash + location.search)) quran(); else if (first) hub.hidden = true; else if (!safUser() && (skipGet() || ordUser())) quran(true); else if (safUser()) show(); else fill();
 })();
 </script>
 <div id="surBar" hidden></div>
