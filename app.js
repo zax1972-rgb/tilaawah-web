@@ -4695,9 +4695,9 @@ async function pictureData(file, max, ink) {
 function roleAsk(force) {
   if (EDITION !== 'school' || (opt.role && !force)) return;
   clsDlg(`<h3 style="text-align:center">Assalamu alaykum — who are you?</h3>
-    <div class="roles"><button class="role" data-r="teacher"><span>👳</span><b>Are you a teacher at Noor Ul Islam Primary School?</b><small>Sign in, then see the school menu</small></button>
-    <button class="role" data-r="student"><span>🎒</span><b>Are you a student at Noor Ul Islam Primary School?</b><small>Type your class code, then see the school menu</small></button>
-    <button class="role" data-r="safar"><span>🌙</span><b>Are you a Safar Academy student?</b><small>Type your class code, then choose the Qaaidah, the Bridge or the Qur'an</small></button>
+    <div class="roles"><button class="role" data-r="teacher"><span class="rLogo"><img src="img/school-logo.png" alt="Noor Ul Islam Primary School logo"><i>👳</i></span><b>Are you a teacher at Noor Ul Islam Primary School?</b><small>Sign in, then see the school menu</small></button>
+    <button class="role" data-r="student"><span class="rLogo"><img src="img/school-logo.png" alt="Noor Ul Islam Primary School logo"><i>🎒</i></span><b>Are you a student at Noor Ul Islam Primary School?</b><small>Type your class code, then see the school menu</small></button>
+    <button class="role" data-r="safar"><span class="rLogo"><img src="img/safar.png" alt="Safar Academy logo" class="rnd"></span><b>Are you a Safar Academy student?</b><small>Type your class code, then choose the Qaaidah, the Bridge or the Qur'an</small></button>
     <button class="role" data-r="ordinary"><span>📖</span><b>Are you an ordinary user?</b><small>Go straight to the Qur'an</small></button></div>
     <p class="note" style="text-align:center">You can change this later in Settings → Student.</p>`, (d) => {
     d.querySelectorAll('.role').forEach((b) => b.onclick = () => {
