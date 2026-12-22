@@ -210,6 +210,16 @@ h2{font-size:22px;color:var(--ink2);margin:22px 0 10px}
 .act.big .go{background:#ffffff2e;color:#fff;width:32px;height:32px}
 @media (max-width:460px){.acts{grid-template-columns:1fr 1fr;gap:10px}.act{grid-template-columns:1fr;grid-template-rows:auto auto auto;padding:14px 12px;row-gap:3px}
   .act i{grid-row:auto;margin-bottom:6px}.act small{grid-column:1}.act .go{display:none}.act.big{grid-template-columns:auto 1fr auto;grid-template-rows:auto auto}.act.big i{grid-row:1/3;margin:0}.act.big small{grid-column:2}.act.big .go{display:grid}}
+
+.mustNote{margin:-4px 0 12px;padding:10px 14px 10px 44px;position:relative;border-radius:16px;background:#fff6df;border:1px solid #f6d58a;color:#6a4500;font-weight:700;font-size:14.5px;line-height:1.4}
+.mustNote::before{content:'!';position:absolute;left:13px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;background:linear-gradient(140deg,#ffd76a,#f0a12e);color:#4a2c00;display:grid;place-items:center;font:800 14px Fredoka,sans-serif}
+.mustNote b{color:#4a2c00}
+.mustNote.done{background:#e3f7ec;border-color:#a9e2c3;color:#185f3d}.mustNote.done::before{content:'✓';background:linear-gradient(140deg,#4fd39a,#1e9e6a);color:#fff}.mustNote.done b{color:#12583a}
+.act.big .t{grid-column:2;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.act .must{font:800 12px/1 Nunito,sans-serif;text-transform:uppercase;letter-spacing:.6px;padding:6px 10px;border-radius:999px;background:linear-gradient(140deg,#ffe08a,#f6b93b);color:#5a3500;box-shadow:0 2px 6px #0002;white-space:nowrap}
+.act.big.done .must{background:#fff;color:#1e9e6a}
+.act.big.done{opacity:.92}
+@media (max-width:460px){.act.big .t{grid-column:2}}
 </style>
 </head>
 <body>
@@ -324,6 +334,11 @@ h2{font-size:22px;color:var(--ink2);margin:22px 0 10px}
     trophy: SV('<path d="M8 4h8v5.5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13.5V17M8.5 20.5h7M9.5 20.5c0-2 1-3.5 2.5-3.5s2.5 1.5 2.5 3.5"/>'),
     go: SV('<path d="M9 6l6 6-6 6"/>'),
   };
+  // the Topic Challenge must be passed to finish a topic: said under the heading and on the challenge itself
+  const mustNote = (ps) => ps
+    ? `<p class="mustNote done"><b>You passed this topic.</b> Play the games or take the Topic Challenge again whenever you like.</p>`
+    : `<p class="mustNote"><b>To finish this topic you must pass the Topic Challenge.</b> Practise with the games, then get every question in the challenge right.</p>`;
+  const chalBtn = (ps) => `<button class="act big${ps ? ' done' : ''}" data-a="test"><i>${ICO.trophy}</i><span class="t">Topic Challenge <b class="must">${ps ? '✓ Passed' : 'Must pass'}</b></span><small>${ps ? 'Passed — take it again any time' : 'You must pass this to finish the topic · get every question right'}</small><em class="go">${ICO.go}</em></button>`;
   function lesson(L) {
     CUR = L; const ps = P.pass[L.id];
     if (SUBJ === 'is') return isLesson(L, ps);
@@ -339,6 +354,7 @@ h2{font-size:22px;color:var(--ink2);margin:22px 0 10px}
       ${gram.length ? `<div class="card"><h3 style="margin-top:0">🧩 Grammar focus</h3><div class="gram">${gram.join(' ')}</div></div>` : ''}
       <div class="card"><h3 style="margin-top:0">📖 Let's read</h3><div class="sent">${L.sent.map((s) => `<button data-say="${esc(s[0])}"><span class="ar" lang="ar">${esc(s[0])}</span><small>${esc(s[1])}</small></button>`).join('')}</div></div>
       <h2>🎮 Play and practise</h2>
+      ${mustNote(ps)}
       <div class="acts">
         <button class="act" data-a="flash"><i>${ICO.flash}</i>Flashcards<small>Turn and learn</small><em class="go">${ICO.go}</em></button>
         <button class="act" data-a="match"><i>${ICO.match}</i>Match up<small>Arabic with English</small><em class="go">${ICO.go}</em></button>
@@ -348,7 +364,7 @@ h2{font-size:22px;color:var(--ink2);margin:22px 0 10px}
         <button class="act" data-a="gap"><i>${ICO.gap}</i>Fill the gap<small>Finish the sentence</small><em class="go">${ICO.go}</em></button>
         <button class="act" data-a="build"><i>${ICO.build}</i>Build it<small>Put the words in order</small><em class="go">${ICO.go}</em></button>
         ${hasSort ? `<button class="act" data-a="sort"><i>${ICO.sort}</i>Sort it<small>${esc(L.sort.map((s) => s.en).join(' or '))}</small><em class="go">${ICO.go}</em></button>` : ''}
-        <button class="act big" data-a="test"><i>${ICO.trophy}</i>Topic Challenge<small>Get everything right to pass the topic</small><em class="go">${ICO.go}</em></button>
+        ${chalBtn(ps)}
       </div>`;
     scrollTo(0, 0);
     $('#main').querySelectorAll('[data-say]').forEach((b) => b.onclick = () => say(b.dataset.say));
@@ -365,6 +381,7 @@ h2{font-size:22px;color:var(--ink2);margin:22px 0 10px}
       <div class="card"><h3 style="margin-top:0">💡 What we learned <small class="note">tap a card to hear it</small></h3><div class="facts">${(L.facts || []).map((f) => `<button class="fact" data-say="${esc(f[1])}"><span class="pic">${esc(f[0])}</span><span>${esc(f[1])}</span></button>`).join('')}</div></div>
       ${has('words') ? `<div class="card"><h3 style="margin-top:0">🔑 Key words</h3><div class="words">${L.words.map((w) => `<button class="kw" data-say="${esc(w[0] + '. ' + w[1])}"><i>${esc(w[2] || '')}</i><b>${A(w[0])}</b><span>${esc(w[1])}</span></button>`).join('')}</div></div>` : ''}
       <h2>🎮 Play and practise</h2>
+      ${mustNote(ps)}
       <div class="acts">
         ${has('words') ? `<button class="act" data-a="flash"><i>${ICO.flash}</i>Key word cards<small>Turn and learn</small><em class="go">${ICO.go}</em></button>
         <button class="act" data-a="match"><i>${ICO.match}</i>Match up<small>Word with meaning</small><em class="go">${ICO.go}</em></button>` : ''}
@@ -373,7 +390,7 @@ h2{font-size:22px;color:var(--ink2);margin:22px 0 10px}
         <button class="act" data-a="balloon"><i>${ICO.balloon}</i>Balloon pop<small>Pop the right answer</small><em class="go">${ICO.go}</em></button>
         ${has('order') ? `<button class="act" data-a="order"><i>${ICO.order}</i>Put in order<small>${esc(L.order.map((o) => o.t).join(' · '))}</small><em class="go">${ICO.go}</em></button>` : ''}
         ${L.sort && L.sort.length >= 2 ? `<button class="act" data-a="sort"><i>${ICO.sort}</i>Sort it<small>${esc(L.sort.map((s) => s.en).join(' or '))}</small><em class="go">${ICO.go}</em></button>` : ''}
-        <button class="act big" data-a="test"><i>${ICO.trophy}</i>Topic Challenge<small>Get everything right to pass the topic</small><em class="go">${ICO.go}</em></button>
+        ${chalBtn(ps)}
       </div>`;
     scrollTo(0, 0);
     $('#main').querySelectorAll('[data-say]').forEach((b) => b.onclick = () => say(b.dataset.say));
