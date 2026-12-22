@@ -3432,6 +3432,7 @@ const firstK = (g) => { if (!FIRSTK) { FIRSTK = new Int32Array(6236).fill(-1); W
 function rangeOf(kind, n) {
   const span = (g0, g1) => { const out = []; for (let s = sOfG(g0); s <= sOfG(g1); s++) out.push({ s, a0: s === sOfG(g0) ? g0 - VOFF[s] + 1 : 1, a1: s === sOfG(g1) ? g1 - VOFF[s] + 1 : ayahCount(s) }); return out; };
   if (kind === 'sel') return span(n[0], n[1]);
+  if (AROUND.includes(kind)) { const r = aroundRange(kind, n); return span(r[0], r[1]); }
   if (kind === 'surah') return [{ s: n, a0: 1, a1: ayahCount(n) }];
   if (kind === 'juz') return span(juzStartG[n - 1], n < 30 ? juzStartG[n] - 1 : 6235);
   if (kind === 'manzil') { const [a, b] = PLANS[7][n - 1]; return span(VOFF[a], b < 114 ? VOFF[b + 1] - 1 : 6235); }
@@ -3449,8 +3450,31 @@ function fromShownPage(kind, n) {
   let j = 0; while (j < 29 && juzStartG[j + 1] <= g0) j++;
   return rangeOf('sel', [g0, j < 29 ? juzStartG[j + 1] - 1 : 6235]);
 }
+// "around this page" choices: the page it was chosen on is kept in LS.at, so the range stays put while the pages turn during playback
+const RUB = [0,32,50,66,81,98,112,130,148,164,183,195,209,225,239,249,259,269,278,289,307,325,344,367,385,405,425,445,463,478,493,504,516,528,550,566,580,592,606,627,640,655,669,680,695,709,719,735,750,765,777,801,824,847,862,883,899,915,929,939,954,984,1000,1018,1041,1070,1095,1109,1124,1142,1160,1181,1200,1220,1235,1253,1268,1280,1294,1309,1327,1345,1356,1374,1389,1416,1434,1453,1478,1496,1513,1533,1556,1580,1602,1625,1648,1672,1696,1711,1725,1741,1759,1777,1802,1851,1901,1930,1951,1975,1990,2011,2029,2051,2078,2098,2127,2156,2171,2190,2214,2238,2271,2308,2348,2402,2430,2458,2483,2511,2533,2565,2595,2613,2632,2654,2673,2708,2747,2791,2811,2825,2843,2855,2875,2907,2932,2983,3042,3112,3159,3185,3214,3240,3263,3280,3302,3327,3340,3365,3385,3409,3439,3462,3490,3513,3533,3550,3563,3583,3592,3615,3629,3651,3674,3700,3732,3764,3809,3870,3932,3990,4021,4065,4089,4110,4133,4153,4173,4198,4226,4242,4264,4284,4298,4322,4348,4381,4430,4484,4510,4530,4554,4577,4600,4612,4625,4656,4705,4758,4809,4854,4901,4979,5053,5090,5104,5117,5136,5156,5177,5191,5217,5229,5241,5271,5323,5393,5447,5494,5551,5609,5672,5758,5829,5884,5948,6023,6090,6154];   // first āyah of each rubʿ al-ḥizb (8 per juz)
+const AROUND = ['pg', 'srh', 'jq', 'jh', 'jz'];
+function pageGs(pg) {                                // the āyāt that begin on a page (an āyah carried over from the page before is left out)
+  const pr = pageRange[pg] || [0, 1]; let k = pr[0];
+  while (k < pr[1] - 1 && W[pr[0] - 1] && W[k].v === W[pr[0] - 1].v) k++;
+  if (k >= pr[1] - 1) k = pr[0];
+  return [W[k].v, W[pr[1] - 1].v];
+}
+function aroundRange(kind, n) {
+  const pg = LS.at != null && pageRange[LS.at] ? LS.at : shown[0], [g0, g1] = pageGs(pg), j = juzOfG(g0), jEnd = j < 30 ? juzStartG[j] - 1 : 6235;
+  if (kind === 'pg') return [g0, g1];
+  if (kind === 'srh') { const s = sOfG(g0); return [VOFF[s], VOFF[s] + ayahCount(s) - 1]; }
+  if (kind === 'jz') return [juzStartG[j - 1], jEnd];
+  const step = kind === 'jq' ? 2 : 4, i = (j - 1) * 8 + (n - 1) * step, last = (kind === 'jq' ? n === 4 : n === 2);
+  return [RUB[i], last ? jEnd : RUB[i + step] - 1];
+}
+const ORD = ['', '1st', '2nd', '3rd', '4th'];
+function aroundName(kind, n) {
+  const pg = LS.at != null && pageRange[LS.at] ? LS.at : shown[0], [g0] = pageGs(pg), j = juzOfG(g0);
+  const nm = kind === 'pg' ? `Page ${pg + 1}` : kind === 'srh' ? `Surah ${NAMES[sOfG(g0) - 1]}` : kind === 'jz' ? `Juz ${j}` : `Juz ${j}, ${ORD[n]} ${kind === 'jq' ? 'quarter' : 'half'}`;
+  return kind === 'srh' ? nm : `${nm} (${selName(aroundRange(kind, n))})`;
+}
 const selName = (r) => { const s0 = sOfG(r[0]), s1 = sOfG(r[1]), a0 = r[0] - VOFF[s0] + 1, a1 = r[1] - VOFF[s1] + 1; return s0 === s1 ? `${NAMES[s0 - 1]} ${a0 === a1 ? a0 : a0 + '–' + a1}` : `${NAMES[s0 - 1]} ${a0} – ${NAMES[s1 - 1]} ${a1}`; };
-const choiceName = (kind, n) => (kind === 'sel' ? selName(n) : kind === 'surah' ? `${NAMES[n - 1]}` : kind === 'juz' ? `Juz ${n}` : kind === 'manzil' ? `Manzil ${n}` : kind === 'here' ? 'From this page on' : 'Whole Qur\'an');
+const choiceName = (kind, n) => (AROUND.includes(kind) ? aroundName(kind, n) : kind === 'sel' ? selName(n) : kind === 'surah' ? `${NAMES[n - 1]}` : kind === 'juz' ? `Juz ${n}` : kind === 'manzil' ? `Manzil ${n}` : kind === 'here' ? 'From this page on' : 'Whole Qur\'an');
 
 // ---- downloads (kept inside the app; play without the internet afterwards) ----
 const haveCache = {};
@@ -3618,7 +3642,7 @@ const webPlayer = {
 let PL = null;   // { items: [{ s, file, from, to, a0, a1 }], title }
 const player = {
   async play(kind = LS.kind, n = LS.n) {
-    const parts = kind === 'sel' ? rangeOf(kind, n) : fromShownPage(kind, n), have = await haveSet(LS.rec, true);
+    const parts = kind === 'sel' || AROUND.includes(kind) ? rangeOf(kind, n) : fromShownPage(kind, n), have = await haveSet(LS.rec, true);
     const got = parts.filter((p) => hasSurah(have, p.s));
     if (!got.length) { lsOpen(); toast('Download this first — tap Download', 3500); return; }
     if (got.length < parts.length) toast(`${parts.length - got.length} surahs are not downloaded yet and will be skipped`, 3500);
@@ -5651,7 +5675,7 @@ function wireMicPress() {
 }
 
 // ---- the Listen panel ----
-function lsOpen() { lsRender(); openSheet('#sListen'); }
+function lsOpen() { if (!player.state().active) { LS.at = shown[0]; saveLS(); } lsRender(); openSheet('#sListen'); }
 function lsProgress() {
   if (!dlJob) return;
   ['#lsProg', '#ssProg'].forEach((id) => { const p = $(id); if (!p) return;
@@ -5690,6 +5714,10 @@ async function lsRender() {
   const haveNote = `<p class="note"><b>${rname}</b> — ${all ? `${all} of 114 surahs are on this device.` : 'nothing downloaded yet.'}${timed(LS.rec) ? '' : ' This reciter has no āyah timings, so the pages will not follow along (the recitation itself is continuous).'}</p>`;
   if (box) {
     box.innerHTML = `${haveNote}
+    <p class="lsH">Around this page</p>
+    <div class="lsKinds lsAround">${(() => { const pg = LS.at != null && pageRange[LS.at] ? LS.at : shown[0], [g0] = pageGs(pg), j = juzOfG(g0), b = (k, n, t, tl) => `<button data-k="${k}" data-n="${n}" class="${LS.kind === k && (LS.n === n || k === 'pg' || k === 'srh' || k === 'jz') ? 'on' : ''}"${tl ? ` title="${tl}"` : ''}>${t}</button>`;
+      return b('pg', 1, 'This page') + b('srh', 1, `This surah · ${NAMES[sOfG(g0) - 1]}`) + `<span class="lsJ">Juz ${j}</span>` + [1, 2, 3, 4].map((q) => b('jq', q, `¼ ${q}`, ORD[q] + ' quarter')).join('') + b('jh', 1, '½ 1', '1st half') + b('jh', 2, '½ 2', '2nd half') + b('jz', 1, `Whole juz ${j}`); })()}</div>
+    <p class="lsH">Or choose</p>
     <div class="lsKinds">${[['surah', 'Surah'], ['juz', 'Juz'], ['manzil', 'Manzil'], ['here', 'From this page'], ['all', 'Whole Qur\'an']].map(([k, t]) => `<button data-k="${k}" class="${LS.kind === k ? 'on' : ''}">${t}</button>`).join('')}</div>
     ${nums ? `<div class="row"><select id="lsN" aria-label="Which">${opts}</select>${LS.kind === 'manzil' ? '<button class="btn alt" id="lsToday">Today\'s manzil</button>' : ''}</div>` : ''}
     <p class="note">${choiceName(LS.kind, LS.n)}: ${got === parts.length ? 'downloaded ✓' : `${got} of ${parts.length} surahs downloaded`}</p>
@@ -5705,6 +5733,7 @@ async function lsRender() {
     const q = (x) => box.querySelector(x);
     recWire(box);
     box.querySelectorAll('.lsKinds button').forEach((b) => (b.onclick = () => {
+      if (AROUND.includes(b.dataset.k)) { LS.kind = b.dataset.k; LS.n = +b.dataset.n; if (!player.state().active) LS.at = shown[0]; saveLS(); lsRender(); return; }
       LS.kind = b.dataset.k; const k = E[Math.min(ptr, E.length - 1)];
       LS.n = LS.kind === 'manzil' ? manzilWeek().today + 1 : LS.kind === 'juz' ? juzOfG(W[k].v) : LS.kind === 'surah' ? W[k].s || 1 : 1; saveLS(); lsRender();
     }));
