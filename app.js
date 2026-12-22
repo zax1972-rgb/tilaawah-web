@@ -5675,7 +5675,7 @@ function wireMicPress() {
 }
 
 // ---- the Listen panel ----
-function lsOpen() { if (!player.state().active) { LS.at = shown[0]; saveLS(); } lsRender(); openSheet('#sListen'); }
+function lsOpen() { if (!player.state().active) { LS.at = shown[0]; saveLS(); } const sc = () => { const x = $('#sListen>div'); if (x) x.scrollTop = 0; }; openSheet('#sListen'); sc(); lsRender().then(sc); }
 function lsProgress() {
   if (!dlJob) return;
   ['#lsProg', '#ssProg'].forEach((id) => { const p = $(id); if (!p) return;
@@ -5694,7 +5694,8 @@ function recWire(box) {
     lsRender();
   }));
   const t = box.querySelector('.lsTimedOnly'); if (t) t.onchange = (e) => { LS.timedOnly = e.target.checked; saveLS(); lsRender(); };
-  const sel = box.querySelector('.recRow.on'); if (sel) sel.scrollIntoView({ block: 'nearest' });
+  const sel = box.querySelector('.recRow.on'), rl = sel && sel.closest('.recList');   // only the reciter list scrolls, not the whole sheet
+  if (sel && rl) { const d = sel.getBoundingClientRect().top - rl.getBoundingClientRect().top; if (d < 0 || d > rl.clientHeight - sel.offsetHeight) rl.scrollTop += d - 8; }
 }
 // The Listen panel holds what to play; the reciter settings (page-turning, repeat, speed, downloads) are in Settings → Reciters.
 // In both, the list of reciters comes last, so nothing is hidden below it.
