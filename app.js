@@ -90,7 +90,7 @@ async function setLayout() {
     W.forEach((w, k) => { w.p = M13.w[4 * k]; }); NP = M13.n;
     pageRange = []; let k = 0;
     for (let p = 1; p <= NP; p++) { const a = k; while (k < W.length && W[k].p === p) k++; pageRange[p] = [a, k]; }
-    for (let s = 1; s <= 114; s++) Q.sp[s - 1] = W[W.findIndex((w) => w.s === s)].p;
+    for (let s = 1; s <= 114; s++) Q.sp[s - 1] = W[sFirstW(s)].p;
     JUZ.forEach((j) => { j[2] = W[W.findIndex((w) => w.s === j[0] && w.a === j[1])].p; });
   } else {
     W.forEach((w) => { w.p = w.p15; }); NP = 604; pageRange = PR15.slice(); Q.sp = SP15.slice(); JUZ.forEach((j, i) => { j[2] = JP15[i]; });
@@ -324,7 +324,7 @@ async function render() {
   if (ILM.on) { ilmInkFinish(); ilmLayout(); ilmRender(); const c = $('#ilmWord'); if (c) c.hidden = true; ILM.wk = -1; }
   store.set('page', page);
   if (posLive) { const pw = pageRange[shown[0]][0]; if (store.get('posW', null) !== pw) store.set('posW', pw); }   // where you are, by word, so it means the same place in every mushaf and on every device
-  [shown[0] - 2, shown[0] - 1, shown[shown.length - 1] + 1, shown[shown.length - 1] + 2].forEach((p) => { if (p >= 1 && p <= NP) { if (IMGM(p)) new Image().src = img13(p); else pageFont(p); } });
+  [shown[0] - 2, shown[0] - 1, shown[shown.length - 1] + 1, shown[shown.length - 1] + 2].forEach((p) => { if (p >= 1 && p <= NP) { if (IMGM(p)) preDecode(img13(p)); else pageFont(p); } });
   if (!document.body.classList.contains('rail')) renderStrip();
 }
 function header() {
@@ -527,7 +527,12 @@ function manzilWeek() {
   const start = new Date(t); start.setDate(t.getDate() - back);
   return { today: back, dates: Array.from({ length: 7 }, (_, i) => { const x = new Date(start); x.setDate(start.getDate() + i); return x; }) };
 }
-const shortDate = (x) => x.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const DTF_SHORT = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }), DTF_HM = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
+const shortDate = (x) => DTF_SHORT.format(x);
+let SFW = null, SFWof = null, SFWn = 0;              // first word of each surah, rebuilt when the mushaf (and so the word list) changes
+const PRE = new Map();                               // decoded neighbouring pages (the last 8), ready for the next turn
+function preDecode(u) { if (PRE.has(u)) { const im = PRE.get(u); PRE.delete(u); PRE.set(u, im); return; } const im = new Image(); im.decoding = 'async'; im.src = u; im.decode().catch(() => {}); PRE.set(u, im); while (PRE.size > 8) PRE.delete(PRE.keys().next().value); }
+function sFirstW(s) { if (SFWof !== W || SFWn !== W.length) { SFW = new Int32Array(116).fill(-1); W.forEach((w, k) => { if (w.s && SFW[w.s] < 0) SFW[w.s] = k; }); SFWof = W; SFWn = W.length; } return SFW[s]; }
 function headerBadges(s) {
   let b = '';
   if (MANZIL[s]) b = `<i class="badge mz">منزل ${arNum(MANZIL[s])}</i>`;    // days and dates are shown only in Go to → Manzil
@@ -579,7 +584,7 @@ function showPlan() {
   $('#planBody').innerHTML = planHTML();
 }
 function openDay(i) {
-  const [a] = PLANS[plan.days][i]; const k = W.findIndex((w) => w.s === a);
+  const [a] = PLANS[plan.days][i]; const k = sFirstW(a);
   page = W[k].p; ptr = eOf[k]; lastHeardW = -1; render(); document.querySelectorAll('.sheet').forEach((x) => x.classList.remove('open'));
 }
 
@@ -631,7 +636,7 @@ function showJuz() {
 function renderStrip() {
   const el = $('#mzStrip'); if (!el || !E.length) return;
   const R = railData(), curS = ptr < E.length ? W[E[ptr]].s : 0;
-  const firstE = eOf[W.findIndex((w) => w.s === R.a)], lastE = R.b < 114 ? eOf[W.findIndex((w) => w.s === R.b + 1)] : E.length;
+  const firstE = eOf[sFirstW(R.a)], lastE = R.b < 114 ? eOf[sFirstW(R.b + 1)] : E.length;
   const inRange = ptr >= firstE && ptr < lastE;
   if (inRange) R.done = Math.max(R.done, ptr - firstE);
   const pct = R.done / R.tot * 100, cur = inRange ? curS : (R.segs.find((x) => x.r < x.w) || R.segs[R.segs.length - 1]).s;
@@ -743,10 +748,12 @@ function railFit() {
   try {
     const H = innerHeight, RLs = getComputedStyle($('#mzRail')), notch = Math.max(0, parseFloat(RLs.paddingLeft) - 8) + Math.max(0, parseFloat(getComputedStyle($('#mzSide')).paddingRight) - 6), bar = ($("#mzRail").clientWidth || 120) - notch;
     let rb = Math.max(30, Math.min(74, (bar - 46) / 2.25, H / 9.5)), rf = Math.max(.8, Math.min(1.7, H / 500, bar / 115));
+    const key = `${innerWidth}x${H}|${Math.round(bar)}|${b.className.includes('tfOn') ? 1 : 0}`, M = store.get('railFit', {}), m = M[key];
+    if (m) { b.style.setProperty('--rb', m[0] + 'px'); b.style.setProperty('--rf', m[1]); renderRail(); if (railAlign()) return; }
     for (let i = 0; i < 30; i++) {
       b.style.setProperty('--rb', rb.toFixed(1) + 'px'); b.style.setProperty('--rf', rf.toFixed(3));
       renderRail();
-      if (railAlign()) break;
+      if (railAlign()) { const k = Object.keys(M); if (k.length > 12) delete M[k[0]]; M[key] = [rb.toFixed(1), rf.toFixed(3)]; store.set('railFit', M); break; }
       if (rb <= 28 && rf <= .72) break;
       rb = Math.max(28, rb - 2); rf = Math.max(.72, rf - .03);
     }
@@ -1932,17 +1939,22 @@ document.addEventListener('input', (e) => { if (e.target && e.target.id === 'tfS
 function tfFit0(P) {
   P.classList.remove('sjScroll');
   if (opt.tfBook === 'root' && !TJ.on) { P.style.fontSize = '13px'; return; }   // root words: a set size (the slider scales it); the page scrolls
-  if ((tfIsSj() || opt.tfBook === 'jal' || opt.tfBook === 'irab' || opt.tfBook === 'asbab' || opt.tfBook === 'ahkam' || opt.tfBook === 'jassas') && !TJ.on) {
-    let lo = 5, hi = 20; P.style.fontSize = hi + 'px'; if (P.scrollHeight <= P.clientHeight + 1) return;
-    for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2; P.style.fontSize = m + 'px'; if (P.scrollHeight <= P.clientHeight + 1) lo = m; else hi = m; }
-    // the long books (al-Jalālayn, the iʿrāb) never shrink below a readable size: past that the page scrolls instead
-    if ((opt.tfBook === 'irab' || opt.tfBook === 'jal' || opt.tfBook === 'asbab' || opt.tfBook === 'ahkam' || opt.tfBook === 'jassas') && lo < 12) lo = 12;
-    P.style.fontSize = lo.toFixed(2) + 'px'; return;
+  const fits = (v) => { P.style.fontSize = v + 'px'; return P.scrollHeight <= P.clientHeight + 1; };
+  // the largest size from lo to hi that fits, found by halving; it starts near the size the previous page needed
+  const best = (lo, hi, key) => {
+    if (fits(hi)) return hi;
+    const pv = TF.fitPrev && TF.fitPrev[key];
+    if (pv > lo && pv < hi) { if (fits(pv)) { lo = pv; hi = Math.min(hi, pv * 1.2); if (!fits(Math.min(hi, pv + .25))) return pv; } else { hi = pv; lo = Math.max(lo, pv * .8); if (fits(lo)) {} else lo = Math.max(5, lo * .8); } }
+    for (let i = 0; i < 8 && hi - lo > .12; i++) { const m = (lo + hi) / 2; if (fits(m)) lo = m; else hi = m; }
+    (TF.fitPrev ||= {})[key] = lo; return lo;
+  };
+  const isLong = TF_BIG[opt.tfBook] || opt.tfBook === 'irab' || opt.tfBook === 'jal' || opt.tfBook === 'asbab' || opt.tfBook === 'ahkam' || opt.tfBook === 'jassas';
+  if ((tfIsSj() || isLong) && !TJ.on) {
+    // the long books (al-Jalālayn, the iʿrāb, the big tafseers) never shrink below a readable size: past that the page scrolls instead
+    if (isLong && !fits(12)) { P.style.fontSize = '12px'; return; }
+    P.style.fontSize = best(isLong ? 12 : 5, 20, opt.tfBook).toFixed(2) + 'px'; return;
   }
-  let lo = 6, hi = 19;
-  P.style.fontSize = hi + 'px'; if (P.scrollHeight <= P.clientHeight + 1) return;
-  for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2; P.style.fontSize = m + 'px'; if (P.scrollHeight <= P.clientHeight + 1) lo = m; else hi = m; }
-  P.style.fontSize = lo.toFixed(2) + 'px';
+  P.style.fontSize = best(6, 19, (TJ.on ? 'tj' : opt.tfBook)).toFixed(2) + 'px';
 }
 function tfUpdate(fresh) {
   // the tafseer is laid on the opposite page itself, so it slides, curls and turns with the pages
@@ -2303,7 +2315,7 @@ function renderRail() {
   const curS = ptr < E.length ? W[E[ptr]].s : 0;
   rail.querySelector('.mzTop').innerHTML = `<b>منزل ${arNum(R.i + 1)}</b><span>${R.done >= R.tot ? 100 : Math.floor(R.done / R.tot * 100)}%</span>`;
   // one continuous bar = share of today's manzil recited; beside it only the current and next surah
-  const firstE = eOf[W.findIndex((w) => w.s === R.a)], lastE = R.b < 114 ? eOf[W.findIndex((w) => w.s === R.b + 1)] : E.length;
+  const firstE = eOf[sFirstW(R.a)], lastE = R.b < 114 ? eOf[sFirstW(R.b + 1)] : E.length;
   const inRange = ptr >= firstE && ptr < lastE;
   // while reading inside today's manzil, where you are now counts: everything before it is done
   if (inRange) R.done = Math.max(R.done, ptr - firstE);
@@ -2341,7 +2353,7 @@ function renderRail() {
   if (!left) { eta = '<b>Manzil complete</b>'; if (!rtime.done && rtime.secs > 0 && listening) { rtime.done = true; store.set('rtimer', rtime); } }
   else if (R.todayW >= 20 && R.secs >= 60) {
     const mins = left / (R.todayW / R.secs) / 60, fin = new Date(Date.now() + mins * 60000);
-    const hm = fin.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    const hm = DTF_HM.format(fin);
     eta = narrow ? `Finish<br><b>${hm}</b><br>${pagesLeft} pages` : `Finish ≈ <b>${hm}</b><br>${fmtMin(Math.max(1, Math.round(mins * 60)))}<br>${pagesLeft} page${pagesLeft === 1 ? '' : 's'} left`;
   } else eta = narrow ? `${pagesLeft} pages left` : `${pagesLeft} pages left<br>Recite a little to estimate the finish time`;
   $('#mzSide .mzEta').innerHTML = eta;
@@ -5410,7 +5422,7 @@ function revToday(dd) {                    // indices of the items set for day d
   return REV.items.map((_, i) => i).filter((i) => Math.floor(i * D / L) === dd);
 }
 function revOpen(it) {
-  const k = it.t === 's' ? W.findIndex((w) => w.s === it.n) : W.findIndex((w) => w.s === JUZ[it.n - 1][0] && w.a === JUZ[it.n - 1][1]);
+  const k = it.t === 's' ? sFirstW(it.n) : W.findIndex((w) => w.s === JUZ[it.n - 1][0] && w.a === JUZ[it.n - 1][1]);
   if (k < 0) return; page = W[k].p; ptr = eOf[k]; lastHeardW = -1; render(); $('#sPlan').classList.remove('open');
 }
 // an item only counts as revised once it has been recited into the app that day (9 in 10 of its āyāt heard)
@@ -6032,7 +6044,7 @@ function buildGo() {
 function wire() {
   $('#mic').onclick = () => listening ? stopListening() : startListening();
   wireMicPress(); micIcon(); if (LS.on && player.state().active) pollPlayer();
-  $('#mzRail').addEventListener('click', (e) => { const g = e.target.closest('[data-rs]'); if (!g) return; const s = +g.dataset.rs; const k = W.findIndex((w) => w.s === s); page = W[k].p; ptr = eOf[k]; lastHeardW = -1; render(); });
+  $('#mzRail').addEventListener('click', (e) => { const g = e.target.closest('[data-rs]'); if (!g) return; const s = +g.dataset.rs; const k = sFirstW(s); page = W[k].p; ptr = eOf[k]; lastHeardW = -1; render(); });
   // the Two pages button is for PC and web; on the phone, turning it sideways does this
   if (IS_PC || !IN_APP) { $('#bView').hidden = false; document.body.classList.add('wide-pc'); }
   else {                                  // tablets and foldables opened out (e.g. Galaxy Fold): the Two pages button too
@@ -6066,7 +6078,7 @@ function wire() {
   $('#mHide').onclick = () => setMode('hide'); $('#mFollow').onclick = () => setMode('follow');
   $('#bGo').onclick = () => { buildGo(); document.querySelectorAll('#tM [data-today]').forEach((b) => b.classList.add('today')); openSheet('#sGo'); requestAnimationFrame(goFit);
     if (EDITION === 'school' && Date.now() - store.get('psAt', 0) > 60000) { const was = JSON.stringify(PS); psLoad(true).then(() => { if (JSON.stringify(PS) !== was) { buildGo(); goFit(); } }); } };   // fresh stamps from Fruitful Deeds
-  $('#tM').onclick = (e) => { const b = e.target.closest('[data-m]'); if (!b) return; const [a] = PLANS[7][+b.dataset.m]; const k = W.findIndex((w) => w.s === a); page = W[k].p; ptr = eOf[k]; lastHeardW = -1; render(); $('#sGo').classList.remove('open'); };
+  $('#tM').onclick = (e) => { const b = e.target.closest('[data-m]'); if (!b) return; const [a] = PLANS[7][+b.dataset.m]; const k = sFirstW(a); page = W[k].p; ptr = eOf[k]; lastHeardW = -1; render(); $('#sGo').classList.remove('open'); };
   $('#bPlan').onclick = () => { showPlan(); planTab(EDITION === 'school' ? store.get('ptab', 'h').replace('r', 'v') : 'v'); openSheet('#sPlan'); const sc = $('#sPlan > div'); if (sc) sc.scrollTop = 0; };
   if (EDITION !== 'school') { $('#planTabs').onclick = (e) => { const b = e.target.closest('[data-t]'); if (b) { store.set('ptabM', b.dataset.t); planTab(b.dataset.t); } }; $('#sPlan h2').textContent = 'Plans';
     setTimeout(() => { try { rvSync(); rvSend(); rvGreet(); const g = window.QRApp && QRApp.takeGo ? QRApp.takeGo() : -1; if (g >= 0) window.__goVerse(g); } catch (e) {} }, 1500); }
@@ -6116,7 +6128,7 @@ function wire() {
   document.querySelectorAll('[data-close]').forEach((b) => b.onclick = () => b.closest('.sheet').classList.remove('open'));
   document.querySelectorAll('.sheet').forEach((s) => s.onclick = (e) => { if (e.target === s) s.classList.remove('open'); });
   document.querySelectorAll('[data-tab]:not(.ptab)').forEach((b) => b.onclick = () => { document.querySelectorAll('[data-tab]:not(.ptab)').forEach((x) => { x.setAttribute('aria-pressed', x === b); $('#' + x.dataset.tab).hidden = x !== b; }); });
-  $('#tS').onclick = (e) => { const b = e.target.closest('[data-s]'); if (!b) return; const s = +b.dataset.s; const k = W.findIndex((w) => w.s === s); page = W[k].p; ptr = eOf[k]; lastHeardW = -1; render(); $('#sGo').classList.remove('open'); };
+  $('#tS').onclick = (e) => { const b = e.target.closest('[data-s]'); if (!b) return; const s = +b.dataset.s; const k = sFirstW(s); page = W[k].p; ptr = eOf[k]; lastHeardW = -1; render(); $('#sGo').classList.remove('open'); };
   $('#tJ').onclick = (e) => { const b = e.target.closest('[data-j]'); if (!b) return; const [s, a] = JUZ[+b.dataset.j]; const k = W.findIndex((w) => w.s === s && w.a === a); page = W[k].p; ptr = eOf[k]; lastHeardW = -1; render(); $('#sGo').classList.remove('open'); };
   $('#pGo').onclick = () => { goPage((+$('#pNum').value || 1) - (IS13() ? 1 : 0)); $('#sGo').classList.remove('open'); };
   $('#eNext').onclick = () => turn(1); $('#ePrev').onclick = () => turn(-1);
@@ -6421,3 +6433,15 @@ window.addEventListener('qh-sync', async () => {
   const p = W[pw].p; if (shown.includes(p) || listening) return;
   page = p; ptr = firstEOnPage(p); lastHeardW = -1; await render(); toast('Opened where you left off on your other device', 3000);
 });
+
+// ---- leaving the app (Android Back on the main screen) ----
+if (window.QRApp && QRApp.exitApp) window.__exitAsk = () => {
+  let sh = $('#sExit');
+  if (!sh) { sh = document.createElement('div'); sh.className = 'sheet'; sh.id = 'sExit';
+    sh.innerHTML = `<div class="exBox" role="dialog" aria-label="Leave the app"><h2>Leave ${EDITION === 'school' ? 'SchoolTilaawah' : 'Tilaawah'}?</h2><p class="note">Your place, reading time and settings are saved.</p>
+      <div class="row exRow"><button class="btn alt" id="exStay">Stay</button><button class="btn" id="exGo">Exit</button></div></div>`;
+    document.body.appendChild(sh);
+    sh.addEventListener('click', (e) => { if (e.target === sh || e.target.id === 'exStay') sh.classList.remove('open'); });
+    sh.querySelector('#exGo').onclick = () => { sh.classList.remove('open'); try { store.set('page', page); } catch (e) {} QRApp.exitApp(); }; }
+  sh.classList.add('open'); setTimeout(() => { const b = sh.querySelector('#exStay'); if (b) b.focus(); }, 50);
+};
