@@ -1499,14 +1499,17 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
     var sm = (hub.querySelector('.hPoster') || hub).clientWidth < 620;   // a small menu (phone on its side): the short form
     [].forEach.call(hub.querySelectorAll('i[data-t]'), function (i) { var s = v[i.dataset.t] || 0; i.hidden = false; i.textContent = (sm ? '⏱ ' : 'Today: ') + fmt(s); });   // Qaaidah, Bridge and Qur'an: today's time, 0 min too
     document.getElementById('hubToday').innerHTML = all ? 'Reading time today: <b>' + fmt(all) + '</b>' : 'Bismillah — let’s begin';
-    // Arabic and Islamic Studies: for pupils of a Noor ul Islam class (and teachers); open after 15 minutes of reading today
+    // Arabic and Islamic Studies: for pupils of a Noor ul Islam class (and teachers); open after 15 minutes of reading today,
+    // or after 5 or 10 minutes, or always, as the owner sets in Fruitful Deeds (qr.learnMin)
+    var lm = 15; try { var lx = JSON.parse(localStorage.getItem('qr.learnMin')); if (lx === 0 || lx === 5 || lx === 10 || lx === 15) lm = lx; } catch (e) {}
+    var NEED = lm * 60;
     var cl = {}, op = {}, fbs = {}; try { cl = JSON.parse(localStorage.getItem('qr.cls')) || {}; op = JSON.parse(localStorage.getItem('qr.opt')) || {}; fbs = JSON.parse(localStorage.getItem('qr.fbS')) || {}; } catch (e) {}
-    var tch = op.role === 'teacher' || !!fbs.tch, ex = /ex[\s-]*students?/i.test(cl.cname || ''), show = !!cl.cid || tch, open = tch || ex || (d.t || 0) - (d.qg || 0) >= 900;   // Ex-Students: always open
+    var tch = op.role === 'teacher' || !!fbs.tch, ex = /ex[\s-]*students?/i.test(cl.cname || ''), show = !!cl.cid || tch, open = tch || ex || NEED === 0 || (d.t || 0) - (d.qg || 0) >= NEED;   // Ex-Students: always open
     ['hubAr', 'hubIs'].forEach(function (id) { var b = document.getElementById(id); b.hidden = !show; b.classList.toggle('locked', !open); b.querySelector('em').textContent = open ? '' : '🔒'; });
-    window.hubLearnLeft = Math.max(0, 900 - ((d.t || 0) - (d.qg || 0)));
+    window.hubLearnLeft = Math.max(0, NEED - ((d.t || 0) - (d.qg || 0)));
     // until they unlock: what to do, in place of "Bismillah — let's begin"
-    if (show && !open) document.getElementById('hubToday').innerHTML = (all ? 'Reading time today: <b>' + fmt(all) + '</b><br>' : '') + 'Read Qaaidah, Bridge or Quraan for 15 minutes to unlock the Arabic and Islamic Studies sections.';
-    var lft = Math.ceil(window.hubLearnLeft / 60), pc = Math.round(100 * (1 - window.hubLearnLeft / 900));
+    if (show && !open) document.getElementById('hubToday').innerHTML = (all ? 'Reading time today: <b>' + fmt(all) + '</b><br>' : '') + 'Read Qaaidah, Bridge or Quraan for ' + lm + ' minutes to unlock the Arabic and Islamic Studies sections.';
+    var lft = Math.ceil(window.hubLearnLeft / 60), pc = NEED ? Math.round(100 * (1 - window.hubLearnLeft / NEED)) : 100;
     // the counter on each button: minutes still to read today, and a gold ring that fills as they read
     [].forEach.call(hub.querySelectorAll('.hLearn'), function (x) { x.style.setProperty('--pc', pc); x.querySelector('.hlCnt b').textContent = '🔒 ' + lft; x.querySelector('.hlCnt small').textContent = lft === 1 ? 'min to go' : 'mins to go'; x.querySelector('em').textContent = ''; });
   }
@@ -1610,6 +1613,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
   addEventListener('pageshow', function (e) { if (e.persisted && !hub.hidden) fill(); });
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#bHub')) show(); });
   window.hubShow = show; window.hubGo = function () { quran(true); };
+  window.hubRefill = function () { if (!hub.hidden) fill(); };   // the unlock time changed (Fruitful Deeds)
   // Microphone and voice recognition for the Qaaidah and Bridge pages (reading.js reads "qr.vr")
   (function () {
     var web = !!(window.SpeechRecognition || window.webkitSpeechRecognition), $ = function (id) { return document.getElementById(id); };

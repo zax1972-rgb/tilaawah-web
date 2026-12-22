@@ -4259,6 +4259,9 @@ async function learnSync(force) {
     if (force || Date.now() - (store.get('relAt', 0)) > 10 * 60000) {
       if (!CLS.school) { const c = fsO(await fsReq('kid', 'GET', `/classes/${CLS.cid}`)); CLS.school = c.school || ''; store.set('cls', CLS); }
       if (CLS.school) { const c = fsO(await fsReq('kid', 'GET', `/schools/${CLS.school}/classes/${CLS.cid}`)); let r = {}; try { r = JSON.parse(c.rel || '{}'); } catch (e) {} store.set('rel', r); store.set('relAt', Date.now()); }
+      // how long pupils must read before Arabic and Islamic Studies open (set by the owner in Fruitful Deeds): 0 = always open, else 5, 10 or 15 minutes
+      if (CLS.school) { try { const sc = fsO(await fsReq('kid', 'GET', `/schools/${CLS.school}`)), lm = sc.learnMin == null ? 15 : +sc.learnMin;
+        if ([0, 5, 10, 15].includes(lm) && lm !== store.get('learnMin', 15)) { store.set('learnMin', lm); if (window.hubRefill) window.hubRefill(); } } catch (e) {} }
     }
   } catch (e) {}
   if (opt.role === 'teacher') return;
