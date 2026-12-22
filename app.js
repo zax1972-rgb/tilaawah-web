@@ -4836,6 +4836,35 @@ async function saBackup(btn) {
   } catch (e) { msg.textContent = e.code === 403 ? 'Not allowed yet — publish the new database rules (firestore.rules) in Firebase first.' : e.message; }
   btn.disabled = false;
 }
+// puts a backup file back (owner only). 'add': only documents that no longer exist; 'all': every document's fields as in the backup. Never deletes.
+async function saRestore(file, mode) {
+  const msg = $('#saRsMsg'), B = $('#saRsB'), say = (t) => { msg.innerHTML = t; };
+  let d; try { d = JSON.parse(await file.text()); } catch (e) { say('That file is not a SchoolTilaawah backup.'); return; }
+  if (!d || d.app !== 'SchoolTilaawah' || !Array.isArray(d.classes)) { say('That file is not a SchoolTilaawah backup.'); return; }
+  const nP = d.classes.reduce((a, c) => a + (c.students || []).length, 0), when = new Date(d.made).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+  if (!confirm(`Restore the backup from ${when}?\n\n${d.classes.length} classes, ${nP} pupils, ${(d.staff || []).length} teachers.\n\n${mode === 'all' ? 'Everything is set back to how it was in the backup.' : 'Only what is missing is put back.'}`)) return;
+  B.classList.add('dis'); let done = 0, made = 0, skip = 0, bad = 0;
+  const enc = (o) => { const f = {}; for (const [k, v] of Object.entries(o)) if (k !== 'id' && k !== 'students' && k !== 'classes' && v != null)
+    f[k] = typeof v === 'number' ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v }) : typeof v === 'boolean' ? { booleanValue: v } : { stringValue: String(v) }; return { fields: f }; };
+  const jobs = [], put = (path, o) => jobs.push(async () => {
+    const body = enc(o), keys = Object.keys(body.fields); if (!keys.length) return;
+    const q = '?' + keys.map((x) => 'updateMask.fieldPaths=' + encodeURIComponent(x)).join('&') + (mode === 'add' ? '&currentDocument.exists=false' : '');
+    try { await fsReq('tch', 'PATCH', path, body, q); made++; }
+    catch (e) { if (e.code === 400 || e.code === 409 || /exist/i.test(e.message)) skip++; else { bad++; if (bad === 1) console.warn('restore', path, e.message); } }
+  });
+  const ok = (id) => typeof id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(id);
+  for (const sc of d.schools || []) { if (!ok(sc.id)) continue; put(`/schools/${sc.id}`, sc); for (const c of sc.classes || []) if (ok(c.id)) put(`/schools/${sc.id}/classes/${c.id}`, c); }
+  for (const c of d.classes) { if (!ok(c.id)) continue; put(`/classes/${c.id}`, c); for (const k of c.students || []) if (ok(k.id)) put(`/classes/${c.id}/students/${k.id}`, k); }
+  for (const t of d.staff || []) if (ok(t.id)) put(`/staff/${t.id}`, t);
+  if (d.admin && typeof d.admin.emails === 'string') put('/admin/cfg', { emails: d.admin.emails });
+  const all = jobs.length; let i = 0;
+  const run = async () => { while (i < all) { const j = jobs[i++]; await j(); done++; if (done % 10 === 0 || done === all) say(`Restoring… ${done} of ${all}`); } };
+  await Promise.all([run(), run(), run(), run()]);
+  B.classList.remove('dis');
+  const fin = bad ? `Finished, but <b>${bad}</b> record${bad === 1 ? '' : 's'} could not be written${bad === all ? ' — publish the latest database rules (firestore.rules) in Firebase first' : ''}. ${made} put back.`
+    : `Done: <b>${made}</b> record${made === 1 ? '' : 's'} put back${mode === 'add' ? `, ${skip} already there were left alone` : ''}. Pupils who were deleted will need a new secret number from their teacher to join on another device.`; say(fin);
+  if (made) saLoad().then(() => { saDraw(); const m = $('#saRsMsg'); if (m) m.innerHTML = fin; }).catch(() => {});
+}
 async function saLoad() {
   const [staff, cls] = await Promise.all([fsList('tch', '/staff').catch(() => []), fsList('tch', '/classes')]);
   await Promise.all(cls.map(async (c) => { try { c.kids = (await fsList('tch', `/classes/${c.id}/students`)).filter((k) => !k.teacher); } catch (e) { c.kids = []; } }));
@@ -4878,7 +4907,12 @@ function saDraw() {
       <p class="note">This is an estimate. The exact figures are in Firebase: <a href="https://console.firebase.google.com/project/quraan-school/firestore/usage" target="_blank" rel="noopener">Firestore → Usage</a>.</p>
       <h3>Backup</h3>
       <p class="note">Download a copy of everything SchoolTilaawah keeps online: the madrasah, every class, every pupil and their totals, the teachers list and the super admins. Keep it somewhere safe (for example your school OneDrive). If anything is ever deleted by mistake, it can be put back from this file. Pupils' secret numbers are not included.</p>
-      <div class="row"><button class="btn" id="saBk">⬇ Download a backup</button></div><p class="note" id="saBkMsg"></p>`;
+      <div class="row"><button class="btn" id="saBk">⬇ Download a backup</button></div><p class="note" id="saBkMsg"></p>
+      ${saOwner() ? `<h3>Restore from a backup</h3>
+      <p class="note">Choose a SchoolTilaawah backup file, then how to put it back. Nothing is deleted either way.</p>
+      <div class="saRs"><label><input type="radio" name="saRm" value="add" checked> <b>Only put back what is missing</b><small>Classes, pupils and teachers that were deleted come back. Everything that is still there is left as it is.</small></label>
+      <label><input type="radio" name="saRm" value="all"> <b>Put everything back as it was in the backup</b><small>Also sets the totals of pupils who are still there back to the backup's. Reading done since the backup would be lost.</small></label></div>
+      <div class="row"><label class="btn alt" id="saRsB">⬆ Restore from file<input type="file" id="saRsF" accept=".json,application/json" hidden></label></div><p class="note" id="saRsMsg"></p>` : ''}`;
   } else body = `<p class="note">Super admins can open this page. ${saOwner() ? 'Only you can add or remove them.' : 'Only ' + SA_OWNER + ' can add or remove them.'}</p>
       <div class="nameList">${saList().map((e) => `<div class="nm">${clsEsc(e)}${e === SA_OWNER ? ' <small>owner</small>' : saOwner() ? ` <button class="btn alt sm" data-sarm="${clsEsc(e)}">Remove</button>` : ''}</div>`).join('')}</div>
       ${saOwner() ? `<div class="row"><input type="email" id="saAdd" placeholder="teacher@noorulislam.org.uk" style="flex:1"><button class="btn" id="saAddGo">Make super admin</button></div><p class="note err" id="saErr"></p>` : ''}`;
@@ -4888,6 +4922,7 @@ function saDraw() {
   const q = $('#saQ'); if (q) q.oninput = () => { SA.q = q.value; const pos = q.selectionStart; saDraw(); const q2 = $('#saQ'); q2.focus(); q2.setSelectionRange(pos, pos); };
   const sc = $('#saC'); if (sc) sc.onchange = () => { SA.cls = sc.value; saDraw(); };
   const bk = $('#saBk'); if (bk) bk.onclick = () => saBackup(bk);
+  const rf = $('#saRsF'); if (rf) rf.onchange = () => { const f = rf.files[0]; rf.value = ''; if (f) saRestore(f, (document.querySelector('[name=saRm]:checked') || {}).value || 'add'); };
   const save = async (emails) => { try { await fsPatch('tch', '/admin/cfg', { emails: emails.join(',') }); await saCfg(); saDraw(); } catch (e) { const er = $('#saErr'); if (er) er.textContent = e.code === 403 ? 'Not allowed — publish the new database rules first.' : e.message; } };
   B.querySelectorAll('[data-sarm]').forEach((x) => x.onclick = () => { if (confirm(`Remove ${x.dataset.sarm} as a super admin?`)) save(saList().filter((e) => e !== SA_OWNER && e !== x.dataset.sarm)); });
   const ag = $('#saAddGo'); if (ag) ag.onclick = () => { const e = $('#saAdd').value.trim().toLowerCase(); if (!/^[^\s@]+@noorulislam\.org\.uk$/.test(e)) { $('#saErr').textContent = 'Use a @noorulislam.org.uk email address.'; return; } save([...saList().filter((x) => x !== SA_OWNER), e]); };
