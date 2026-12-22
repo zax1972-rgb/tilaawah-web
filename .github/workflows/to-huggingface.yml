@@ -1,0 +1,23 @@
+# Copies the tafseer books and the personal mushaf scan to Hugging Face (dataset zax1972/tilaawah-files),
+# so they no longer take up room on this website. Run it from Actions → "Copy books and scan to Hugging Face".
+# Needs the repository secret HF_TOKEN: a Hugging Face access token with write permission.
+name: Copy books and scan to Hugging Face
+on: workflow_dispatch
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q huggingface_hub
+      - env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python - <<'PY'
+          from huggingface_hub import HfApi
+          api = HfApi()
+          repo = 'zax1972/tilaawah-files'
+          api.create_repo(repo, repo_type='dataset', exist_ok=True)
+          for d in ['books', 'mine']:
+              api.upload_folder(repo_id=repo, repo_type='dataset', folder_path=d, path_in_repo=d, commit_message='Copy ' + d + ' from tilaawah-web')
+          print('done')
+          PY
