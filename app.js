@@ -4820,6 +4820,22 @@ async function staffNote() {
     await fsPatch('tch', path, { email: saMail(), name: store.get('tchName', ''), last: Date.now(), first: first || Date.now() }); store.set('staffDay', today()); } catch (e) {}
 }
 const saWhen = (t) => { if (!t) return '—'; const d = new Date(t), td = new Date(); const same = d.toDateString() === td.toDateString(); return same ? 'Today ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: d.getFullYear() === td.getFullYear() ? undefined : 'numeric' }); };
+// a full copy of the school's online data as one JSON file (a super admin downloads it; the weekly backup on GitHub does the same)
+async function saBackup(btn) {
+  const msg = $('#saBkMsg'); if (window.QRApp) { msg.textContent = 'Downloading a file is not possible inside the Android app: open SchoolTilaawah on a computer (zax1972-rgb.github.io/tilaawah-web), sign in as a teacher and download it there.'; return; }
+  btn.disabled = true; msg.textContent = 'Collecting everything…';
+  try {
+    const [schools, staff, cfg] = await Promise.all([fsList('tch', '/schools').catch(() => []), fsList('tch', '/staff').catch(() => []), fsReq('tch', 'GET', '/admin/cfg').then(fsO).catch(() => null)]);
+    for (const sc of schools) { sc.classes = await fsList('tch', `/schools/${sc.id}/classes`).catch(() => []); delete sc.logo; delete sc.stamp; }
+    const classes = await fsList('tch', '/classes');
+    for (const c of classes) c.students = await fsList('tch', `/classes/${c.id}/students`).catch(() => []);
+    const data = { app: 'SchoolTilaawah', project: 'quraan-school', made: new Date().toISOString(), by: saMail(), schools, classes, staff, admin: cfg };
+    const n = classes.reduce((a, c) => a + c.students.length, 0), blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `SchoolTilaawah-backup-${today()}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    msg.innerHTML = `Saved <b>${clsEsc(a.download)}</b>: ${classes.length} classes, ${n} pupils, ${staff.length} teachers (${Math.round(blob.size / 1024)} KB).`;
+  } catch (e) { msg.textContent = e.code === 403 ? 'Not allowed yet — publish the new database rules (firestore.rules) in Firebase first.' : e.message; }
+  btn.disabled = false;
+}
 async function saLoad() {
   const [staff, cls] = await Promise.all([fsList('tch', '/staff').catch(() => []), fsList('tch', '/classes')]);
   await Promise.all(cls.map(async (c) => { try { c.kids = (await fsList('tch', `/classes/${c.id}/students`)).filter((k) => !k.teacher); } catch (e) { c.kids = []; } }));
@@ -4841,7 +4857,7 @@ function saDraw() {
   T.sort((a, b) => (b.last || 0) - (a.last || 0));
   const kids = SA.classes.flatMap((c) => c.kids.map((k) => ({ ...k, cname: c.name, cid: c.id })));
   const joined = kids.filter((k) => k.dev).length, devN = (k) => (k.dev ? 1 : 0) + String(k.devs || '').split(',').filter(Boolean).length;
-  const tabs = `<div class="lgTabs"><button data-sa="t" class="${SA.tab === 't' ? 'on' : ''}">Teachers (${T.length})</button><button data-sa="s" class="${SA.tab === 's' ? 'on' : ''}">Students (${kids.length})</button><button data-sa="a" class="${SA.tab === 'a' ? 'on' : ''}">Super admins</button></div>`;
+  const tabs = `<div class="lgTabs"><button data-sa="t" class="${SA.tab === 't' ? 'on' : ''}">Teachers (${T.length})</button><button data-sa="s" class="${SA.tab === 's' ? 'on' : ''}">Students (${kids.length})</button><button data-sa="a" class="${SA.tab === 'a' ? 'on' : ''}">Super admins</button><button data-sa="b" class="${SA.tab === 'b' ? 'on' : ''}">Backup and usage</button></div>`;
   const sum = `<p class="note">${SA.classes.length} classes · ${T.length} teachers · ${kids.length} pupils (${joined} joined on a device) · updated ${saWhen(SA.at)} <button class="btn alt sm" id="saRe">Refresh</button></p>`;
   let body = '';
   if (SA.tab === 't') body = `<table class="saT"><thead><tr><th>Teacher</th><th>Email</th><th>Classes</th><th>Pupils</th><th>First sign-in</th><th>Last sign-in</th></tr></thead><tbody>${T.map((t) => { const cs = byOwner[t.uid] || [];
@@ -4851,6 +4867,18 @@ function saDraw() {
     body = `<div class="row"><input type="search" id="saQ" placeholder="Search a pupil" value="${clsEsc(SA.q)}" style="flex:1"><select id="saC"><option value="">All classes</option>${SA.classes.map((c) => `<option value="${clsEsc(c.id)}"${SA.cls === c.id ? ' selected' : ''}>${clsEsc(c.name)} (${c.kids.length})</option>`).join('')}</select></div>
       <table class="saT"><thead><tr><th>Pupil</th><th>Class</th><th>Joined</th><th>Devices</th><th>Last active</th><th>Qur'an this month</th><th>Memorised</th><th>Arabic</th><th>Islamic Studies</th></tr></thead><tbody>${list.map((k) =>
         `<tr><td><b>${clsEsc(k.name)}</b></td><td>${clsEsc(k.cname)}</td><td>${k.dev ? '✓' : '<span class="note">not yet</span>'}</td><td>${devN(k) || '—'}</td><td>${saWhen(k.up)}</td><td>${k.m === m ? fmtRd(k.rd || 0).replace(/<[^>]+>/g, '') : '0 min'}</td><td>${k.m === m ? (k.mem || 0) : 0}</td><td>${pts(k, 'ar')} pts</td><td>${pts(k, 'is')} pts</td></tr>`).join('') || '<tr><td colspan="9" class="note">No pupils found</td></tr>'}</tbody></table>`;
+  } else if (SA.tab === 'b') {
+    const day = Date.now() - 864e5, wk = Date.now() - 7 * 864e5, actD = kids.filter((k) => (k.up || 0) > day).length, actW = kids.filter((k) => (k.up || 0) > wk).length, tD = T.filter((t) => (t.last || 0) > day).length;
+    const est = Math.round(actD * 60 + tD * 400);   // a rough guide: a pupil's app reads about 60 records on a day it is used, a teacher's about 400
+    const pc = Math.min(100, Math.round(est / 500));
+    body = `<h3>Usage</h3>
+      <div class="saUse"><div><b>${SA.classes.length}</b><small>classes</small></div><div><b>${kids.length}</b><small>pupils</small></div><div><b>${actD}</b><small>pupils active today</small></div><div><b>${actW}</b><small>pupils active this week</small></div><div><b>${tD}</b><small>teachers today</small></div></div>
+      <p class="note">The free Firebase plan allows <b>50,000 reads</b>, <b>20,000 writes</b> each day, and <b>1 GB</b> of stored data. With today's activity SchoolTilaawah uses roughly <b>${est.toLocaleString()} reads</b> (about ${pc}% of the daily allowance).</p>
+      <div class="saMeter" role="img" aria-label="About ${pc}% of the daily free reads"><i style="width:${Math.max(2, pc)}%;background:${pc < 60 ? '#2e9e5b' : pc < 85 ? '#e0a92e' : '#d64545'}"></i></div>
+      <p class="note">This is an estimate. The exact figures are in Firebase: <a href="https://console.firebase.google.com/project/quraan-school/firestore/usage" target="_blank" rel="noopener">Firestore → Usage</a>.</p>
+      <h3>Backup</h3>
+      <p class="note">Download a copy of everything SchoolTilaawah keeps online: the madrasah, every class, every pupil and their totals, the teachers list and the super admins. Keep it somewhere safe (for example your school OneDrive). If anything is ever deleted by mistake, it can be put back from this file. Pupils' secret numbers are not included.</p>
+      <div class="row"><button class="btn" id="saBk">⬇ Download a backup</button></div><p class="note" id="saBkMsg"></p>`;
   } else body = `<p class="note">Super admins can open this page. ${saOwner() ? 'Only you can add or remove them.' : 'Only ' + SA_OWNER + ' can add or remove them.'}</p>
       <div class="nameList">${saList().map((e) => `<div class="nm">${clsEsc(e)}${e === SA_OWNER ? ' <small>owner</small>' : saOwner() ? ` <button class="btn alt sm" data-sarm="${clsEsc(e)}">Remove</button>` : ''}</div>`).join('')}</div>
       ${saOwner() ? `<div class="row"><input type="email" id="saAdd" placeholder="teacher@noorulislam.org.uk" style="flex:1"><button class="btn" id="saAddGo">Make super admin</button></div><p class="note err" id="saErr"></p>` : ''}`;
@@ -4859,6 +4887,7 @@ function saDraw() {
   $('#saRe').onclick = () => { B.innerHTML = '<p class="note" style="text-align:center;margin-top:20vh">Loading…</p>'; saLoad().then(saDraw).catch((e) => toast(e.message, 5000)); };
   const q = $('#saQ'); if (q) q.oninput = () => { SA.q = q.value; const pos = q.selectionStart; saDraw(); const q2 = $('#saQ'); q2.focus(); q2.setSelectionRange(pos, pos); };
   const sc = $('#saC'); if (sc) sc.onchange = () => { SA.cls = sc.value; saDraw(); };
+  const bk = $('#saBk'); if (bk) bk.onclick = () => saBackup(bk);
   const save = async (emails) => { try { await fsPatch('tch', '/admin/cfg', { emails: emails.join(',') }); await saCfg(); saDraw(); } catch (e) { const er = $('#saErr'); if (er) er.textContent = e.code === 403 ? 'Not allowed — publish the new database rules first.' : e.message; } };
   B.querySelectorAll('[data-sarm]').forEach((x) => x.onclick = () => { if (confirm(`Remove ${x.dataset.sarm} as a super admin?`)) save(saList().filter((e) => e !== SA_OWNER && e !== x.dataset.sarm)); });
   const ag = $('#saAddGo'); if (ag) ag.onclick = () => { const e = $('#saAdd').value.trim().toLowerCase(); if (!/^[^\s@]+@noorulislam\.org\.uk$/.test(e)) { $('#saErr').textContent = 'Use a @noorulislam.org.uk email address.'; return; } save([...saList().filter((x) => x !== SA_OWNER), e]); };
