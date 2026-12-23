@@ -1,7 +1,7 @@
-# Every hour: copies Ustaadh Ishaaq's new Arabic recordings from the database to the website, then publishes it.
+# Every 5 minutes: copies Ustaadh Ishaaq's Arabic recordings to the website, a whole topic at a time once it is fully recorded, then publishes it.
 name: Copy new Arabic recordings
 on:
-  schedule: [{ cron: '41 * * * *' }]
+  schedule: [{ cron: '*/5 * * * *' }]
   workflow_dispatch:
 permissions:
   contents: write
@@ -19,10 +19,10 @@ jobs:
       - run: sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg >/dev/null
       - id: x
         run: python3 .github/rec_export.py
-      - if: steps.x.outputs.changed == 'true'
-        run: |
+      - run: |
           git add learn/audio
-          git -c user.name="recordings" -c user.email="actions@users.noreply.github.com" commit -qm "New Arabic recordings"
+          git diff --cached --quiet && exit 0
+          git -c user.name="recordings" -c user.email="actions@users.noreply.github.com" commit -qm "Arabic recordings"
           git pull -q --rebase && git push -q
   publish:
     needs: copy

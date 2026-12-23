@@ -136,7 +136,7 @@
   let YEAR = 3;
   const counts = {};
   async function topics() {
-    ov.innerHTML = `<div class="rt"><h2>🎙 Recording studio</h2><button id="rX">Close</button></div><div class="rb"><p class="r-tip">Choose a topic. Each word and sentence comes up one at a time: tap <b>Record</b>, say it, and stop talking — it stops by itself. Your recordings replace the computer voice for every pupil within about an hour. Only you can see this.</p><div class="r-msg" id="rM">Loading…</div><div class="r-yt"></div><div class="r-tl"></div></div>`;
+    ov.innerHTML = `<div class="rt"><h2>🎙 Recording studio</h2><button id="rX">Close</button></div><div class="rb"><p class="r-tip">Choose a topic. Each word and sentence comes up one at a time: tap <b>Record</b>, say it, and stop talking — it stops by itself. When every word and sentence of a topic is recorded, pupils hear your voice in that topic within about 10 minutes (a topic is never half your voice and half the computer's). Only you can see this.</p><div class="r-msg" id="rM">Loading…</div><div class="r-yt"></div><div class="r-tl"></div></div>`;
     ov.querySelector('#rX').onclick = () => ov.classList.remove('on');
     try { await loadDone(); ov.querySelector('#rM').textContent = ''; } catch (e) { ov.querySelector('#rM').textContent = e.message; ov.querySelector('#rM').className = 'r-msg err'; }
     const years = [...new Set(DATA.map((L) => L.year))].sort();
@@ -186,7 +186,7 @@
         await fs('PATCH', `/rec/${x.h}`, { fields: { a: { stringValue: b64(take) }, x: { stringValue: x.t }, tp: { stringValue: L.id }, t: { integerValue: String(Date.now()) } } });
         DONE.add(x.h); const mine = T.filter((y) => DONE.has(y.h)).map((y) => y.h).join(','), f = L.id.replace(/[^A-Za-z0-9_]/g, '_');
         await fs('PATCH', '/recidx/all', { fields: { m: { mapValue: { fields: { [f]: { stringValue: mine } } } } } }, `?updateMask.fieldPaths=m.${f}`);
-        kb.disabled = false; if (i < T.length - 1) { i++; show(); msg('Saved ✓'); } else { show(); msg(`Saved ✓ — that was the last one in this topic.`); }
+        kb.disabled = false; if (i < T.length - 1) { i++; show(); msg('Saved ✓'); } else { show(); msg(T.every((y) => DONE.has(y.h)) ? 'Saved ✓ — this topic is complete. Pupils will hear your voice in it within about 10 minutes.' : `Saved ✓ — that was the last one, but ${T.filter((y) => !DONE.has(y.h)).length} earlier ones still need recording (grey dots). The topic goes live once they are all done.`); }
       } catch (e) { kb.disabled = false; msg(e.message, 1); }
     };
     $('.r-now').onclick = () => play('audio/' + T[i].h + '.mp3?n=' + Date.now());
