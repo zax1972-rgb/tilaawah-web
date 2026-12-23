@@ -49,7 +49,7 @@
     return el;
   }
   const AUD = {};
-  function say(b) { if (!b) return; let a = AUD[b.k]; if (!a) a = AUD[b.k] = new Audio('audio/' + b.k + '.mp3'); try { a.currentTime = 0; a.play().catch(() => {}); } catch (e) {} }
+  function say(b) { if (!b) return; const f = Live.src('qd', b.k, 'audio/' + b.k + '.mp3'); let a = AUD[f]; if (!a) a = AUD[f] = new Audio(f); try { a.currentTime = 0; a.play().catch(() => {}); } catch (e) {} }
   // little sounds made on the spot
   let AC = null; const ac = () => { if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (C) AC = new C(); } if (AC && AC.state === 'suspended') AC.resume(); return AC; };
   function blip(f, d = 0.12, type = 'sine', v = 0.15, slide) { const c = ac(); if (!c) return; const o = c.createOscillator(), g = c.createGain(), t = c.currentTime; o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + 0.02); }

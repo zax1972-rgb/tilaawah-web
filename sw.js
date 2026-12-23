@@ -1,5 +1,5 @@
 // Enables multi-threaded recognition (cross-origin isolation) and keeps the app usable offline.
-const CACHE = 'schooltilaawah-v148';   // the web app keeps everything it has opened, so it works offline
+const CACHE = 'schooltilaawah-v149';   // the web app keeps everything it has opened, so it works offline
 self.addEventListener('install', () => self.skipWaiting());
 // the voice model's own cache (and downloaded recitations) stay when the app updates: no new downloads after each update
 self.addEventListener('activate', (e) => e.waitUntil((async () => { for (const k of await caches.keys()) if (k !== CACHE && k.startsWith('schooltilaawah-')) await caches.delete(k); await self.clients.claim(); })()));
@@ -55,12 +55,29 @@ async function audio(req, u) {
   if (hit) return isolate(await ranged(req, hit));
   return new Response('', { status: 404 });
 }
+// Ustaadh Ishaaq's own recording of a sound (…mp3?lr=<time>&id=<which>): fetched once from the school's database, kept, and played instead of the original.
+// If it cannot be had (first time and no internet), the original is played.
+async function live(req, u) {
+  const c = await caches.open(AUD), key = location.origin + '/live-rec/' + u.searchParams.get('id') + '?t=' + u.searchParams.get('lr'), F = { apiKey: 'AIzaSyACA9-sHeoHBYZDbCh-N-KBWXtj0RQECxg', projectId: 'quraan-school' };
+  let hit = await c.match(key);
+  if (!hit) try {
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${F.projectId}/databases/(default)/documents/voice/${u.searchParams.get('id')}?key=${F.apiKey}`);
+    if (r.ok) { hit = new Response(Uint8Array.from(atob((await r.json()).fields.a.stringValue), (x) => x.charCodeAt(0)), { headers: { 'Content-Type': 'audio/mpeg' } });
+      for (const k of await c.keys()) if (k.url.startsWith(key.split('?')[0] + '?')) await c.delete(k);
+      await c.put(key, hit.clone()); }
+  } catch (e) {}
+  if (hit) return isolate(await ranged(req, hit));
+  const o = u.origin + u.pathname;
+  try { const r = await fetch(o); if (r.ok) return isolate(await ranged(req, r)); } catch (e) {}
+  const old = await (await caches.open(CACHE)).match(o); return old ? isolate(await ranged(req, old)) : new Response('', { status: 404 });
+}
 self.addEventListener('fetch', (e) => {
   const r = e.request;
   if (r.method !== 'GET' || new URL(r.url).origin !== location.origin) return;
   const u = new URL(r.url);
   const sc = new URL(self.registration.scope).pathname;   // only the reciters' downloads at the top of the app — not the Qaaidah / Bridge sounds in their own folders
   if (u.pathname.startsWith(sc) && /^(audio|audio-list|audio-del)\//.test(u.pathname.slice(sc.length))) { e.respondWith(audio(r, u)); return; }
+  if (new URL(r.url).searchParams.has('lr')) { e.respondWith(live(r, new URL(r.url))); return; }
   if (r.headers.get('range')) { e.respondWith(fetch(r).catch(async () => { const hit = await (await caches.open(CACHE)).match(r, { ignoreSearch: true }); if (hit) return ranged(r, hit); throw new Error('offline'); })); return; }   // sound and video: the server's own pieces (iPads need them)
   e.respondWith((async () => {
     const c = await caches.open(CACHE);

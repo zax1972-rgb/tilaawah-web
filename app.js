@@ -4931,7 +4931,8 @@ function saDraw() {
   } else body = `<p class="note">Super admins can open this page. ${saOwner() ? 'Only you can add or remove them.' : 'Only ' + SA_OWNER_NAME + ' can add or remove them.'}</p>
       <div class="nameList"><div class="nm">${clsEsc(SA_OWNER_NAME)} <small>owner</small></div>${saList().map((e) => `<div class="nm">${clsEsc(e)}${saOwner() ? ` <button class="btn alt sm" data-sarm="${clsEsc(e)}">Remove</button>` : ''}</div>`).join('')}</div>
       ${saOwner() ? `<div class="row"><input type="email" id="saAdd" placeholder="teacher@noorulislam.org.uk" style="flex:1"><button class="btn" id="saAddGo">Make super admin</button></div><p class="note err" id="saErr"></p>` : ''}`;
-  B.innerHTML = tabs + sum + body;
+  B.innerHTML = tabs + (saOwner() ? '<div class="row"><button class="btn" id="saRecs">🎙 My recordings: Qaaidah, Bridge, duaas and Arabic</button></div>' : '') + sum + body;
+  if ($('#saRecs')) $('#saRecs').onclick = () => { location.href = 'recordings/index.html'; };
   B.querySelectorAll('[data-sa]').forEach((x) => x.onclick = () => { SA.tab = x.dataset.sa; saDraw(); });
   $('#saRe').onclick = () => { B.innerHTML = '<p class="note" style="text-align:center;margin-top:20vh">Loading…</p>'; saLoad().then(saDraw).catch((e) => toast(e.message, 5000)); };
   const q = $('#saQ'); if (q) q.oninput = () => { SA.q = q.value; const pos = q.selectionStart; saDraw(); const q2 = $('#saQ'); q2.focus(); q2.setSelectionRange(pos, pos); };

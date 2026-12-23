@@ -197,6 +197,7 @@
     show();
   }
   hb.onclick = () => { ov.classList.add('on'); topics(); };
+  if (location.hash === '#record') hb.onclick();   // opened from the recordings page
   // keyboard: space records, Enter keeps, arrows move
   addEventListener('keydown', (e) => { if (!ov.classList.contains('on') || !ov.querySelector('.r-go') || /input|textarea/i.test(e.target.tagName)) return;
     const k = { ' ': '.r-go', Enter: '.r-keep:not([hidden])', ArrowRight: '.r-prev', ArrowLeft: '.r-next' }[e.key]; const b = k && ov.querySelector(k); if (b) { e.preventDefault(); b.click(); } });
