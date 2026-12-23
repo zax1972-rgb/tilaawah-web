@@ -4889,7 +4889,27 @@ function saOpen() {
   let ov = $('#saOv'); if (!ov) { ov = document.createElement('div'); ov.id = 'saOv'; document.body.appendChild(ov); }
   ov.classList.add('open'); ov.innerHTML = `<div class="saBar"><h2>⭐ Super admin</h2><button class="btn alt" id="saX">Close</button></div><div id="saBody"><p class="note" style="text-align:center;margin-top:20vh">Loading every teacher and pupil…</p></div>`;
   $('#saX').onclick = () => ov.classList.remove('open');
+  if (saOwner()) saRecLoad();
   saLoad().then(saDraw).catch((e) => { $('#saBody').innerHTML = `<p class="note err">${clsEsc(e.code === 403 ? 'Not allowed yet — publish the new database rules (firestore.rules) in Firebase first.' : e.message)}</p>`; });
+}
+// the owner's panel: how far his own recordings have got in every topic (tap a topic for its pages, tap a page to record it)
+async function saRecLoad() {
+  SA.rec = null; SA.recErr = '';
+  try {
+    if (!window.recProgress) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'recordings/progress.js'; s.onload = ok; s.onerror = () => no(new Error('Check the internet and try again.')); document.head.appendChild(s); });
+    SA.rec = await window.recProgress(async (p) => { try { return await fsReq('tch', 'GET', p); } catch (e) { if (e.code === 404) return null; if (e.code === 403) { SA.recErr = 'The database did not let some of the recordings be counted, so the real number may be higher.'; return null; } throw e; } });
+  } catch (e) { SA.recErr = e.message || 'Something went wrong.'; }
+  saRecDraw();
+}
+function saRecDraw() {
+  const X = $('#saRec'); if (!X || !saOwner()) return; const R = SA.rec, pc = (d, n) => (d >= n ? 100 : Math.min(99, Math.floor(d / (n || 1) * 100)));
+  const bar = (d, n) => `<span class="saMeter"><i style="width:${d ? Math.max(1.5, d / n * 100) : 0}%;background:${d >= n ? '#1f8a4c' : '#b5134f'}"></i></span>`;
+  if (!R) { X.innerHTML = `<div class="saRc"><h3>🎙 My recordings</h3><p class="note${SA.recErr ? ' err' : ''}">${SA.recErr ? 'Could not count the recordings: ' + clsEsc(SA.recErr) : 'Counting…'}</p>${SA.recErr ? '<button class="btn alt sm" id="saRcRe">Try again</button>' : ''}</div>`; if ($('#saRcRe')) $('#saRcRe').onclick = () => { SA.recErr = ''; saRecDraw(); saRecLoad(); }; return; }
+  const all = R.reduce((a, t) => a + t.all, 0), done = R.reduce((a, t) => a + t.done, 0);
+  X.innerHTML = `<div class="saRc"><h3>🎙 My recordings <small>only you see this</small></h3><p class="saRa"><b>${done && !pc(done, all) ? 'Under 1' : pc(done, all)}%</b> ${done.toLocaleString()} of ${all.toLocaleString()} sounds are in your voice</p>${SA.recErr ? `<p class="note err">${clsEsc(SA.recErr)}</p>` : ''}${bar(done, all)}
+    <div class="saRg">${R.map((t) => `<button data-rt="${t.k}" aria-expanded="${SA.recT === t.k}" class="${SA.recT === t.k ? 'on' : ''}"><b>${t.name}</b><span>${t.done.toLocaleString()} of ${t.all.toLocaleString()}</span>${bar(t.done, t.all)}</button>`).join('')}</div>
+    ${R.filter((t) => t.k === SA.recT).map((t) => t.g.map((g) => `${g.h ? `<h4>${g.h}</h4>` : ''}<div class="saRp">${g.i.map((x) => `<a href="${clsEsc(x.u)}" class="${x.d >= x.n ? 'f' : x.d ? 'h' : ''}"><span>${clsEsc(x.t)}</span><b>${x.d >= x.n ? '✓ ' : ''}${x.d}/${x.n}</b></a>`).join('')}</div>`).join('')).join('') || '<p class="note">Tap a topic to see its pages, then tap a page to record it.</p>'}</div>`;
+  X.querySelectorAll('[data-rt]').forEach((b) => b.onclick = () => { SA.recT = SA.recT === b.dataset.rt ? '' : b.dataset.rt; saRecDraw(); });
 }
 function saDraw() {
   const B = $('#saBody'); if (!B) return;
@@ -4931,10 +4951,10 @@ function saDraw() {
   } else body = `<p class="note">Super admins can open this page. ${saOwner() ? 'Only you can add or remove them.' : 'Only ' + SA_OWNER_NAME + ' can add or remove them.'}</p>
       <div class="nameList"><div class="nm">${clsEsc(SA_OWNER_NAME)} <small>owner</small></div>${saList().map((e) => `<div class="nm">${clsEsc(e)}${saOwner() ? ` <button class="btn alt sm" data-sarm="${clsEsc(e)}">Remove</button>` : ''}</div>`).join('')}</div>
       ${saOwner() ? `<div class="row"><input type="email" id="saAdd" placeholder="teacher@noorulislam.org.uk" style="flex:1"><button class="btn" id="saAddGo">Make super admin</button></div><p class="note err" id="saErr"></p>` : ''}`;
-  B.innerHTML = tabs + (saOwner() ? '<div class="row"><button class="btn" id="saRecs">🎙 My recordings: Qaaidah, Bridge, duaas and Arabic</button></div>' : '') + sum + body;
-  if ($('#saRecs')) $('#saRecs').onclick = () => { location.href = 'recordings/index.html'; };
+  B.innerHTML = tabs + (saOwner() ? '<div id="saRec"></div>' : '') + sum + body;
+  if ($('#saRec')) saRecDraw();
   B.querySelectorAll('[data-sa]').forEach((x) => x.onclick = () => { SA.tab = x.dataset.sa; saDraw(); });
-  $('#saRe').onclick = () => { B.innerHTML = '<p class="note" style="text-align:center;margin-top:20vh">Loading…</p>'; saLoad().then(saDraw).catch((e) => toast(e.message, 5000)); };
+  $('#saRe').onclick = () => { if (saOwner()) saRecLoad(); B.innerHTML = '<p class="note" style="text-align:center;margin-top:20vh">Loading…</p>'; saLoad().then(saDraw).catch((e) => toast(e.message, 5000)); };
   const q = $('#saQ'); if (q) q.oninput = () => { SA.q = q.value; const pos = q.selectionStart; saDraw(); const q2 = $('#saQ'); q2.focus(); q2.setSelectionRange(pos, pos); };
   const sc = $('#saC'); if (sc) sc.onchange = () => { SA.cls = sc.value; saDraw(); };
   const bk = $('#saBk'); if (bk) bk.onclick = () => saBackup(bk);

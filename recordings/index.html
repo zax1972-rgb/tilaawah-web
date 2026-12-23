@@ -17,7 +17,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;max-width:1
 </style></head><body>
 <div id="nf"><h2>Page not found</h2><p>There is nothing at this address.</p></div>
 <div id="app" hidden>
-<header><h1>🎙 Recordings</h1><button id="home">Back to the menu</button></header>
+<header><h1>🎙 Recordings</h1><button id="home">‹ Back</button></header>
 <main><div><div class="tabs" id="tabs"><button data-b="qd">Qaaidah</button><button data-b="br">Bridge</button><button data-b="du">Duaas</button><button id="arS">Arabic studio ↗</button><select id="sel" aria-label="Page or topic"></select><span class="cnt" id="cnt"></span></div><div id="pg"></div></div>
 <aside id="pan"><p id="pos"></p><div id="big"></div>
 <div class="row"><button id="bOld">▶ Original</button><button id="bNew">▶ Yours now</button></div>
@@ -64,13 +64,16 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;max-width:1
       const D = arr(q, 'DATA'), T = arr(q, 'TITLES');
       data.qd = D.map((hs, i) => ({ t: `${i + 1}. ${T[i] || ''}`, n: i + 1, it: order(hs).map((h) => ({ k: h[4], h, silent: false })) }));
       const bs = await (await fetch('../bridge/index.html')).text(), P = arr(bs, 'P'); data.br = P.map((p, i) => ({ t: `${i + 1}. ${p.words} words`, it: p.cells.map(([im, k]) => ({ k, im: '../bridge/' + im, silent: k[0] === 'x' })) }));
-      const U = await (await fetch('../duaas/duaas.json')).json(); data.du = U.filter((d) => d.b.some((x) => x[0] === 'a')).map((d) => ({ t: `Year ${d.year} · ${d.n}. ${d.title}`, it: d.b.map((x, i) => x[0] === 'a' && { k: x[2], tx: x[1], en: ((d.b.slice(i + 1).find((q) => q[0] === 'm' || q[0] === 'a') || []).slice(0, 2).join('|').replace(/^m\||^a\|.*/s, '')).slice(0, 160), silent: true }).filter(Boolean) }));
-      msg(''); tab('qd');
+      const U = await (await fetch('../duaas/duaas.json')).json(); data.du = U.filter((d) => d.b.some((x) => x[0] === 'a')).map((d) => ({ id: d.id, y: d.year, t: `Year ${d.year} · ${d.n}. ${d.title}`, it: d.b.map((x, i) => x[0] === 'a' && { k: x[2], tx: x[1], en: ((d.b.slice(i + 1).find((q) => q[0] === 'm' || q[0] === 'a') || []).slice(0, 2).join('|').replace(/^m\||^a\|.*/s, '')).slice(0, 160), silent: true }).filter(Boolean) }));
+      msg('');
+      const [b, at] = location.hash.slice(1).split('/'); let g = 0;   // #qd/12, #br/3, #du/du2-10 or #du/y2: straight to that page
+      if (data[b]) { g = b === 'du' ? data.du.findIndex((d) => d.id === at || 'y' + d.y === at) : +at - 1; g = data[b][g] ? g : 0; }
+      tab(data[b] ? b : 'qd', g);
     } catch (e) { msg('Could not load: ' + (e.message || e), 1); }
   }
   async function freshIdx(b) { const d = await db.doc('voiceidx/' + b).get(); try { IDX[b] = d.exists ? JSON.parse(d.data().j || '{}') : {}; } catch (e) { IDX[b] = {}; } }
   function order(hs) { const o = hs.map((h) => ({ h, cy: h[1] + h[3] / 2, x: h[0] + h[2] / 2, ht: h[3] })).sort((a, b) => a.cy - b.cy), rows = []; for (const q of o) { const r = rows[rows.length - 1]; if (r && Math.abs(q.cy - r.cy) < Math.min(q.ht, r.ht) * .5) r.i.push(q); else rows.push({ cy: q.cy, ht: q.ht, i: [q] }); } return rows.flatMap((r) => r.i.sort((a, b) => b.x - a.x).map((q) => q.h)); }
-  function tab(b) { document.body.classList.toggle('du', b === 'du'); B = b; G = data[b]; document.querySelectorAll('#tabs [data-b]').forEach((x) => x.classList.toggle('on', x.dataset.b === b)); $('#sel').innerHTML = G.map((g, i) => `<option value="${i}">${esc(g.t)}</option>`).join(''); group(0); }
+  function tab(b, g = 0) { document.body.classList.toggle('du', b === 'du'); B = b; G = data[b]; document.querySelectorAll('#tabs [data-b]').forEach((x) => x.classList.toggle('on', x.dataset.b === b)); $('#sel').innerHTML = G.map((g, i) => `<option value="${i}">${esc(g.t)}</option>`).join(''); group(g); }
   async function group(i, at) { gi = i; $('#sel').value = i; L = G[i].it; draw(); pick(at === 'end' ? L.length - 1 : 0); }
   const done = (x) => !!IDX[B][x.k];
   function draw() {
@@ -142,6 +145,6 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;max-width:1
   $('#sel').onchange = (e) => group(+e.target.value); $('#tabs').onclick = (e) => { const b = e.target.closest('[data-b]'); if (b && !busy) tab(b.dataset.b); };
   $('#pg').onclick = (e) => { const b = e.target.closest('[data-i]'); if (b && !busy) pick(+b.dataset.i); };
   $('#arS').onclick = () => { location.href = '../learn/index.html#record'; };
-  $('#home').onclick = () => { location.href = '../index.html'; };
+  $('#home').onclick = () => { if (location.hash && document.referrer.startsWith(location.origin) && history.length > 1) history.back(); else location.href = '../index.html'; };
 })();
 </script></body></html>

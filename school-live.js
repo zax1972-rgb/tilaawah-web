@@ -34,3 +34,20 @@
     });
   }).catch(function () {});
 })();
+/* The owner's own button on these pages: opens the recorder at the page, section or duaa on the screen. Nobody else gets it
+   (the button is only made for his sign-in, and the database refuses recordings from anyone else). */
+(async function () {
+  if (!window.crypto || !crypto.subtle) return;
+  var J = function (k) { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } }, me = false, L = [J('qr.fbS').tch, J('fd.tilaawah')];
+  for (var i = 0; i < 2; i++) { var s = L[i]; if (!s || !s.email || !s.rt) continue;
+    var h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(s.email).trim().toLowerCase()));
+    if (Array.from(new Uint8Array(h)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('') === '35209b923b4499c0320b19288d6b34ab1df14a526d4a98adde84f1dd2d9f0667') me = true; }
+  if (!me) return;
+  var at = /\/(qaaidah|bridge|duaas)\//.exec(location.pathname); if (!at) return;
+  var b = document.createElement('button'); b.id = 'ownRec'; b.type = 'button'; b.textContent = '🎙 Record'; b.title = 'Record this page (only you see this)';
+  b.style.cssText = 'flex:none;font:700 15px/1 system-ui,sans-serif;min-height:36px;padding:0 13px;border-radius:99px;border:0;background:#fff;color:#b5134f;box-shadow:0 0 0 1.5px #b5134f;cursor:pointer';
+  var shown = function () {   // the section taking up most of the screen
+    var best = 0, bv = 0; document.querySelectorAll('main > section[id]').forEach(function (x, i) { var r = x.getBoundingClientRect(), v = Math.min(r.bottom, innerHeight) - Math.max(r.top, 60); if (v > bv) { bv = v; best = i; } }); return best + 1; };
+  b.onclick = function () { location.href = '../recordings/index.html#' + (at[1] === 'duaas' ? 'du/' + location.hash.slice(1) : (at[1] === 'bridge' ? 'br/' : 'qd/') + shown()); };
+  var bar = document.querySelector('#bar') || document.querySelector('header'), m = document.querySelector('#rdMount'); m && m.parentNode === bar ? bar.insertBefore(b, m) : bar.appendChild(b);
+})();

@@ -196,8 +196,9 @@
     $('#rB').onclick = () => { if (AUD) AUD.pause(); topics(); };
     show();
   }
-  hb.onclick = () => { ov.classList.add('on'); topics(); };
-  if (location.hash === '#record') hb.onclick();   // opened from the recordings page
+  const open = (id) => { const L = id && DATA.find((x) => x.id === id); ov.classList.add('on'); if (!L) return topics(); YEAR = L.year; loadDone().catch(() => {}).then(() => studio(L)); };
+  hb.onclick = () => open(window.learnTopic ? window.learnTopic() : '');   // the topic on the screen, or the list of topics
+  { const m = /^#record(?:=(.+))?$/.exec(location.hash); if (m) open(m[1] && decodeURIComponent(m[1])); }   // opened from the recordings page or the Super admin page
   // keyboard: space records, Enter keeps, arrows move
   addEventListener('keydown', (e) => { if (!ov.classList.contains('on') || !ov.querySelector('.r-go') || /input|textarea/i.test(e.target.tagName)) return;
     const k = { ' ': '.r-go', Enter: '.r-keep:not([hidden])', ArrowRight: '.r-prev', ArrowLeft: '.r-next' }[e.key]; const b = k && ov.querySelector(k); if (b) { e.preventDefault(); b.click(); } });
