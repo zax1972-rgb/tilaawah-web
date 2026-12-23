@@ -25,6 +25,18 @@ h2{margin:22px 0 8px;font-size:17px;font-weight:800;color:var(--pu)}h2:first-chi
 .i,.m{margin:10px auto;max-width:62ch;white-space:pre-line}.i{color:var(--mut)}.m{font-size:18px}.m::before{content:"Meaning";display:block;font-size:14px;font-weight:800;color:var(--pu)}.r{margin:8px auto 0;max-width:62ch;font-size:14px;color:var(--mut)}
 .nav{display:flex;gap:10px;margin-top:16px}.nav button{flex:1;min-height:50px;border-radius:14px;background:#e6daf8;color:#3c1574;font-weight:800}.nav button:disabled{opacity:.4;cursor:default}
 .msg{background:#fff;border-radius:18px;padding:22px;text-align:center;font-size:18px}.msg p{margin:0 0 6px}.msg small{color:var(--mut);font-size:15px}
+.a p w{border-radius:8px;transition:background .12s,color .12s;padding:0 .04em}.a p w.on{background:#ffd84d;color:#160d2b;box-shadow:0 0 0 3px #ffd84d}.a p w.done{color:#5b2a9d}
+.ls{position:relative}.ls .st{flex:none;width:46px;height:46px;object-fit:contain;transform:rotate(-12deg);margin:-8px -4px -8px 0;filter:drop-shadow(0 1px 1px #0002)}
+.tb{margin:12px auto 0;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.tst{min-height:48px;padding:8px 22px;border-radius:99px;background:#1f8a4c;color:#fff;font-weight:800;font-size:18px;box-shadow:0 4px 0 #14603a}.tst:active{transform:translateY(3px);box-shadow:0 1px 0 #14603a}.tst.off{background:#ded6ea;color:#3c1574;box-shadow:0 4px 0 #c6bbd6}
+.hide p{color:transparent!important;text-shadow:none}.hide p w{background:repeating-linear-gradient(90deg,#d9cdef 0 100%) bottom/100% 3px no-repeat!important;box-shadow:none!important}.hide small{color:transparent}.hide .pl{display:none}
+.tz{margin:14px auto 0;max-width:520px;padding:16px;border-radius:18px;background:#f0fbf4;border:2px solid #bfe6cc;text-align:center}
+.tz .dots{display:flex;gap:14px;justify-content:center;margin:6px 0 10px}.tz .dots i{width:40px;height:40px;border-radius:50%;background:#e2dcec;display:grid;place-items:center;font-style:normal;font-weight:800;color:#fff;font-size:22px;transition:background .2s,transform .2s}.tz .dots i.ok{background:#1f8a4c;transform:scale(1.08)}
+.tz .say{font-size:19px;font-weight:800;margin:4px 0}.tz .sub{font-size:15px;color:var(--mut);margin:0}.tz .mic{margin-top:12px;min-height:52px;padding:8px 26px;border-radius:99px;background:#b3261e;color:#fff;font-weight:800;font-size:18px}.tz .mic.live{animation:mp 1s infinite}@keyframes mp{50%{box-shadow:0 0 0 12px #b3261e33}}
+.tz .lvl{height:8px;border-radius:9px;background:#e2dcec;overflow:hidden;margin:12px auto 0;max-width:300px}.tz .lvl b{display:block;height:100%;width:0;background:#1f8a4c;transition:width .06s}
+.tz.bad{animation:sh .45s}@keyframes sh{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.passed{position:relative}.passed .big{position:absolute;top:-10px;right:-6px;width:96px;transform:rotate(-14deg);pointer-events:none;filter:drop-shadow(0 2px 2px #0003)}.passed .big.thump{animation:th .6s cubic-bezier(.2,1.6,.4,1)}@keyframes th{0%{transform:rotate(-14deg) scale(2.4);opacity:0}100%{transform:rotate(-14deg) scale(1);opacity:1}}
+.won{margin:12px auto 0;max-width:520px;padding:14px;border-radius:18px;background:#fff7d6;border:2px solid #f2b632;text-align:center;font-size:18px}
 @media(max-width:480px){.a p{font-size:30px}.a{margin-inline:-8px}.years{gap:12px}}
 </style><script src="../fullscreen.js"></script><script src="../wakelock.js"></script></head><body>
 <header><button class="hb" id="back" aria-label="Back">‹</button><h1 id="ttl">Duaas</h1></header><main id="main"></main>
@@ -39,7 +51,98 @@ h2{margin:22px 0 8px;font-size:17px;font-weight:800;color:var(--pu)}h2:first-chi
   const C = [, ['#d9480f', '#9c3207'], ['#b7791f', '#7d5010'], ['#2b8a3e', '#1c5e29'], ['#0b7285', '#074e5c'], ['#3b5bdb', '#263d99'], ['#a61e4d', '#731233']];
   let D = [], AU = null;
   const rel = () => new Set((J('qr.rel', {}) || {}).du || []), open = (y) => { const R = rel(); return D.filter((d) => d.year === y && (ALL || R.has(d.id))); };
-  const stop = () => { if (AU) { AU.pause(); AU = null; } document.querySelectorAll('.pl.on').forEach((b) => { b.classList.remove('on'); b.textContent = '▶ Listen'; }); };
+  const stop = () => { if (AU) { AU.pause(); AU = null; } document.querySelectorAll('.pl.on').forEach((b) => { b.classList.remove('on'); b.textContent = '▶ Listen'; }); document.querySelectorAll('.a p w').forEach((w) => w.classList.remove('on', 'done')); };
+  // ---- the words light up as the recording reaches them: each word gets a share of the time the voice is heard,
+  //      by its number of letters, so the pauses between words and phrases are skipped ----
+  const letters = (w) => (w.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '').match(/[\u0621-\u064A\u0671-\u06D3]/g) || []).length || 1;
+  const timeline = {};
+  async function voiced(src) {   // [start, end] of every stretch of voice in the recording, in seconds
+    if (timeline[src]) return timeline[src];
+    const buf = await (await fetch(src)).arrayBuffer(), ac = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 2, 16000), ab = await ac.decodeAudioData(buf);
+    const x = ab.getChannelData(0), F = Math.round(ab.sampleRate / 50), n = Math.floor(x.length / F), e = new Float32Array(n); let pk = 0;
+    for (let i = 0; i < n; i++) { let s = 0; for (let j = i * F; j < (i + 1) * F; j++) s += x[j] * x[j]; e[i] = Math.sqrt(s / F); if (e[i] > pk) pk = e[i]; }
+    const th = pk * 0.08, out = []; let st = -1, quiet = 0;
+    for (let i = 0; i < n; i++) { if (e[i] > th) { if (st < 0) st = i; quiet = 0; } else if (st >= 0 && ++quiet > 7) { out.push([st / 50, (i - quiet + 1) / 50]); st = -1; quiet = 0; } }
+    if (st >= 0) out.push([st / 50, n / 50]);
+    return timeline[src] = out.length ? out : [[0, ab.duration]];
+  }
+  function follow(a, src, p) {
+    const W = [...p.querySelectorAll('w')]; if (!W.length) return;
+    const wt = W.map((w) => letters(w.textContent)), sum = wt.reduce((x, y) => x + y, 0);
+    let segs = null; voiced(src).catch(() => null).then((v) => { segs = v; });
+    const tick = () => { if (AU !== a) return; requestAnimationFrame(tick); if (a.paused && !a.ended) return;
+      const t = a.currentTime, S = segs || (a.duration ? [[0, a.duration]] : null); if (!S) return;
+      const tot = S.reduce((x, s) => x + s[1] - s[0], 0); let got = 0;   // how much voice has been heard by now
+      for (const [s0, s1] of S) { if (t >= s1) got += s1 - s0; else { if (t > s0) got += t - s0; break; } }
+      const at = tot ? got / tot * sum : 0; let c = 0, k = -1; for (let i = 0; i < W.length; i++) { if (at < c + wt[i]) { k = i; break; } c += wt[i]; }
+      const inVoice = S.some(([s0, s1]) => t >= s0 - 0.05 && t <= s1 + 0.12);
+      W.forEach((w, i) => { w.classList.toggle('on', i === k && inVoice); w.classList.toggle('done', k < 0 ? true : i < k); }); };
+    requestAnimationFrame(tick);
+  }
+  // ---- passed by heart: qr.dua.pass = { duaa: time }; the app sends them with the pupil's record to Fruitful Deeds (3 points each, and the report) ----
+  const passed = (id) => !!((J('qr.dua', {}).pass || {})[id]);
+  const duaaText = (d) => d.b.filter((x) => x[0] === 'a').map((x) => x[1].replace(/\([a-z ]+\)/gi, ' ')).join(' ').replace(/\s+/g, ' ').trim();
+  const Test = {
+    on: false, streak: 0, w: null, ready: false, pc: 0,
+    toggle() { if (this.on) return this.end(); const d = D.find((x) => x.id === location.hash.slice(1)); if (!d) return; this.d = d; this.on = true; this.streak = 0; stop();
+      document.querySelectorAll('.a').forEach((a) => a.classList.add('hide')); $('#tstB').textContent = '✕ Stop the test'; $('#tstB').classList.add('off'); this.draw('Tap the microphone, then say the duaa from memory.', ''); this.load(); },
+    end() { this.on = false; this.stopMic(); document.querySelectorAll('.a').forEach((a) => a.classList.remove('hide')); const z = $('#tz'); if (z) z.innerHTML = '';
+      const b = $('#tstB'); if (b) { b.textContent = this.d && passed(this.d.id) ? '✓ Passed by heart · test again' : '🎯 Test me by heart'; b.classList.toggle('off', !!(this.d && passed(this.d.id))); } },
+    draw(say, sub, bad) { const z = $('#tz'); if (!z) return;
+      z.innerHTML = `<div class="tz${bad ? ' bad' : ''}"><div class="dots">${[0, 1, 2].map((i) => `<i class="${i < this.streak ? 'ok' : ''}">${i < this.streak ? '✓' : i + 1}</i>`).join('')}</div>
+        <p class="say">${say}</p><p class="sub">${sub || 'Say it three times in a row without a mistake to pass.'}</p>
+        <button class="mic${this.rec ? ' live' : ''}" id="micB">${this.rec ? '■ Stop' : this.ready ? '🎙 Say it' : `⏳ Getting ready${this.pc ? ' ' + this.pc + '%' : '…'}`}</button><div class="lvl"><b></b></div></div>`;
+      $('#micB').onclick = () => this.rec ? this.finish() : this.ready && this.listen(); },
+    load() { if (this.w) return;   // the same Qur'an voice model as the Bridge to Quraan (downloaded once, then kept)
+      try { this.w = new Worker(new URL('../verify-worker.js', location.href), { type: 'module' }); } catch (e) { this.draw('Voice checking does not work on this device.', 'Try it on a newer phone or tablet, or in Chrome.'); return; }
+      const dl = {}; this.cb = {}; this.id = 0;
+      this.w.onmessage = (ev) => { const m = ev.data;
+        if (m.type === 'progress') { dl[m.file] = [m.loaded, m.total]; let a = 0, b = 0; for (const k in dl) { a += dl[k][0]; b += dl[k][1]; } const pc = b ? Math.round(a / b * 100) : 0; if (pc !== this.pc) { this.pc = pc; const mb = $('#micB'); if (mb && !this.ready) mb.textContent = `⏳ Getting ready ${pc}%`; } }
+        else if (m.type === 'ready') { this.ready = true; if (this.on && !this.rec) this.draw('Ready. Tap the microphone and say the duaa from memory.', ''); }
+        else if (m.type === 'error') { if (this.on) this.draw('Voice checking could not start.', 'Check the internet the first time (it downloads once), then try again.'); }
+        else if (m.type === 'checked' && this.cb[m.id]) { this.cb[m.id](m); delete this.cb[m.id]; } };
+      let q = 'accurate'; try { q = (JSON.parse(localStorage.getItem('qr.vr')) || {}).q === 'fast' ? 'fast' : 'accurate'; } catch (e) {}
+      this.w.postMessage({ type: 'load', device: 'wasm', quality: q, threads: /iPhone|iPad|iPod/.test(navigator.userAgent) ? 1 : 0 }); },
+    async listen() {
+      try { this.st = this.st && this.st.active ? this.st : await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+      catch (e) { return this.draw('The microphone is not allowed.', 'Allow the microphone for this app, then try again.'); }
+      const ac = this.ac = new (window.AudioContext || window.webkitAudioContext)(); await ac.resume().catch(() => {});
+      const src = ac.createMediaStreamSource(this.st), pr = ac.createScriptProcessor(4096, 1, 1); src.connect(pr); pr.connect(ac.destination);
+      this.pcm = []; this.rec = true; this.spoke = false; this.quiet = 0; this.floor = 0; this.n = 0; const t0 = performance.now();
+      this.draw(`Say the duaa now${this.streak ? ` — time ${this.streak + 1} of 3` : ''}…`, 'Stop talking when you have finished; it stops by itself.');
+      pr.onaudioprocess = (ev) => { if (!this.rec) return; const x = ev.inputBuffer.getChannelData(0); this.pcm.push(new Float32Array(x)); let s = 0; for (const v of x) s += v * v; const r = Math.sqrt(s / x.length);
+        const L = $('.tz .lvl b'); if (L) L.style.width = Math.min(100, Math.sqrt(r) * 260) + '%';
+        if (this.n++ < 4) { this.floor += r / 4; return; } const th = Math.max(0.01, this.floor * 3);
+        if (r > th) { this.spoke = true; this.quiet = 0; } else if (this.spoke && (this.quiet += x.length / ac.sampleRate) > 1.4) this.finish();
+        if (performance.now() - t0 > 30000) this.finish(); };
+      this.pr = pr; },
+    stopMic() { this.rec = false; try { this.pr && this.pr.disconnect(); } catch (e) {} try { if (this.ac && this.ac.state !== 'closed') this.ac.close().catch(() => {}); } catch (e) {} },
+    async finish() {
+      if (!this.rec) return; const sr = this.ac.sampleRate, chunks = this.pcm, spoke = this.spoke; this.stopMic();
+      if (!spoke) return this.draw('Nothing was heard.', 'Hold the device closer and say it a little louder.', true);
+      this.draw('Checking…', ' ');
+      const n = chunks.reduce((a, c) => a + c.length, 0), all = new Float32Array(n); let o = 0; for (const c of chunks) { all.set(c, o); o += c.length; }
+      const oc = new OfflineAudioContext(1, Math.ceil(n * 16000 / sr), 16000), ab = oc.createBuffer(1, n, sr); ab.copyToChannel(all, 0); const bs = oc.createBufferSource(); bs.buffer = ab; bs.connect(oc.destination); bs.start();
+      const a16 = (await oc.startRendering()).getChannelData(0).slice(0, 16000 * 30);
+      // the duaa is scored against itself and two other duaas of a similar length: it passes only if it is the best fit, and a close one
+      const me = duaaText(this.d), others = D.filter((x) => x.id !== this.d.id).map(duaaText).filter((t) => t && t !== me)
+        .sort((x, y) => Math.abs(x.length - me.length) - Math.abs(y.length - me.length)).slice(0, 2), cands = [me, ...others];
+      const res = await new Promise((ok) => { const id = ++this.id; this.cb[id] = ok; this.w.postMessage({ type: 'check', id, audio: a16, cands }, [a16.buffer]); });
+      if (!this.on) return;
+      let st = 5; try { st = Math.min(10, Math.max(1, +((JSON.parse(localStorage.getItem('qr.vr')) || {}).st || 5))); } catch (e) {}
+      const margin = 1.8 - (st - 1) * 0.18, s0 = res.scores[0], best = res.scores.every((v, i) => i === 0 || s0 >= v + 0.05);
+      const ok = !res.error && best && s0 >= res.free - margin && s0 >= -(0.6 + margin);
+      if (!ok) { this.streak = 0; return this.draw('Not quite — start again from the beginning.', 'You need three right in a row. Listen to it again if you are not sure.', true); }
+      this.streak++;
+      if (this.streak < 3) return this.draw(`Well done! ✓ ${this.streak} of 3.`, 'Say it again from the beginning.');
+      this.win(); },
+    win() { const D2 = J('qr.dua', {}), first = !(D2.pass || {})[this.d.id]; D2.pass = D2.pass || {}; if (first) D2.pass[this.d.id] = Date.now(); localStorage.setItem('qr.dua', JSON.stringify(D2));
+      this.on = false; document.querySelectorAll('.a').forEach((a) => a.classList.remove('hide'));
+      const card = $('#card'); card.classList.add('passed'); let im = card.querySelector('.big'); if (!im) { im = document.createElement('img'); im.className = 'big'; im.src = '../img/stamp.png'; im.alt = 'Passed by heart'; card.prepend(im); }
+      im.classList.remove('thump'); void im.offsetWidth; im.classList.add('thump');
+      $('#tz').innerHTML = `<div class="won">🎉 <b>MashaAllah! You know this duaa by heart.</b><br>${first ? '+3 points for Fruitful Deeds — your teacher adds them when they approve your reading.' : 'You passed it again — well done for keeping it fresh!'}</div>`;
+      const b = $('#tstB'); b.textContent = '✓ Passed by heart · test again'; b.classList.add('off'); if (window.Celebrate) try { Celebrate.burst(); } catch (e) {} }
+  };
   const col = (y) => `--c:${C[y][0]};--d:${C[y][1]}`, head = (t, s) => { $('#ttl').innerHTML = esc(t) + (s ? `<small>${esc(s)}</small>` : ''); };
   function years() {
     head('Duaas', 'Choose a year');
@@ -48,23 +151,26 @@ h2{margin:22px 0 8px;font-size:17px;font-weight:800;color:var(--pu)}h2:first-chi
   }
   function list(y) {
     head(`Year ${y}`, 'Duaas'); const L = open(y); let lv = 0;
-    $('#main').innerHTML = L.length ? L.map((d) => (d.level !== lv ? `<h2>Level ${lv = d.level}</h2>` : '') + `<button class="ls" style="${col(y)}" data-d="${d.id}"><i>${d.n}</i><span>${esc(d.title)}</span>${d.b.some((x) => x[0] === 'a' && Live.at('du', x[2])) ? '<u aria-label="has sound">🔊</u>' : ''}</button>`).join('')
+    $('#main').innerHTML = L.length ? L.map((d) => (d.level !== lv ? `<h2>Level ${lv = d.level}</h2>` : '') + `<button class="ls" style="${col(y)}" data-d="${d.id}"><i>${d.n}</i><span>${esc(d.title)}</span>${d.b.some((x) => x[0] === 'a' && Live.at('du', x[2])) ? '<u aria-label="has sound">🔊</u>' : ''}${passed(d.id) ? '<img class="st" src="../img/stamp.png" alt="Passed by heart">' : ''}</button>`).join('')
       : `<div class="msg"><p>No Year ${y} duaas have been released to your class yet.</p><small>Your teacher opens them when you are ready to learn them.</small></div>`;
   }
   function duaa(d) {
     head(d.title, `Year ${d.year} · Level ${d.level}`); const L = open(d.year), i = L.findIndex((x) => x.id === d.id);
-    $('#main').innerHTML = `<article class="card"><h2>${esc(d.title)}</h2>${d.b.map(([t, x, k]) => t === 'a' ? `<div class="a"><p lang="ar">${esc(x).replace(/\(([a-z ]+)\)/, '<small dir="ltr">($1)</small>')}</p>${Live.at('du', k) ? `<button class="pl" data-k="${k}">▶ Listen</button>` : ''}</div>` : `<div class="${t}">${esc(x)}</div>`).join('')}</article>
+    const words = (x) => esc(x).split(/(\([a-z ]+\))/).map((part) => /^\([a-z ]+\)$/.test(part) ? `<small dir="ltr">${part}</small>` : part.split(/(\s+)/).map((w) => /\S/.test(w) ? `<w>${w}</w>` : w).join('')).join('');
+    $('#main').innerHTML = `<article class="card${passed(d.id) ? ' passed' : ''}" id="card">${passed(d.id) ? '<img class="big" src="../img/stamp.png" alt="Passed by heart">' : ''}<h2>${esc(d.title)}</h2>${d.b.map(([t, x, k]) => t === 'a' ? `<div class="a"><p lang="ar">${words(x)}</p>${Live.at('du', k) ? `<button class="pl" data-k="${k}">▶ Listen</button>` : ''}</div>` : `<div class="${t}">${esc(x)}</div>`).join('')}
+      ${duaaText(d) ? `<div class="tb"><button class="tst${passed(d.id) ? ' off' : ''}" id="tstB">${passed(d.id) ? '✓ Passed by heart · test again' : '🎯 Test me by heart'}</button></div><div id="tz"></div>` : ''}</article>
       <div class="nav"><button ${i > 0 ? `data-d="${L[i - 1].id}"` : 'disabled'}>‹ Previous</button><button ${i < L.length - 1 ? `data-d="${L[i + 1].id}"` : 'disabled'}>Next ›</button></div>`;
   }
   function route() {
-    stop(); const h = location.hash.slice(1), d = D.find((x) => x.id === h);
+    stop(); if (Test.on) Test.end(); const h = location.hash.slice(1), d = D.find((x) => x.id === h);
     if (d && open(d.year).includes(d)) duaa(d); else if (/^y[1-6]$/.test(h) && IN) list(+h[1]); else years();
     scrollTo(0, 0);
   }
   addEventListener('hashchange', route); addEventListener('storage', (e) => { if (e.key === 'qr.rel') route(); });
   $('#back').onclick = () => { const h = location.hash.slice(1), d = D.find((x) => x.id === h); if (d) location.hash = 'y' + d.year; else if (h) location.hash = ''; else location.href = '../index.html'; };
   $('#main').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.y) location.hash = 'y' + b.dataset.y; else if (b.dataset.d) location.hash = b.dataset.d;
-    else if (b.dataset.k) { const on = b.classList.contains('on'); stop(); if (on) return; const a = AU = new Audio(Live.src('du', b.dataset.k, 'none.mp3')); b.classList.add('on'); b.textContent = '■ Stop'; a.onended = stop; a.onerror = () => { if (AU !== a) return; stop(); b.textContent = 'Connect to the internet to hear this'; }; a.play().catch(() => {}); } };
+    else if (b.dataset.k) { const on = b.classList.contains('on'); stop(); if (on) return; const src = Live.src('du', b.dataset.k, 'none.mp3'), a = AU = new Audio(src); b.classList.add('on'); b.textContent = '■ Stop'; a.onended = stop; a.onerror = () => { if (AU !== a) return; stop(); b.textContent = 'Connect to the internet to hear this'; }; a.play().catch(() => {}); follow(a, src, b.closest('.a').querySelector('p')); }
+    else if (b.id === 'tstB') Test.toggle(); };
   Live.on(() => { Live.ready('du'); if (D.length) route(); }); Live.ready('du');
   fetch('duaas.json', { cache: 'no-cache' }).then((r) => r.json()).then((j) => { D = j; route(); }).catch(() => { $('#main').innerHTML = '<div class="msg"><p>Could not load the duaas. Check the internet and try again.</p></div>'; });
 })();
