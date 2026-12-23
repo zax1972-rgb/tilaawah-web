@@ -4989,6 +4989,10 @@ async function tchRender() {
     <div class="row"><input type="text" id="tCls" placeholder="New class name, e.g. Year 4 Hifdth"><button class="btn" id="tMake">Make class</button></div><p class="note err" id="tErr"></p>
     <div class="row"><label class="btn alt" id="tImpB">Import classes from Fruitful Deeds<input type="file" id="tImp" accept=".json,application/json" hidden></label></div>
     <p class="note">Choose the master export (backup) file from Fruitful Deeds. Each class and its children are added with their fruit, as first name and the initial of the second name. Importing the file again only adds the new children.</p>
+    ${cls.length > 1 ? `<h3>Message to several classes</h3><p class="note">Tap the classes to send it to. Shown at the top of the class league on every student's phone in those classes.</p>
+    <div id="tMcl" class="nameList mcl"><button class="nm mAll" data-all="1">All classes<small>Select every class</small></button>${cls.map((c) => `<button class="nm" data-mc="${clsEsc(c.id)}" aria-pressed="false">${clsEsc(c.name)}<small>${c.msg ? 'Has a message' : 'No message'}</small></button>`).join('')}</div>
+    <textarea id="tMm" rows="3" maxlength="400" placeholder="e.g. So for such a reward, let everyone race to compete. (83:26)"></textarea>
+    <div class="row"><button class="btn" id="tMmGo">Post message</button><button class="btn alt" id="tMmDel">Remove message</button><span class="note" id="tMmOk"></span></div>` : ''}
     ${loose.length ? `<h3>Classes not yet in ${clsEsc(S.name)}</h3><div class="nameList">${loose.map((c) => `<button class="nm" data-mv="${clsEsc(c.id)}">${clsEsc(c.name)}<small>Tap to move into ${clsEsc(S.name)}</small></button>`).join('')}</div>` : ''}
     <h3>Whole-madrasah league</h3><p class="note">Every class in ${clsEsc(S.name)} — yours and other teachers'. Teachers are taken here automatically when they sign in.</p><p class="note">Madrasah code (only needed if the app cannot find ${clsEsc(S.name)}): <b>${cidShow(sid)}</b></p>
     <div class="row"><button class="btn" id="sShow">Show the whole-madrasah league</button></div><p class="note err" id="sErr"></p><div id="sLg"></div>`;
@@ -4998,6 +5002,30 @@ async function tchRender() {
   staffNote(); saCfg().then(() => { const r = $('#saRow'); if (r && saIs()) { r.hidden = false; $('#saGo').onclick = saOpen; } });   // (super admins only)
   b.querySelectorAll('#tList .nm').forEach((x) => x.onclick = () => { TC.cur = TC.cls.find((c) => c.id === x.dataset.id); tchClass(); });
   b.querySelectorAll('[data-mv]').forEach((x) => x.onclick = async () => { try { await linkCls(sid, TC.cls.find((c) => c.id === x.dataset.mv)); tchRender(); } catch (e) { $('#tErr').textContent = e.message; } });
+  // one message to several classes at once (the same message as each class's own "Message to the class")
+  if ($('#tMcl')) {
+    const pick = new Set(), boxes = () => [...document.querySelectorAll('#tMcl [data-mc]')];
+    const show = () => { boxes().forEach((x) => x.setAttribute('aria-pressed', pick.has(x.dataset.mc) ? 'true' : 'false'));
+      const all = $('#tMcl .mAll'); all.setAttribute('aria-pressed', pick.size === cls.length ? 'true' : 'false'); all.querySelector('small').textContent = pick.size === cls.length ? 'Tap to clear' : 'Select every class'; };
+    $('#tMcl').onclick = (e) => { const x = e.target.closest('.nm'); if (!x) return;
+      if (x.dataset.all) { if (pick.size === cls.length) pick.clear(); else cls.forEach((c) => pick.add(c.id)); }
+      else if (pick.has(x.dataset.mc)) pick.delete(x.dataset.mc); else pick.add(x.dataset.mc);
+      show(); $('#tMmOk').textContent = ''; };
+    const many = async (msg) => {
+      const ok = $('#tMmOk'); if (!pick.size) { ok.textContent = 'Tap at least one class first.'; return; }
+      if (msg === null) return; const t = Date.now(); let n = 0, bad = '';
+      $('#tMmGo').disabled = $('#tMmDel').disabled = true; ok.textContent = 'Sending…';
+      for (const id of pick) { const c = cls.find((x) => x.id === id); if (!c) continue;
+        try { await fsPatch('tch', `/classes/${id}`, { msg, msgT: t }, 1); c.msg = msg; c.msgT = t; n++;
+          const b = document.querySelector(`#tMcl [data-mc="${id}"] small`); if (b) b.textContent = msg ? 'Has a message' : 'No message'; }
+        catch (e) { bad = bad || e.message; } }
+      $('#tMmGo').disabled = $('#tMmDel').disabled = false;
+      ok.textContent = bad ? `${n} done — ${bad}` : msg ? `Posted to ${n} class${n === 1 ? '' : 'es'} ✓` : `Removed from ${n} class${n === 1 ? '' : 'es'}`;
+      if (!msg && !bad) $('#tMm').value = '';
+    };
+    $('#tMmGo').onclick = () => { const m = $('#tMm').value.trim().slice(0, 400); if (!m) { $('#tMmOk').textContent = 'Type a message first.'; return; } many(m); };
+    $('#tMmDel').onclick = () => many('');
+  }
   $('#tImp').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) fdImport(f, sid); };
   $('#tMake').onclick = async () => {
     const n = $('#tCls').value.trim(); if (!n) return ($('#tErr').textContent = 'Type a name for the class.');
