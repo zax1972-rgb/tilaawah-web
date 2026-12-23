@@ -1,12 +1,12 @@
-/* How much of every topic has the owner's own recording: used by the owner's panel on the Super admin page.
+/* How much of every topic has the owner's own recording: used by the owner's panels on SchoolTilaawah's Super admin page and Fruitful Deeds' Admin page.
    recProgress(read) → [{ k, name, done, all, g: [{ h: heading, i: [{ t: title, d: recorded, n: sounds, u: address }] }] }]
    "read" gets a database document (with his sign-in), or null if there is none yet. */
-window.recProgress = async function (read) {
-  const txt = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error('Could not load ' + u); return r.text(); };
+window.recProgress = async function (read, base = '') {   // base: this website's address, when the panel is on another page
+  const txt = async (u) => { const r = await fetch(base + u); if (!r.ok) throw new Error('Could not load ' + u); return r.text(); };
   const arr = (s, k) => { const i = s.indexOf('const ' + k + '=') + k.length + 7, e = s.indexOf(';\n', i) > 0 ? s.indexOf(';\n', i) : s.length; return JSON.parse(s.slice(i, e)); };
   const idx = async (b) => { const d = await read('/voiceidx/' + b); try { return JSON.parse((d && d.fields.j.stringValue) || '{}'); } catch (e) { return {}; } };
   const [q, b, du, ar, xq, xb, xd, ri] = await Promise.all([txt('qaaidah/index.html'), txt('bridge/index.html'), txt('duaas/duaas.json'), txt('learn/arabic.json'), idx('qd'), idx('br'), idx('du'), read('/recidx/all')]);
-  const item = (t, u, keys, has) => { const K = [...new Set(keys)]; return { t, u, K, n: K.length, d: K.filter(has).length }; };
+  const item = (t, u, keys, has) => { const K = [...new Set(keys)]; return { t, u: base + u, K, n: K.length, d: K.filter(has).length }; };
   const topic = (k, name, g, has) => { const K = new Set(g.flatMap((x) => x.i.flatMap((y) => y.K))); return { k, name, all: K.size, done: [...K].filter(has).length, g }; };
   const byYear = (list) => [...new Set(list.map((x) => x.y))].sort().map((y) => ({ h: 'Year ' + y, i: list.filter((x) => x.y === y).map((x) => x.i) }));
   // Qaaidah and Bridge

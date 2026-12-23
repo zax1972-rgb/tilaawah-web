@@ -7,8 +7,10 @@
   const FB = { key: 'AIzaSyACA9-sHeoHBYZDbCh-N-KBWXtj0RQECxg', fs: 'https://firestore.googleapis.com/v1/projects/quraan-school/databases/(default)/documents', tok: 'https://securetoken.googleapis.com/v1/token' };
   const J = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const hex = async (alg, t) => [...new Uint8Array(await crypto.subtle.digest(alg, new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, '0')).join('');
-  const fbs = J('qr.fbS', {}), me = fbs.tch;
-  if (!me || !me.email || !crypto.subtle || (await hex('SHA-256', String(me.email).toLowerCase())) !== OWNER) return;
+  // his sign-in: made in the app's Teacher page, or in Fruitful Deeds on this device
+  const inApp = () => (J('qr.fbS', {}) || {}).tch, inFd = () => J('fd.tilaawah', null); let mine = null;
+  if (crypto.subtle) for (const g of [inApp, inFd]) { const s = g(); if (!mine && s && s.email && s.rt && (await hex('SHA-256', String(s.email).trim().toLowerCase())) === OWNER) mine = g; }
+  if (!mine) return;
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const AR = /[\u0600-\u06FF]/, LAT = /[A-Za-z]/;
   const clean = (t) => String(t).replace(/[….]+/g, ' ').trim();
@@ -16,12 +18,13 @@
 
   // ---------- sign-in token, saving ----------
   async function token() {
-    const s = J('qr.fbS', {}).tch; if (!s) throw new Error('Sign in as a teacher first.');
+    const s = mine(); if (!s) throw new Error('Sign in as a teacher first.');
     if (Date.now() < (s.exp || 0)) return s.id;
     const r = await fetch(`${FB.tok}?key=${FB.key}`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(s.rt) });
     const j = await r.json(); if (!r.ok) throw new Error('Please sign in again in the Teacher page.');
-    const all = J('qr.fbS', {}); Object.assign(all.tch, { id: j.id_token, rt: j.refresh_token, exp: Date.now() + ((+j.expires_in || 3600) - 120) * 1000 });
-    localStorage.setItem('qr.fbS', JSON.stringify(all)); return all.tch.id;
+    Object.assign(s, { id: j.id_token, rt: j.refresh_token, exp: Date.now() + ((+j.expires_in || 3600) - 120) * 1000 });
+    if (mine === inApp) { const all = J('qr.fbS', {}); all.tch = s; localStorage.setItem('qr.fbS', JSON.stringify(all)); } else localStorage.setItem('fd.tilaawah', JSON.stringify(s));
+    return s.id;
   }
   async function fs(method, path, body, q = '') {
     const r = await fetch(`${FB.fs}${path}${q}`, { method, headers: { Authorization: 'Bearer ' + await token(), 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });

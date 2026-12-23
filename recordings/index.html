@@ -145,6 +145,6 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;max-width:1
   $('#sel').onchange = (e) => group(+e.target.value); $('#tabs').onclick = (e) => { const b = e.target.closest('[data-b]'); if (b && !busy) tab(b.dataset.b); };
   $('#pg').onclick = (e) => { const b = e.target.closest('[data-i]'); if (b && !busy) pick(+b.dataset.i); };
   $('#arS').onclick = () => { location.href = '../learn/index.html#record'; };
-  $('#home').onclick = () => { if (location.hash && document.referrer.startsWith(location.origin) && history.length > 1) history.back(); else location.href = '../index.html'; };
+  $('#home').onclick = () => { if (location.hash && document.referrer.startsWith(location.origin) && history.length > 1) history.back(); else { window.close(); setTimeout(() => { location.href = '../index.html'; }, 250); } };   // opened in its own tab from Fruitful Deeds: that tab is closed
 })();
 </script></body></html>
