@@ -1,6 +1,6 @@
 """Copies Ustaadh Ishaaq's new Arabic recordings (database: rec/<name>) to learn/audio/<name>.mp3,
 and notes each one's time in learn/audio/rec.json. Run by .github/workflows/recordings.yml."""
-import base64, json, os, subprocess, tempfile, urllib.request
+import base64, json, os, subprocess, tempfile, urllib.request, urllib.error
 URL = 'https://firestore.googleapis.com/v1/projects/quraan-school/databases/(default)/documents:runQuery'
 IDX = 'learn/audio/rec.json'
 rec = json.load(open(IDX)) if os.path.exists(IDX) else {}
@@ -8,7 +8,10 @@ since, made = max(rec.values(), default=0), 0
 while True:
     q = {'structuredQuery': {'from': [{'collectionId': 'rec'}], 'where': {'fieldFilter': {'field': {'fieldPath': 't'}, 'op': 'GREATER_THAN', 'value': {'integerValue': str(since)}}},
                              'orderBy': [{'field': {'fieldPath': 't'}, 'direction': 'ASCENDING'}], 'limit': 40}}
-    r = urllib.request.urlopen(urllib.request.Request(URL, json.dumps(q).encode(), {'Content-Type': 'application/json'}), timeout=120)
+    try: r = urllib.request.urlopen(urllib.request.Request(URL, json.dumps(q).encode(), {'Content-Type': 'application/json'}), timeout=120)
+    except urllib.error.HTTPError as e:
+        if e.code == 403: print('The database rules do not allow reading recordings yet (publish firestore.rules).'); break
+        raise
     docs = [x['document'] for x in json.load(r) if 'document' in x]
     if not docs: break
     for d in docs:
