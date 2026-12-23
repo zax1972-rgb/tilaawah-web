@@ -4807,11 +4807,26 @@ async function fdTeacher(email, password) {
   return { name: name || '' };
 }
 // ---------- Super admin ----------
-const SA_OWNER = 'issacs.ganee@noorulislam.org.uk';   // can always get in, and is the only one who can add or remove super admins
+// the owner (Ustaadh Ishaaq) is known by a SHA-256 fingerprint of his sign-in, so no address is written in the code;
+// he can always get in, and is the only one who can add or remove super admins
+const SA_OWNER_H = '35209b923b4499c0320b19288d6b34ab1df14a526d4a98adde84f1dd2d9f0667', SA_OWNER_NAME = 'Ustaadh Ishaaq';
+function sha256(s) {   // small synchronous SHA-256 (works in every app, with or without a secure page)
+  const K = [], H = [], b = unescape(encodeURIComponent(s)), w = [], f = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let c = 2, n = 0; n < 64; c++) { let p = true; for (let d = 2; d * d <= c; d++) if (c % d === 0) { p = false; break; } if (p) { if (n < 8) H[n] = (Math.pow(c, 1 / 2) * 4294967296) | 0; K[n++] = (Math.pow(c, 1 / 3) * 4294967296) | 0; } }
+  const m = []; for (let i = 0; i < b.length; i++) m[i >> 2] |= b.charCodeAt(i) << (24 - (i % 4) * 8);
+  m[b.length >> 2] |= 0x80 << (24 - (b.length % 4) * 8); m[(((b.length + 8) >> 6) << 4) + 15] = b.length * 8;
+  for (let j = 0; j < m.length; j += 16) { const a = H.slice(0);
+    for (let i = 0; i < 64; i++) { if (i < 16) w[i] = m[j + i] | 0; else { const x = w[i - 15], y = w[i - 2]; w[i] = (w[i - 16] + (f(x, 7) ^ f(x, 18) ^ (x >>> 3)) + w[i - 7] + (f(y, 17) ^ f(y, 19) ^ (y >>> 10))) | 0; }
+      const t1 = (a[7] + (f(a[4], 6) ^ f(a[4], 11) ^ f(a[4], 25)) + ((a[4] & a[5]) ^ (~a[4] & a[6])) + K[i] + w[i]) | 0, t2 = ((f(a[0], 2) ^ f(a[0], 13) ^ f(a[0], 22)) + ((a[0] & a[1]) ^ (a[0] & a[2]) ^ (a[1] & a[2]))) | 0;
+      a.unshift((t1 + t2) | 0); a[4] = (a[4] + t1) | 0; a.pop(); }
+    for (let i = 0; i < 8; i++) H[i] = (H[i] + a[i]) | 0; }
+  return H.map((x) => (x >>> 0).toString(16).padStart(8, '0')).join('');
+}
+const saIsOwnerMail = (e) => !!e && sha256(String(e).toLowerCase()) === SA_OWNER_H;
 const SA = { cfg: null, tab: 't', q: '', cls: '' };
 const saMail = () => String((FBS.tch && FBS.tch.email) || '').trim().toLowerCase();
-const saList = () => [...new Set([SA_OWNER, ...String((SA.cfg || {}).emails || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean)])];
-const saIs = () => !!FBS.tch && saList().includes(saMail()), saOwner = () => saMail() === SA_OWNER;
+const saList = () => [...new Set(String((SA.cfg || {}).emails || '').split(',').map((x) => x.trim().toLowerCase()).filter((x) => x && !saIsOwnerMail(x)))];
+const saOwner = () => !!FBS.tch && saIsOwnerMail(saMail()), saIs = () => saOwner() || (!!FBS.tch && saList().includes(saMail()));
 async function saCfg() { try { SA.cfg = fsO(await fsReq('tch', 'GET', '/admin/cfg')); } catch (e) { SA.cfg = { emails: '' }; } return SA.cfg; }
 // each teacher's sign-in is noted (once a day) so super admins can see who uses the app
 async function staffNote() {
@@ -4913,8 +4928,8 @@ function saDraw() {
       <div class="saRs"><label><input type="radio" name="saRm" value="add" checked> <b>Only put back what is missing</b><small>Classes, pupils and teachers that were deleted come back. Everything that is still there is left as it is.</small></label>
       <label><input type="radio" name="saRm" value="all"> <b>Put everything back as it was in the backup</b><small>Also sets the totals of pupils who are still there back to the backup's. Reading done since the backup would be lost.</small></label></div>
       <div class="row"><label class="btn alt" id="saRsB">⬆ Restore from file<input type="file" id="saRsF" accept=".json,application/json" hidden></label></div><p class="note" id="saRsMsg"></p>` : ''}`;
-  } else body = `<p class="note">Super admins can open this page. ${saOwner() ? 'Only you can add or remove them.' : 'Only ' + SA_OWNER + ' can add or remove them.'}</p>
-      <div class="nameList">${saList().map((e) => `<div class="nm">${clsEsc(e)}${e === SA_OWNER ? ' <small>owner</small>' : saOwner() ? ` <button class="btn alt sm" data-sarm="${clsEsc(e)}">Remove</button>` : ''}</div>`).join('')}</div>
+  } else body = `<p class="note">Super admins can open this page. ${saOwner() ? 'Only you can add or remove them.' : 'Only ' + SA_OWNER_NAME + ' can add or remove them.'}</p>
+      <div class="nameList"><div class="nm">${clsEsc(SA_OWNER_NAME)} <small>owner</small></div>${saList().map((e) => `<div class="nm">${clsEsc(e)}${saOwner() ? ` <button class="btn alt sm" data-sarm="${clsEsc(e)}">Remove</button>` : ''}</div>`).join('')}</div>
       ${saOwner() ? `<div class="row"><input type="email" id="saAdd" placeholder="teacher@noorulislam.org.uk" style="flex:1"><button class="btn" id="saAddGo">Make super admin</button></div><p class="note err" id="saErr"></p>` : ''}`;
   B.innerHTML = tabs + sum + body;
   B.querySelectorAll('[data-sa]').forEach((x) => x.onclick = () => { SA.tab = x.dataset.sa; saDraw(); });
@@ -4924,8 +4939,8 @@ function saDraw() {
   const bk = $('#saBk'); if (bk) bk.onclick = () => saBackup(bk);
   const rf = $('#saRsF'); if (rf) rf.onchange = () => { const f = rf.files[0]; rf.value = ''; if (f) saRestore(f, (document.querySelector('[name=saRm]:checked') || {}).value || 'add'); };
   const save = async (emails) => { try { await fsPatch('tch', '/admin/cfg', { emails: emails.join(',') }); await saCfg(); saDraw(); } catch (e) { const er = $('#saErr'); if (er) er.textContent = e.code === 403 ? 'Not allowed — publish the new database rules first.' : e.message; } };
-  B.querySelectorAll('[data-sarm]').forEach((x) => x.onclick = () => { if (confirm(`Remove ${x.dataset.sarm} as a super admin?`)) save(saList().filter((e) => e !== SA_OWNER && e !== x.dataset.sarm)); });
-  const ag = $('#saAddGo'); if (ag) ag.onclick = () => { const e = $('#saAdd').value.trim().toLowerCase(); if (!/^[^\s@]+@noorulislam\.org\.uk$/.test(e)) { $('#saErr').textContent = 'Use a @noorulislam.org.uk email address.'; return; } save([...saList().filter((x) => x !== SA_OWNER), e]); };
+  B.querySelectorAll('[data-sarm]').forEach((x) => x.onclick = () => { if (confirm(`Remove ${x.dataset.sarm} as a super admin?`)) save(saList().filter((e) => e !== x.dataset.sarm)); });
+  const ag = $('#saAddGo'); if (ag) ag.onclick = () => { const e = $('#saAdd').value.trim().toLowerCase(); if (!/^[^\s@]+@noorulislam\.org\.uk$/.test(e)) { $('#saErr').textContent = 'Use a @noorulislam.org.uk email address.'; return; } save([...saList(), e]); };
 }
 async function tchRender() {
   const b = $('#tchBox'); if (!b) return;
@@ -6411,7 +6426,6 @@ function wire() {
     if (v === 'diary' && EDITION === 'school' && !store.get('diaryFirst')) {   // the school's diary pages: the default, once
       store.set('diaryFirst', 1); const keepW = ptr < E.length ? E[ptr] : 0; opt.mushaf = 'diary'; store.set('opt', opt);
       setLayout().then(() => { page = W[keepW].p; return render(); }).then(() => { renderRail(); $('#optMushaf').value = opt.mushaf; }).catch(() => {}); }
-    if (v === 'print' && PRINT15) { const f = $('#optMushaf option[value="15"]'); if (f) f.remove(); if (opt.mushaf === '15') { opt.mushaf = 'print'; store.set('opt', opt); } }
     $('#optMushaf').value = opt.mushaf; }).catch(() => {}));
   window.mineOpts = () => {   // the teacher's own mushaf: offered only while a teacher is signed in
     const sel = $('#optMushaf'); if (!sel) return;
@@ -6425,7 +6439,7 @@ function wire() {
   $('#optMushaf').onchange = async () => {
     const keepW = ptr < E.length ? E[ptr] : 0; opt.mushaf = $('#optMushaf').value; store.set('opt', opt);
     if (opt.mushaf === '13' && !M13) status('Loading the 13-line pages…');
-    await setLayout(); page = W[keepW].p; await render(); renderRail(); status(IS13() ? '13-line IndoPak mushaf' : opt.mushaf === 'scan' ? 'My mushaf' : opt.mushaf === 'print' ? '15-line Madani (printed pages)' : '15-line Madani mushaf');
+    await setLayout(); page = W[keepW].p; await render(); renderRail(); status(IS13() ? '13-line IndoPak mushaf' : opt.mushaf === 'scan' ? 'My mushaf' : opt.mushaf === 'print' ? '15-line Madani (printed pages)' : '15-line Madani, King Fahd Complex print (font)');
   };
   $('#optTrans').checked = !!opt.trans;
   $('#optTrans').onchange = async () => { const keepW = ptr < E.length ? E[ptr] : pageRange[shown[0]][0]; opt.trans = $('#optTrans').checked; store.set('opt', opt); await setLayout(); page = W[keepW].p; await render(); renderRail(); status(opt.trans ? 'English under each āyah' : 'Mushaf pages'); };
