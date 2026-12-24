@@ -28,6 +28,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;max-width:1
 <p id="msg" role="status"></p><p class="tip">Recording stops by itself when you stop speaking. Choose several files at once to fill this box and the ones after it, in file-name order.</p>
 <input type="file" id="file" accept="audio/*,.mp3,.m4a,.wav,.ogg" multiple hidden></aside></main></div>
 <script src="../lame.min.js"></script>
+<script src="../rec-clean.js"></script>
 <script>
 (function () {
   'use strict';
@@ -114,7 +115,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;max-width:1
     const ac = new (window.AudioContext || window.webkitAudioContext)(); let raw; try { raw = await ac.decodeAudioData(ab); } catch (e) { throw new Error('That is not a sound file this browser can read.'); } finally { ac.close(); }
     if (raw.duration > (B === 'du' ? 150 : 60)) throw new Error(B === 'du' ? 'That sound is longer than two and a half minutes.' : 'That sound is longer than a minute.');
     const SR = 24000, off = new OfflineAudioContext(1, Math.ceil(raw.duration * SR), SR), s = off.createBufferSource(), hp = off.createBiquadFilter(); s.buffer = raw; hp.type = 'highpass'; hp.frequency.value = 75; s.connect(hp); hp.connect(off.destination); s.start();
-    const x = (await off.startRendering()).getChannelData(0), W = SR / 100, n = Math.floor(x.length / W), e = new Float32Array(n); let pk = 0;
+    let x = (await off.startRendering()).getChannelData(0); if (window.RecClean) x = RecClean(x, SR);   // background sound and hiss out, voice a little clearer
+    const W = SR / 100, n = Math.floor(x.length / W), e = new Float32Array(n); let pk = 0;
     for (let i = 0; i < n; i++) { let q = 0; for (let j = i * W; j < (i + 1) * W; j++) q += x[j] * x[j]; e[i] = Math.sqrt(q / W); pk = Math.max(pk, e[i]); }
     const th = Math.min(pk * .2, Math.max(pk * .05, ([...e].sort((a, b) => a - b)[Math.floor(n * .1)] || 0) * 2)); let a = 0, b = n - 1; while (a < n && e[a] < th) a++; while (b > a && e[b] < th) b--; if (pk < .002 || b - a < 5) throw new Error('Nothing was heard. Try again a little louder.');
     // cut the quiet before and after: walk back to where the voice really starts, keep a little breath each side,

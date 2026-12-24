@@ -3,6 +3,7 @@
    Recordings are saved in the database (rec/<name>) and copied to the website as audio/<name>.mp3 every hour,
    where they replace the computer voice for every pupil. <name> is the same one the lessons use to play a text. */
 (async function () {
+  if (!window.RecClean) { const sc = document.createElement('script'); sc.src = '../rec-clean.js'; document.head.appendChild(sc); }
   const OWNER = '35209b923b4499c0320b19288d6b34ab1df14a526d4a98adde84f1dd2d9f0667';   // his teacher sign-in, hashed
   const FB = { key: 'AIzaSyACA9-sHeoHBYZDbCh-N-KBWXtj0RQECxg', fs: 'https://firestore.googleapis.com/v1/projects/quraan-school/databases/(default)/documents', tok: 'https://securetoken.googleapis.com/v1/token' };
   const J = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
@@ -86,7 +87,8 @@
     const raw = await ac.decodeAudioData(await blob.arrayBuffer()); ac.close();
     const SR = 24000, off = new OfflineAudioContext(1, Math.ceil(raw.duration * SR), SR), src = off.createBufferSource(); src.buffer = raw;
     const hp = off.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 75; src.connect(hp); hp.connect(off.destination); src.start();
-    const x = (await off.startRendering()).getChannelData(0);
+    let x = (await off.startRendering()).getChannelData(0);
+    if (window.RecClean) x = RecClean(x, SR);   // background sound and hiss out, voice a little clearer
     // trim: 10 ms frames, keep from a little before the first speech to a little after the last
     const F = SR / 100, n = Math.floor(x.length / F), e = new Float32Array(n); let pk = 0;
     for (let i = 0; i < n; i++) { let s = 0; for (let j = i * F; j < (i + 1) * F; j++) s += x[j] * x[j]; e[i] = Math.sqrt(s / F); pk = Math.max(pk, e[i]); }
