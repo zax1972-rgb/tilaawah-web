@@ -4887,6 +4887,27 @@ async function staffNote() {
 }
 const saWhen = (t) => { if (!t) return '—'; const d = new Date(t), td = new Date(); const same = d.toDateString() === td.toDateString(); return same ? 'Today ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: d.getFullYear() === td.getFullYear() ? undefined : 'numeric' }); };
 // a full copy of the school's online data as one JSON file (a super admin downloads it; the weekly backup on GitHub does the same)
+// pupils on more than two devices: keep the first two, take the other devices' reading off, and work the totals out again from the two
+async function saExtraFix(btn) {
+  const msg = $('#saXm'), kids = SA.classes.flatMap((c) => c.kids.map((k) => ({ k, cid: c.id }))).filter(({ k }) => String(k.devs || '').split(',').filter(Boolean).length > 1);
+  if (!kids.length) return;
+  if (!confirm(`Take the reading done on extra devices off ${kids.length} pupil${kids.length === 1 ? '' : 's'}?\n\nEach keeps their first two devices and the reading done on them. The other devices are taken out of the class. This cannot be undone.`)) return;
+  btn.disabled = true; let done = 0, bad = '', cut = 0;
+  for (const { k, cid } of kids) {
+    try {
+      const path = `/classes/${cid}/students/${k.id}`, d = fsO(await fsReq('tch', 'GET', path)), others = String(d.devs || '').split(',').filter(Boolean);
+      let dv = {}; try { dv = JSON.parse(d.dv || '{}'); } catch (e) {}
+      const keep = [d.dev, others[0]].filter(Boolean), before = (+d.rd || 0);
+      for (const id in dv) if (!keep.includes(id)) delete dv[id];
+      const M = dvSum(dv), body = { devs: others[0] ? ',' + others[0] : '', dv: JSON.stringify(dv), ...M.o, ...M.F, ...M.Q, lq: JSON.stringify(M.lq), tm: JSON.stringify(M.tm) };
+      await fsPatch('tch', path, body, 1); done++; cut += Math.max(0, before - (M.o.m === d.m ? M.o.rd : 0));
+      Object.assign(k, body); msg.textContent = `Done ${done} of ${kids.length}…`;
+    } catch (e) { bad = bad || (e.code === 403 ? 'Not allowed — publish the latest database rules (firestore.rules) in Firebase first.' : e.message); }
+  }
+  btn.disabled = false;
+  msg.innerHTML = bad ? `${done} of ${kids.length} done. ${clsEsc(bad)}` : `Done: ${done} pupil${done === 1 ? ' now counts only their' : 's now count only their'} first two devices — ${cut} minutes of this month's reading taken off. Reading already approved in Fruitful Deeds stays there.`;
+  if (!bad) setTimeout(() => saDraw(), 2500);
+}
 async function saBackup(btn) {
   const msg = $('#saBkMsg'); if (window.QRApp) { msg.textContent = 'Downloading a file is not possible inside the Android app: open SchoolTilaawah on a computer (zax1972-rgb.github.io/tilaawah-web), sign in as a teacher and download it there.'; return; }
   btn.disabled = true; msg.textContent = 'Collecting everything…';
@@ -4979,7 +5000,8 @@ function saDraw() {
       return `<tr><td><b>${clsEsc(t.name || '—')}</b>${saList().includes(String(t.email || '').toLowerCase()) ? ' ⭐' : ''}</td><td>${clsEsc(t.email || '(not signed in since this list began)')}</td><td>${cs.map((c) => clsEsc(c.name)).join(', ') || '—'}</td><td>${cs.reduce((n, c) => n + c.kids.length, 0)}</td><td>${saWhen(t.first)}</td><td>${saWhen(t.last)}</td></tr>`; }).join('')}</tbody></table>`;
   else if (SA.tab === 's') {
     const q = SA.q.toLowerCase(), list = kids.filter((k) => (!SA.cls || k.cid === SA.cls) && (!q || String(k.name).toLowerCase().includes(q))).sort((a, b) => String(a.cname).localeCompare(String(b.cname)) || String(a.name).localeCompare(String(b.name)));
-    body = `<div class="row"><input type="search" id="saQ" placeholder="Search a pupil" value="${clsEsc(SA.q)}" style="flex:1"><select id="saC"><option value="">All classes</option>${SA.classes.map((c) => `<option value="${clsEsc(c.id)}"${SA.cls === c.id ? ' selected' : ''}>${clsEsc(c.name)} (${c.kids.length})</option>`).join('')}</select></div>
+    const extra = kids.filter((k) => String(k.devs || '').split(',').filter(Boolean).length > 1);
+    body = `${extra.length && saOwner() ? `<div class="saExtra"><b>${extra.length} pupil${extra.length === 1 ? ' has' : 's have'} used SchoolTilaawah on more than two devices.</b> Only the first two count. <button class="btn sm" id="saXd">Remove the reading from the extra devices</button><p class="note" id="saXm"></p></div>` : ''}<div class="row"><input type="search" id="saQ" placeholder="Search a pupil" value="${clsEsc(SA.q)}" style="flex:1"><select id="saC"><option value="">All classes</option>${SA.classes.map((c) => `<option value="${clsEsc(c.id)}"${SA.cls === c.id ? ' selected' : ''}>${clsEsc(c.name)} (${c.kids.length})</option>`).join('')}</select></div>
       <table class="saT"><thead><tr><th>Pupil</th><th>Class</th><th>Joined</th><th>Devices</th><th>Last active</th><th>Qur'an this month</th><th>Memorised</th><th>Arabic</th><th>Islamic Studies</th></tr></thead><tbody>${list.map((k) =>
         `<tr><td><b>${clsEsc(k.name)}</b></td><td>${clsEsc(k.cname)}</td><td>${k.dev ? '✓' : '<span class="note">not yet</span>'}</td><td>${devN(k) || '—'}</td><td>${saWhen(k.up)}</td><td>${k.m === m ? fmtRd(k.rd || 0).replace(/<[^>]+>/g, '') : '0 min'}</td><td>${k.m === m ? (k.mem || 0) : 0}</td><td>${pts(k, 'ar')} pts</td><td>${pts(k, 'is')} pts</td></tr>`).join('') || '<tr><td colspan="9" class="note">No pupils found</td></tr>'}</tbody></table>`;
   } else if (SA.tab === 'b') {
@@ -5009,6 +5031,7 @@ function saDraw() {
   const q = $('#saQ'); if (q) q.oninput = () => { SA.q = q.value; const pos = q.selectionStart; saDraw(); const q2 = $('#saQ'); q2.focus(); q2.setSelectionRange(pos, pos); };
   const sc = $('#saC'); if (sc) sc.onchange = () => { SA.cls = sc.value; saDraw(); };
   const bk = $('#saBk'); if (bk) bk.onclick = () => saBackup(bk);
+  const xd = $('#saXd'); if (xd) xd.onclick = () => saExtraFix(xd);
   const rf = $('#saRsF'); if (rf) rf.onchange = () => { const f = rf.files[0]; rf.value = ''; if (f) saRestore(f, (document.querySelector('[name=saRm]:checked') || {}).value || 'add'); };
   const save = async (emails) => { try { await fsPatch('tch', '/admin/cfg', { emails: emails.join(',') }); await saCfg(); saDraw(); } catch (e) { const er = $('#saErr'); if (er) er.textContent = e.code === 403 ? 'Not allowed — publish the new database rules first.' : e.message; } };
   B.querySelectorAll('[data-sarm]').forEach((x) => x.onclick = () => { if (confirm(`Remove ${x.dataset.sarm} as a super admin?`)) save(saList().filter((e) => e !== x.dataset.sarm)); });
