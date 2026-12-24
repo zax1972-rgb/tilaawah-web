@@ -53,7 +53,13 @@
     if (k === 'log') { const o = { ...a }; for (const d in b) { const x = o[d], y = b[d]; o[d] = !x ? y : { ...x, ...y, t: Math.max(x.t || 0, y.t || 0), v: uniq(x.v, y.v) }; } return JSON.stringify(o); }
     if (k === 'mem' && Array.isArray(a) && Array.isArray(b)) return JSON.stringify(uniq(a, b).sort((x, y) => x - y));
     if (k === 'memMon') { const o = { ...a }; for (const m in b) o[m] = Math.max(o[m] || 0, b[m] || 0); return JSON.stringify(o); }
-    if (k === 'rvPlan' && b && typeof b === 'object') { const o = { ...b }; o.log = { ...(a.log || {}) }; for (const d in (b.log || {})) { const x = o.log[d], y = b.log[d]; o.log[d] = !x || (y.n || 0) >= (x.n || 0) ? y : x; } o.mAuto = uniq(a.mAuto, b.mAuto).sort((x, y) => x - y); return JSON.stringify(o); }
+    if (k === 'rvPlan' && b && typeof b === 'object') {
+      // the plan itself (order, days, start…): the one edited last wins, whichever device it came from; progress is added together
+      const o = (b.pt || 0) >= (a.pt || 0) ? { ...b } : { ...a };
+      for (const f of ['done', 'heard', 'looks']) { const x = a[f] || {}, y = b[f] || {}, m = { ...x };
+        for (const d in y) m[d] = Array.isArray(m[d]) && Array.isArray(y[d]) ? uniq(m[d], y[d]) : typeof m[d] === 'number' && typeof y[d] === 'number' ? Math.max(m[d], y[d]) : (m[d] || y[d]);
+        if (Object.keys(m).length) o[f] = m; }
+      o.log = { ...(a.log || {}) }; for (const d in (b.log || {})) { const x = o.log[d], y = b.log[d]; o.log[d] = !x || (y.n || 0) >= (x.n || 0) ? y : x; } o.mAuto = uniq(a.mAuto, b.mAuto).sort((x, y) => x - y); return JSON.stringify(o); }
     if (k === 'opt' && a && b) return JSON.stringify({ ...b, mushaf: a.mushaf });   // each device keeps its own mushaf choice (the scan is only in My Quraan)
     return theirs;
   }
