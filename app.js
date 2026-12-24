@@ -6670,3 +6670,28 @@ if (window.QRApp && QRApp.exitApp) window.__exitAsk = () => {
     sh.querySelector('#exGo').onclick = () => { sh.classList.remove('open'); try { store.set('page', page); } catch (e) {} QRApp.exitApp(); }; }
   sh.classList.add('open'); setTimeout(() => { const b = sh.querySelector('#exStay'); if (b) b.focus(); }, 50);
 };
+
+// Noor ul Islam teachers: a button (bottom left) to their Fruitful Deeds tracker. On the website it shows only if they are also
+// signed in to Fruitful Deeds in this browser (same website, so its sign-in can be seen); in the app it shows for every Noor teacher.
+(function () {
+  const FD_URL = 'https://zax1972-rgb.github.io/Fruity-deeds/', FD_KEY = 'firebase:authUser:AIzaSyACA9-sHeoHBYZDbCh-N-KBWXtj0RQECxg:[DEFAULT]';
+  let fdIn = false, fdAt = 0;
+  const fdCheck = () => new Promise((ok) => {
+    try { const r = indexedDB.open('firebaseLocalStorageDb'); r.onerror = () => ok(false);
+      r.onupgradeneeded = () => { r.transaction.abort(); ok(false); };
+      r.onsuccess = () => { const db = r.result; try { const g = db.transaction('firebaseLocalStorage').objectStore('firebaseLocalStorage').get(FD_KEY);
+        g.onsuccess = () => { db.close(); const u = g.result && g.result.value; ok(!!(u && u.email && NOOR_MAIL(u.email))); }; g.onerror = () => { db.close(); ok(false); }; } catch (e) { db.close(); ok(false); } };
+    } catch (e) { ok(false); } });
+  async function sync() {
+    const t = FBS.tch, teacher = !!(t && t.rt && NOOR_MAIL(t.email));
+    if (teacher && !IN_APP && Date.now() - fdAt > 30000) { fdAt = Date.now(); fdIn = await fdCheck(); }
+    const show = teacher && (IN_APP || fdIn);
+    let b = document.getElementById('fdGo');
+    if (!show) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('a'); b.id = 'fdGo'; b.href = FD_URL; b.target = '_blank'; b.rel = 'noopener'; b.title = 'Open Fruitful Deeds';
+      b.innerHTML = '<span aria-hidden="true">🍎</span> Fruitful Deeds';
+      b.style.cssText = 'position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));z-index:100001;background:#1b7f43;color:#fff;font:600 14px/1 system-ui,sans-serif;text-decoration:none;padding:10px 14px;border-radius:999px;box-shadow:0 3px 10px #0005;display:flex;gap:6px;align-items:center';
+      document.body.appendChild(b); }
+  }
+  setTimeout(sync, 1500); setInterval(sync, 4000); addEventListener('focus', () => { fdAt = 0; sync(); });
+})();
