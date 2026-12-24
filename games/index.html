@@ -85,7 +85,7 @@ main{max-width:760px;margin:0 auto;padding:16px 14px 80px}
 
   // ---- who is playing, and is it open? ----
   const opt = J('qr.opt', {}), cls = J('qr.cls', {}), fbs = J('qr.fbS', {});
-  const teacher = opt.role === 'teacher' || !!fbs.tch;
+  const teacher = opt.role === 'teacher' || !!fbs.tch || /ex[\s-]*students?/i.test(cls.cname || '');   // teachers and Ex-Students: always open, no time limit
   const readToday = () => { const d = (J('qr.log', {})[today()]) || {}; return Math.max(0, (d.t || 0) - (d.qg || 0)); };
   // the game record: { p: right answers ever (for Fruitful Deeds), m: month, b: best score per game this month, n: rounds this month, day: { d: date, s: seconds played } }
   const GM = J('qr.gm', {}); GM.p = GM.p || 0; if (GM.m !== mon()) { GM.m = mon(); GM.b = {}; GM.n = 0; } GM.b = GM.b || {};
@@ -113,7 +113,7 @@ main{max-width:760px;margin:0 auto;padding:16px 14px 80px}
 
   // ---- the daily 10 minutes: counted only while a round is on screen ----
   let tick = null, last = 0, onOut = null;
-  function clock() { const c = $('#clock'); if (teacher) { c.hidden = false; c.textContent = '👩‍🏫 no time limit'; return; } c.hidden = false; const l = left(); c.textContent = '⏱ ' + fmt(l) + ' left today'; c.classList.toggle('low', l < 60); }
+  function clock() { const c = $('#clock'); if (teacher) { c.hidden = false; c.textContent = '⭐ no time limit'; return; } c.hidden = false; const l = left(); c.textContent = '⏱ ' + fmt(l) + ' left today'; c.classList.toggle('low', l < 60); }
   function startClock(out) { onOut = out; last = Date.now(); clearInterval(tick); tick = setInterval(() => { const n = Date.now(); if (document.visibilityState === 'visible') { GM.day.s += (n - last) / 1000; save(); } last = n; clock(); if (left() <= 0) { stopClock(); onOut && onOut(); } }, 500); }
   function stopClock() { clearInterval(tick); tick = null; save(); clock(); }
 

@@ -9,7 +9,7 @@ addEventListener('resize', resize); resize();
 const J = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
 const NEED = 60 * 60, LIMIT = 15 * 60;
 const p2 = (n) => String(n).padStart(2, '0'), today = () => { const d = new Date(); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; }, mon = () => today().slice(0, 7);
-const OPT = J('qr.opt', {}), CLS = J('qr.cls', {}), FBS = J('qr.fbS', {}), TEACHER = OPT.role === 'teacher' || !!FBS.tch;
+const OPT = J('qr.opt', {}), CLS = J('qr.cls', {}), FBS = J('qr.fbS', {}), TEACHER = OPT.role === 'teacher' || !!FBS.tch || /ex[\s-]*students?/i.test(CLS.cname || '');   // teachers and Ex-Students: always open, no time limit
 const readToday = () => { const d = (J('qr.log', {})[today()]) || {}; return Math.max(0, (d.t || 0) - (d.qg || 0)); };
 /* ---------- saved progress: stars, shop, high scores; the app sends this month's best to the class league ---------- */
 const KEY = 'qr.ff';
@@ -268,7 +268,7 @@ function drawEnergy() { const f = clamp(energy / maxE(), 0, 1), el = $('eBar'); 
 /* ---------- update ---------- */
 let saveT = 0;
 function clockTick(dt) {
-  if (TEACHER) { $('hClock').textContent = '👩‍🏫 no limit'; return; }
+  if (TEACHER) { $('hClock').textContent = '⭐ no limit'; return; }
   if (document.visibilityState === 'visible') SAVE.day.s += dt;
   saveT += dt; if (saveT > 3) { saveT = 0; persist(); }
   const l = playLeft(); $('hClock').textContent = `⏱ ${Math.floor(l / 60)}:${p2(Math.floor(l % 60))}`; $('hClock').classList.toggle('low', l < 60);
@@ -686,7 +686,7 @@ $('grid').addEventListener('click', (e) => {
 document.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; renderShop(); }));
 
 /* ---------- buttons ---------- */
-const home = () => { $('sTime').textContent = TEACHER ? 'Teachers can play with no time limit' : (() => { const m = Math.ceil(playLeft() / 60); return `⏱ ${m} minute${m === 1 ? '' : 's'} of play left today`; })(); ['sEnd', 'sShop'].forEach((id) => ($(id).hidden = true)); $('sStart').hidden = false; $('sTot').textContent = SAVE.stars; $('sBest').textContent = SAVE.best; };
+const home = () => { $('sTime').textContent = TEACHER ? 'No time limit for you' : (() => { const m = Math.ceil(playLeft() / 60); return `⏱ ${m} minute${m === 1 ? '' : 's'} of play left today`; })(); ['sEnd', 'sShop'].forEach((id) => ($(id).hidden = true)); $('sStart').hidden = false; $('sTot').textContent = SAVE.stars; $('sBest').textContent = SAVE.best; };
 $('bPlay').onclick = startFlight; $('bAgain').onclick = startFlight; $('bLand').onclick = () => finish(false);
 $('bShop').onclick = openShop; $('bShop2').onclick = openShop; $('bShopBack').onclick = home; $('bHome').onclick = home; document.querySelectorAll('.toApp').forEach((b) => (b.onclick = () => { persist(); location.href = '../index.html'; }));
 addEventListener('pagehide', persist);
