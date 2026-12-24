@@ -5468,8 +5468,10 @@ function rvTodayIdx(dk) { const P = rvParts(); if (!P.length) return -1; const n
 function rvSurahs(gs) { const ss = [...new Set(gs.map(sOfG))]; return ss.length > 3 ? `${NAMES[ss[0] - 1]} – ${NAMES[ss[ss.length - 1] - 1]} (${ss.length} surahs)` : ss.map((x) => NAMES[x - 1]).join(' · '); }
 function rvLabel(gs) {
   const g0 = gs[0], g1 = gs[gs.length - 1], s0 = sOfG(g0), s1 = sOfG(g1), p0 = W[firstK(g0)].p; let k = firstK(g1); while (k + 1 < W.length && W[k + 1].v === g1) k++;
-  const j0 = juzStartG.filter((x) => x <= g0).length, j1 = juzStartG.filter((x) => x <= g1).length;
-  return `${NAMES[s0 - 1]} ${g0 - VOFF[s0] + 1} – ${s1 !== s0 ? NAMES[s1 - 1] + ' ' : ''}${g1 - VOFF[s1] + 1} · pages ${p0}–${W[k].p} · Juz ${j0}${j1 !== j0 ? '–' + j1 : ''}`;
+  const jz = (g) => juzStartG.filter((x) => x <= g).length, JS = []; for (const g of gs) { const j = jz(g); if (JS[JS.length - 1] !== j) JS.push(j); }
+  // the juz in the order they are revised that day: "Juz 4–6" when they follow on, otherwise each one ("Juz 30, 29, 1")
+  const run = JS.every((j, i) => !i || j === JS[i - 1] + 1), jl = JS.length === 1 ? JS[0] : run ? `${JS[0]}–${JS[JS.length - 1]}` : JS.join(', ');
+  return `${NAMES[s0 - 1]} ${g0 - VOFF[s0] + 1} – ${s1 !== s0 ? NAMES[s1 - 1] + ' ' : ''}${g1 - VOFF[s1] + 1} · pages ${p0}–${W[k].p} · Juz ${jl}`;
 }
 function rvProgress(dk) { const gs = rvTodayGs(dk); if (!gs.length) return [0, 0]; const H = new Set(RV.heard[dk || today()] || []); return [gs.filter((g) => H.has(g)).length, gs.length]; }
 // an āyah recited from memory (Memorise mode, most of its words heard correctly) counts towards today's revision
@@ -5625,7 +5627,7 @@ function showRv() {
   $('#rvName').onchange = () => { RV.name = $('#rvName').value.trim(); rvEdited(); rvSave(); rvSync(); showRv(); };
   $('#rvEmail').onchange = () => { const v = $('#rvEmail').value.trim(); if (v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { toast('That email address does not look right'); return; } RV.email = v; rvEdited(); rvSave(); rvSend(); showRv(); };
   B.querySelectorAll('[data-rj]').forEach((x) => (x.onclick = () => { const j = +x.dataset.rj; RV.juz = RV.juz.includes(j) ? RV.juz.filter((y) => y !== j) : [...RV.juz, j]; if (!RV.start) RV.start = dk; ch(); }));
-  B.querySelectorAll('[data-ra]').forEach((x) => (x.onclick = () => { const a = x.dataset.ra; RV.juz = a === 'all' ? Array.from({ length: 30 }, (_, j) => j + 1) : a === 'rev' ? [...RV.juz].reverse() : []; if (!RV.start) RV.start = dk; ch(); }));
+  B.querySelectorAll('[data-ra]').forEach((x) => (x.onclick = () => { const a = x.dataset.ra; RV.juz = a === 'all' ? [...RV.juz, ...Array.from({ length: 30 }, (_, j) => j + 1).filter((j) => !RV.juz.includes(j))] : a === 'rev' ? [...RV.juz].reverse() : []; if (!RV.start) RV.start = dk; ch(); }));
   B.querySelectorAll('[data-rm]').forEach((x) => (x.onclick = () => { RV.custom = x.dataset.rm === '1'; if (!RV.custom) { RV.juz.sort((a, b) => a - b); RV.days = Math.min(RV.days, 60); } ch(); }));
   $('#rvDays').onchange = () => { RV.days = Math.max(1, Math.min(365, Math.round(+$('#rvDays').value) || 1)); ch(); };
   $('#rvStart').onchange = () => { if ($('#rvStart').value) { RV.start = $('#rvStart').value; ch(); } };
