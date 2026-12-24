@@ -4255,10 +4255,30 @@ async function clsMerge() {   // reads the pupil's record; if other devices shar
   if (uid !== d.dev && others[0] !== uid) { await devTooMany(path, d, dv, uid); MERGED = null; return null; }
   const o = myStats(), F = fwStats(), own = learnOwn();
   dv[uid] = { m: o.m, mem: o.mem, rd: o.rd, w: o.w, wrd: o.wrd, wmem: o.wmem, pw: o.pw, pwrd: o.pwrd, pwmem: o.pwmem, fm: F.fm, f30: F.f30, f60: F.f60, f120: F.f120,
-    wqd: rdWeekOf(o.w, 'qd'), wbr: rdWeekOf(o.w, 'br'), pwqd: rdWeekOf(o.pw, 'qd'), pwbr: rdWeekOf(o.pw, 'br'), lq: own.lq, tm: own.tm, up: Date.now() };
+    wqd: rdWeekOf(o.w, 'qd'), wbr: rdWeekOf(o.w, 'br'), pwqd: rdWeekOf(o.pw, 'qd'), pwbr: rdWeekOf(o.pw, 'br'), lq: own.lq, tm: own.tm, up: Date.now(), kd: devKind(), dy: days7() };
   const keep = new Set([d.dev, others[0]].filter(Boolean)); for (const k in dv) if (!keep.has(k)) delete dv[k];   // devices that have left, and any beyond the first two (their reading is taken off)
   await fsPatch('kid', path, { dv: JSON.stringify(dv) }, 1);
   MERGED = dvSum(dv); return MERGED;
+}
+// what kind of device this is (shown to the teacher when a pupil uses two), and its reading on each of the last 7 days (minutes)
+function devKind() { const u = navigator.userAgent, app = window.QRApp ? 'app' : 'website';
+  const k = /iPad|Macintosh.*Mobile|Macintosh(?=.*Safari)(?!.*Chrome)/.test(u) && navigator.maxTouchPoints > 1 ? 'iPad' : /iPhone|iPod/.test(u) ? 'iPhone' : /Android/.test(u) ? (/Mobile/.test(u) ? 'Android phone' : 'Android tablet') : /CrOS/.test(u) ? 'Chromebook' : /Windows/.test(u) ? 'Windows computer' : /Mac/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux computer' : 'device';
+  return `${k} · ${app}`; }
+function days7() { const o = {}; for (let i = 0; i < 7; i++) { const d = new Date(Date.now() - i * 864e5), k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, t = (log[k] || {}).t || 0; if (t) o[k.slice(5)] = Math.round(t / 60); } return o; }
+function devBox(k) {
+  if (!k) return; let dv = {}; try { dv = JSON.parse(k.dv || '{}'); } catch (e) {}
+  const ids = [k.dev, String(k.devs || '').split(',').filter(Boolean)[0]].filter(Boolean), m = monKey(), w = wkKey();
+  const days = [...Array(7)].map((_, i) => { const d = new Date(Date.now() - i * 864e5); return { k: `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, l: d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' }) }; });
+  const ago = (t) => { if (!t) return 'not yet'; const s = (Date.now() - t) / 1000; return s < 3600 ? `${Math.max(1, Math.round(s / 60))} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : new Date(t).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
+  const col = ids.map((id, i) => { const e = dv[id] || {}; return { n: i ? 'Second device' : 'First device', kd: e.kd || (e.up ? 'device (older app)' : 'no reading sent from it yet'), mo: e.m === m ? e.rd || 0 : 0, wk: e.w === w ? e.wrd || 0 : 0, up: e.up, dy: e.dy || null }; });
+  const mins = (n) => n >= 60 ? `${Math.floor(n / 60)} h ${n % 60} min` : `${n} min`;
+  clsDlg(`<h3>📱 ${clsEsc(k.name)}'s devices</h3><p class="note">A pupil can use SchoolTilaawah on two devices: the first one, and the first one added after it.</p>
+    <table class="tKids"><thead><tr><th></th>${col.map((c) => `<th>${c.n}<br><span class="note">${clsEsc(c.kd)}</span></th>`).join('')}</tr></thead><tbody>
+    <tr><td>This week</td>${col.map((c) => `<td><b>${mins(c.wk)}</b></td>`).join('')}</tr><tr><td>This month</td>${col.map((c) => `<td><b>${mins(c.mo)}</b></td>`).join('')}</tr>
+    <tr><td>Last used</td>${col.map((c) => `<td>${ago(c.up)}</td>`).join('')}</tr>
+    ${days.map((d) => `<tr><td class="note">${d.l}</td>${col.map((c) => `<td>${c.dy ? (c.dy[d.k] ? mins(c.dy[d.k]) : '<span class="note">—</span>') : '<span class="note">?</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table>
+    <p class="note">Each device sends its reading when SchoolTilaawah is opened on it. "?" means that device has an older version of the app that does not send its day-by-day reading yet.</p>
+    <div class="row"><button class="btn" id="dvX">Close</button></div>`, (d) => { d.querySelector('#dvX').onclick = clsDlgClose; });
 }
 async function devTooMany(path, d, dv, uid) {
   try { if (dv[uid]) { delete dv[uid]; await fsPatch('kid', path, { dv: JSON.stringify(dv) }, 1); } } catch (e) {}
@@ -5286,8 +5306,9 @@ async function tchClass() {
     try {
       TC.kids = (await fsList('tch', `/classes/${c.id}/students`)).sort((a, b) => a.name.localeCompare(b.name));
       const m = monKey();
-      $('#tKids').innerHTML = TC.kids.length ? `<table class="tKids"><thead><tr><th>Name</th><th>Joined</th><th>Memorised</th><th>Reading</th><th></th></tr></thead><tbody>${TC.kids.map((k) => `<tr><td>${k.fruit ? `<img class="frS" src="img/fruit/${clsEsc(k.fruit)}.png" alt="">` : ''}${clsEsc(k.name)}${k.teacher ? ' <span class="tBadge">teacher</span>' : ''}</td><td>${k.dev || k.devs ? '✓' + (String(k.devs || '').split(',').filter(Boolean).length ? ` <span class="note">(${String(k.devs).split(',').filter(Boolean).length + (k.dev ? 1 : 0)} devices)</span>` : '') : '<span class="note">not yet</span>'}</td><td>${k.m === m ? k.mem || 0 : 0}</td><td>${fmtRd(k.m === m ? k.rd || 0 : 0)}</td>
+      $('#tKids').innerHTML = TC.kids.length ? `<table class="tKids"><thead><tr><th>Name</th><th>Joined</th><th>Memorised</th><th>Reading</th><th></th></tr></thead><tbody>${TC.kids.map((k) => `<tr><td>${k.fruit ? `<img class="frS" src="img/fruit/${clsEsc(k.fruit)}.png" alt="">` : ''}${clsEsc(k.name)}${k.teacher ? ' <span class="tBadge">teacher</span>' : ''}</td><td>${k.dev || k.devs ? '✓' + (String(k.devs || '').split(',').filter(Boolean).length ? ` <button class="btn alt sm" data-dv="${clsEsc(k.id)}" title="Reading on each device">📱 ${Math.min(2, String(k.devs).split(',').filter(Boolean).length + (k.dev ? 1 : 0))} devices</button>` : '') : '<span class="note">not yet</span>'}</td><td>${k.m === m ? k.mem || 0 : 0}</td><td>${fmtRd(k.m === m ? k.rd || 0 : 0)}</td>
         <td class="acts">${(k.dev || k.devs) && !k.teacher ? `<button class="btn alt sm" data-un="${clsEsc(k.id)}">Unlink</button>` : ''}${k.teacher ? '' : `<button class="btn alt sm" data-pin="${clsEsc(k.id)}">🔑</button>`}<button class="btn alt sm" data-rm="${clsEsc(k.id)}">Remove</button></td></tr>`).join('')}</tbody></table><p class="note">Memorised is this month's āyāt, Reading is this month's reading time. "Unlink" frees a name so the right child can join with it. 🔑 shows a pupil's secret number, which they type to use SchoolTilaawah on another device; tap it again to give them a new one.</p>` : '<p class="note">No names yet.</p>';
+      $('#tKids').querySelectorAll('[data-dv]').forEach((x) => x.onclick = () => devBox(TC.kids.find((k) => k.id === x.dataset.dv)));
       $('#tKids').querySelectorAll('[data-un]').forEach((x) => x.onclick = async () => { try { await fsPatch('tch', `/classes/${c.id}/students/${x.dataset.un}`, { dev: '', devs: '', dv: '' }, 1); loadKids(); } catch (e) { toast(e.message); } });
       // 🔑: shows the pupil's secret number (for another device); tap again for a new one
       $('#tKids').querySelectorAll('[data-pin]').forEach((x) => x.onclick = async () => {
