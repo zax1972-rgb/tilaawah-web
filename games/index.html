@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>SchoolTilaawah · Qur'an Games</title>
+<title>SchoolTilaawah · Quraan Quizzes</title>
 <link rel="icon" href="../img/icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -54,7 +54,7 @@ main{max-width:760px;margin:0 auto;padding:16px 14px 80px}
 <body>
 <header>
   <button class="hb" id="back" aria-label="Back to the menu">‹ Menu</button>
-  <h1>Qur'an Games <small>ألعاب القرآن</small></h1>
+  <h1>Quraan Quizzes <small>اختبارات القرآن</small></h1>
   <span class="clock" id="clock" hidden></span>
 </header>
 <main id="main"><p class="note">Loading…</p></main>
@@ -62,7 +62,7 @@ main{max-width:760px;margin:0 auto;padding:16px 14px 80px}
 /* Qur'an games for SchoolTilaawah pupils: Next Āyah Race, Which Surah? and Missing Word.
    - They open after 30 minutes of reading today (Qaaidah, Bridge and Qur'an together; Qaaidah games don't count) and can be played for 10 minutes a day.
    - Questions use only what the child knows: āyāt they have recited from memory in the app, and the surahs / juz marked as known in their Hifdth plan.
-   - Each game's best score this month goes to the class league (🎮 Games), and every right answer is sent to Fruitful Deeds
+   - Each game's best score this month goes to the class league (Quraan Quizzes tab), and every right answer is sent to Fruitful Deeds
      (1 point for every 5 right answers, given when the teacher approves SchoolTilaawah points). All kept in localStorage "qr.gm"; the app sends it. */
 (function () {
   const NEED = 30 * 60, LIMIT = 10 * 60, PER = 10;   // reading needed, play allowed per day, questions per round
@@ -214,7 +214,7 @@ main{max-width:760px;margin:0 auto;padding:16px 14px 80px}
 
   // ---- start ----
   (async function () {
-    if (!cls.cid && !teacher) { main.innerHTML = `<div class="card lock"><div class="big">🎮</div><h2>The games are for pupils in a class</h2><p>Join your class in SchoolTilaawah first (your teacher gives you the class code).</p><div class="row"><button class="btn" id="goMenu">Back to the menu</button></div></div>`; $('#goMenu').onclick = () => { location.href = '../index.html'; }; return; }
+    if (!cls.cid && !teacher) { main.innerHTML = `<div class="card lock"><div class="big">📖</div><h2>The quizzes are for pupils in a class</h2><p>Join your class in SchoolTilaawah first (your teacher gives you the class code).</p><div class="row"><button class="btn" id="goMenu">Back to the menu</button></div></div>`; $('#goMenu').onclick = () => { location.href = '../index.html'; }; return; }
     // no reading needed: the Qur'an games are a bonus pupils can play any time
     clock();
     if (left() <= 0) return lockedTime();
