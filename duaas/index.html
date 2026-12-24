@@ -48,9 +48,11 @@ h2{margin:22px 0 8px;font-size:17px;font-weight:800;color:var(--pu)}h2:first-chi
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const opt = J('qr.opt', {}), cls = J('qr.cls', {}), fb = J('qr.fbS', {}), TEACHER = opt.role === 'teacher' || !!(fb && fb.tch);
   const ALL = TEACHER || /ex[\s-]*students?/i.test(cls.cname || cls.className || ''), IN = TEACHER || !!cls.cid;
+  // a pupil sees only their own year's duaas (the year number in their class name, e.g. "Year 4"); a class with no year number sees every year's released duaas
+  const MY = ALL ? 0 : (+((/(?:year|yr|y)\s*(\d)/i.exec(cls.cname || cls.className || '') || [])[1]) || 0);
   const C = [, ['#d9480f', '#9c3207'], ['#b7791f', '#7d5010'], ['#2b8a3e', '#1c5e29'], ['#0b7285', '#074e5c'], ['#3b5bdb', '#263d99'], ['#a61e4d', '#731233']];
   let D = [], AU = null;
-  const rel = () => new Set((J('qr.rel', {}) || {}).du || []), open = (y) => { const R = rel(); return D.filter((d) => d.year === y && (ALL || R.has(d.id))); };
+  const rel = () => new Set((J('qr.rel', {}) || {}).du || []), open = (y) => { if (MY && y !== MY) return []; const R = rel(); return D.filter((d) => d.year === y && (ALL || R.has(d.id))); };
   const stop = () => { if (AU) { AU.pause(); AU = null; } document.querySelectorAll('.pl.on').forEach((b) => { b.classList.remove('on'); b.textContent = '▶ Listen'; }); document.querySelectorAll('.a p w').forEach((w) => w.classList.remove('on', 'done')); };
   // ---- the words light up as the recording reaches them: each word gets a share of the time the voice is heard,
   //      by its number of letters, so the pauses between words and phrases are skipped ----
@@ -145,12 +147,13 @@ h2{margin:22px 0 8px;font-size:17px;font-weight:800;color:var(--pu)}h2:first-chi
   };
   const col = (y) => `--c:${C[y][0]};--d:${C[y][1]}`, head = (t, s) => { $('#ttl').innerHTML = esc(t) + (s ? `<small>${esc(s)}</small>` : ''); };
   function years() {
+    if (MY && IN) { list(MY); return; }   // pupils go straight to their own year
     head('Duaas', 'Choose a year');
     if (!IN) { $('#main').innerHTML = '<div class="msg"><p>Join your class first to see your duaas.</p><small>Go back to the menu, open The Quran, then Settings, and type the class code from your teacher.</small></div>'; return; }
     $('#main').innerHTML = `<div class="years">${[1, 2, 3, 4, 5, 6].map((y) => { const n = open(y).length; return `<button class="yr${n ? '' : ' none'}" style="${col(y)}" data-y="${y}"><b>${y}</b><span>Year ${y}<small>${n ? `${n} duaa${n === 1 ? '' : 's'}` : 'None released yet'}</small></span></button>`; }).join('')}</div>`;
   }
   function list(y) {
-    head(`Year ${y}`, 'Duaas'); const L = open(y); let lv = 0;
+    head(MY ? 'Duaas' : `Year ${y}`, MY ? `Year ${y}` : 'Duaas'); const L = open(y); let lv = 0;
     $('#main').innerHTML = L.length ? L.map((d) => (d.level !== lv ? `<h2>Level ${lv = d.level}</h2>` : '') + `<button class="ls" style="${col(y)}" data-d="${d.id}"><i>${d.n}</i><span>${esc(d.title)}</span>${d.b.some((x) => x[0] === 'a' && Live.at('du', x[2])) ? '<u aria-label="has sound">🔊</u>' : ''}${passed(d.id) ? '<img class="st" src="../img/stamp.png" alt="Passed by heart">' : ''}</button>`).join('')
       : `<div class="msg"><p>No Year ${y} duaas have been released to your class yet.</p><small>Your teacher opens them when you are ready to learn them.</small></div>`;
   }
@@ -163,11 +166,11 @@ h2{margin:22px 0 8px;font-size:17px;font-weight:800;color:var(--pu)}h2:first-chi
   }
   function route() {
     stop(); if (Test.on) Test.end(); const h = location.hash.slice(1), d = D.find((x) => x.id === h);
-    if (d && open(d.year).includes(d)) duaa(d); else if (/^y[1-6]$/.test(h) && IN) list(+h[1]); else years();
+    if (d && open(d.year).includes(d)) duaa(d); else if (/^y[1-6]$/.test(h) && IN) list(MY || +h[1]); else years();
     scrollTo(0, 0);
   }
   addEventListener('hashchange', route); addEventListener('storage', (e) => { if (e.key === 'qr.rel') route(); });
-  $('#back').onclick = () => { const h = location.hash.slice(1), d = D.find((x) => x.id === h); if (d) location.hash = 'y' + d.year; else if (h) location.hash = ''; else location.href = '../index.html'; };
+  $('#back').onclick = () => { const h = location.hash.slice(1), d = D.find((x) => x.id === h); if (d) location.hash = MY ? '' : 'y' + d.year; else if (h && !MY) location.hash = ''; else location.href = '../index.html'; };
   $('#main').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.y) location.hash = 'y' + b.dataset.y; else if (b.dataset.d) location.hash = b.dataset.d;
     else if (b.dataset.k) { const on = b.classList.contains('on'); stop(); if (on) return; const src = Live.src('du', b.dataset.k, 'none.mp3'), a = AU = new Audio(src); b.classList.add('on'); b.textContent = '■ Stop'; a.onended = stop; a.onerror = () => { if (AU !== a) return; stop(); b.textContent = 'Connect to the internet to hear this'; }; a.play().catch(() => {}); follow(a, src, b.closest('.a').querySelector('p')); }
     else if (b.id === 'tstB') Test.toggle(); };
