@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SchoolTilaawah · Fruity Dash</title>
+<link rel="icon" href="../img/icon-192.png">
+<meta name="description" content="Fruity Dash is a three-lane endless runner like Subway Surfers: your cartoon fruit runs through an old-city souk, desert road, snowy village, night market and seaside. Swipe to change lanes, jump over barriers and slide under arches, dodge carts, collect stars and ride a magic carpet. Buy places and power-ups with stars and beat your high score.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--gold:#ffc85a;--ink:#fff7e6;--glass:rgba(20,14,40,.55)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#1a1030;color:var(--ink);font:16px/1.4 'Baloo 2',system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;cursor:pointer}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<style>
+#hud{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none;z-index:5}
+#hud .pill{pointer-events:auto;display:flex;align-items:center;gap:6px;background:var(--glass);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.15);border-radius:999px;padding:4px 14px;font-weight:800;font-size:18px}
+#hud .pill b{color:var(--gold)}#hud .sp{flex:1}
+#hud button.pill{min-width:44px;min-height:44px;justify-content:center;padding:4px 12px}
+#hud .hearts{letter-spacing:2px}#hud #hClock{font-size:16px;font-variant-numeric:tabular-nums}#hud #hClock.low{color:#ff8a8a}
+.toApp{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));z-index:11;min-height:44px}
+#hud .pu{padding:4px 10px;font-size:16px}
+#place{position:fixed;left:50%;top:20%;transform:translateX(-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity 1.2s;z-index:4;text-shadow:0 2px 14px rgba(0,0,0,.6)}
+#place.on{opacity:1}#place b{display:block;font-size:clamp(28px,6vw,46px);line-height:1.05}#place span{font-size:16px;opacity:.85}
+#hint{position:fixed;left:50%;bottom:max(26px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--glass);border-radius:999px;padding:8px 18px;font-weight:700;pointer-events:none;transition:opacity .8s;z-index:4;white-space:nowrap}
+</style>
+<div id="hud" hidden>
+  <span class="pill">★ <b id="hStars">0</b></span>
+  <span class="pill"><b id="hDist">0</b> m</span>
+  <span class="pill hearts" id="hHearts"></span>
+  <span class="pill" id="hClock"></span>
+  <span id="hPups" style="display:flex;gap:6px"></span>
+  <span class="sp"></span>
+  <button class="pill" id="bNash" aria-label="Nasheeds on or off">🎙️ on</button>
+  <button class="pill" id="bSound" aria-label="Sound effects on or off">🔊</button>
+  <button class="pill" id="bPause" aria-label="Pause">⏸</button>
+</div>
+<div id="place"><b id="placeName"></b><span id="placeSub"></span></div>
+<div id="hint" hidden>Swipe ← → to change lanes · ↑ to jump · ↓ to slide</div>
+
+<style>
+.scr{position:fixed;inset:0;display:grid;place-items:center;padding:max(20px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom));z-index:10;background:radial-gradient(ellipse at 50% 30%,rgba(40,20,70,.25),rgba(10,6,24,.75))}
+.box{width:min(560px,100%);max-height:100%;overflow:auto;text-align:center}
+.title{font-size:clamp(46px,11vw,76px);font-weight:800;line-height:1;margin:0;color:#ffe3a0;text-shadow:0 0 30px rgba(255,190,80,.55),0 4px 0 rgba(120,50,10,.35)}
+.sub{font-size:18px;opacity:.9;margin:8px 0 18px}
+.big{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:56px;padding:10px 34px;border:0;border-radius:999px;font-size:24px;font-weight:800;color:#3a1c00;background:linear-gradient(#ffe08a,#ffb547);box-shadow:0 6px 0 #b86a12,0 10px 30px rgba(255,170,60,.45)}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 #b86a12}
+.ghost{min-height:48px;padding:8px 22px;border-radius:999px;border:2px solid rgba(255,230,180,.6);background:rgba(255,255,255,.06);font-size:18px;font-weight:700}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.tot{margin-top:16px;font-weight:700;opacity:.9}.tot b{color:var(--gold)}
+.small{font-size:13px;opacity:.75;margin-top:12px}
+select{font:inherit;font-size:16px;min-height:40px;border-radius:12px;padding:4px 8px;background:#2a1b4d;color:#fff;border:1px solid rgba(255,255,255,.3)}
+.nash{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;align-items:center;margin-top:12px;font-weight:700}.nash small{width:100%;opacity:.75;font-weight:600}.nash input{width:120px;accent-color:#ffcf6b;vertical-align:middle}
+.top5{list-style:none;padding:0;margin:10px auto 0;max-width:300px;text-align:left}.top5 li{display:flex;gap:10px;align-items:center;padding:4px 12px;border-radius:12px}.top5 li:nth-child(odd){background:rgba(255,255,255,.06)}.top5 span{width:28px;text-align:center}.top5 b{flex:1;color:var(--gold)}.top5 small{opacity:.7}
+</style>
+<section class="scr" id="sLock" hidden>
+  <div class="box"><div style="font-size:72px" id="lkIcon">🔒</div><h2 class="title" style="font-size:clamp(30px,7vw,46px)" id="lkHead"></h2><p class="sub" id="lkText"></p>
+    <div class="row"><button class="big toApp" style="position:static">Back to SchoolTilaawah</button></div></div>
+</section>
+<section class="scr" id="sStart">
+  <button class="ghost toApp">‹ Menu</button>
+  <div class="box">
+    <h1 class="title">Fruity Dash</h1>
+    <p class="sub">Run, jump and slide through the streets!</p>
+    <button class="big" id="bPlay">Run ▸</button>
+    <div class="row"><button class="ghost" id="bShop">✨ Star shop</button></div>
+    <p class="tot">🏆 High score <b id="sBest">0</b> · ★ <b id="sTot">0</b> to spend</p>
+    <div class="nash"><label>🎙️ Nasheed <select id="nashSel"></select></label><label>Volume <input type="range" id="nashVol" min="0" max="100"></label><small id="nowPlaying"></small></div>
+    <p class="small" id="sTime"></p>
+    <p class="small">Swipe left/right to change lanes, up to jump, down to slide (or use the arrow keys)</p>
+  </div>
+</section>
+<section class="scr" id="sPause" hidden>
+  <div class="box"><h2 class="title" style="font-size:52px">Paused</h2><div class="row"><button class="big" id="bResume">Carry on ▸</button></div><div class="row"><button class="ghost" id="bQuit">End this run</button></div></div>
+</section>
+<section class="scr" id="sEnd" hidden>
+  <div class="box">
+    <p class="sub" style="margin:0" id="eHead">Caught out!</p>
+    <h2 class="title" style="font-size:clamp(40px,9vw,60px)" id="eScore">0</h2>
+    <p class="sub" id="eInfo"></p>
+    <div class="row"><button class="big" id="bAgain">Run again</button></div>
+    <div class="row"><button class="ghost" id="bShop2">✨ Star shop</button><button class="ghost" id="bHome">Home</button><button class="ghost toApp" style="position:static">Back to SchoolTilaawah</button></div>
+    <p class="small" style="margin:12px 0 0">Your top runs – your best ever stays in the class league</p><ol class="top5" id="eTop"></ol>
+  </div>
+</section>
+
+<style>
+#sShop .box{text-align:left;background:rgba(24,14,48,.85);border:1px solid rgba(255,255,255,.12);border-radius:24px;padding:18px}
+#sShop h2{margin:0;font-size:30px;color:#ffe3a0}
+.shead{display:flex;align-items:center;gap:10px}.shead .tot{margin:0 0 0 auto}
+.tabs{display:flex;gap:8px;margin:12px 0}
+.tabs button{flex:1;min-height:44px;border-radius:14px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);font-weight:800}
+.tabs button.on{background:#ffcf6b;color:#3a1c00}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.it{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 8px;border-radius:18px;border:2px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);text-align:center;min-height:150px}
+.it canvas{position:static;width:96px;height:72px;border-radius:10px}
+.it b{font-size:16px}.it small{font-size:13px;opacity:.8;line-height:1.25}
+.it.eq{border-color:#ffcf6b;background:rgba(255,207,107,.12)}.it.lock{opacity:.85}.it.cant{opacity:.45}
+.it .pi{font-size:44px;line-height:72px;height:72px}
+.lv{display:flex;gap:4px;margin:2px 0}.lv i{width:16px;height:6px;border-radius:3px;background:rgba(255,255,255,.2)}.lv i.on{background:#ffcf6b}
+</style>
+<section class="scr" id="sShop" hidden>
+  <div class="box">
+    <div class="shead"><h2>Star shop</h2><p class="tot">★ <b id="shTot">0</b></p></div>
+    <div class="tabs"><button data-tab="place" class="on">Places</button><button data-tab="pup">Power-ups</button></div>
+    <div class="grid" id="grid"></div>
+    <div class="row"><button class="big" id="bShopBack">Done</button></div>
+  </div>
+</section>
+
+<script src="fruitart.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
