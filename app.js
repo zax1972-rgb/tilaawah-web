@@ -6688,12 +6688,15 @@ if (window.QRApp && QRApp.exitApp) window.__exitAsk = () => {
     const t = FBS.tch, teacher = !!(t && t.rt && NOOR_MAIL(t.email));
     if (teacher && !IN_APP && Date.now() - fdAt > 30000) { fdAt = Date.now(); fdIn = await fdCheck(); }
     const show = teacher && (IN_APP || fdIn);
-    let b = document.getElementById('fdGo');
-    if (!show) { if (b) b.remove(); return; }
-    if (!b) { b = document.createElement('a'); b.id = 'fdGo'; b.href = FD_URL; b.target = '_blank'; b.rel = 'noopener'; b.title = 'Open Fruitful Deeds';
-      b.innerHTML = '<span aria-hidden="true">🍎</span> Fruitful Deeds';
-      b.style.cssText = 'position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));z-index:100001;background:#1b7f43;color:#fff;font:600 14px/1 system-ui,sans-serif;text-decoration:none;padding:10px 14px;border-radius:999px;box-shadow:0 3px 10px #0005;display:flex;gap:6px;align-items:center';
-      document.body.appendChild(b); }
+    const ICON = '<svg viewBox="0 0 24 24"><path d="M12 7.5c-1.6-1.3-5.5-1.6-6.6 2.3-.9 3.2 1.2 8.7 3.9 9.6 1.1.4 1.8-.3 2.7-.3s1.6.7 2.7.3c2.7-.9 4.8-6.4 3.9-9.6C17.5 5.9 13.6 6.2 12 7.5z"/><path d="M12 7.5c0-2 .8-3.4 2.4-4"/></svg>';
+    const open = () => window.open(FD_URL, '_blank', 'noopener');
+    const old = document.getElementById('fdGo'); if (old) old.remove();
+    const rail = document.querySelector('#mzRail .fsTools'), top = document.getElementById('bSet');
+    let r = document.getElementById('fsFd'), h = document.getElementById('bFd');
+    if (!show) { if (r) r.remove(); if (h) h.remove(); return; }
+    // the same round buttons as the others: in the left bar of the two-page view (beside Settings), and in the top bar beside Settings
+    if (rail && !r) { r = document.createElement('button'); r.className = 'fsT'; r.id = 'fsFd'; r.setAttribute('aria-label', 'Fruitful Deeds'); r.title = 'Fruitful Deeds'; r.innerHTML = ICON; r.onclick = open; rail.appendChild(r); }
+    if (top && !h) { h = document.createElement('button'); h.className = 'ib'; h.id = 'bFd'; h.setAttribute('aria-label', 'Fruitful Deeds'); h.title = 'Fruitful Deeds'; h.innerHTML = ICON; h.onclick = open; top.parentElement.insertBefore(h, top); }
   }
   setTimeout(sync, 1500); setInterval(sync, 4000); addEventListener('focus', () => { fdAt = 0; sync(); });
 })();
