@@ -12,6 +12,7 @@
     if (!n) return;
     const log = getLog(), k = today(), d = log[k] || (log[k] = { t: 0, v: [] });
     d.t = (d.t || 0) + n; d[book] = (d[book] || 0) + n;
+    const nw = new Date(), mi = nw.getHours() * 60 + nw.getMinutes(); d.mn = d.mn || []; if (!d.mn.includes(mi)) d.mn.push(mi);   // the minutes read in, so two devices reading at once count once
     try { localStorage.setItem('qr.log', JSON.stringify(log)); } catch (e) {}
   }
   const todayOf = (book) => { const d = getLog()[today()] || {}; return { book: d[book] || 0, all: d.t || 0 }; };

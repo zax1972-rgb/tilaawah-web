@@ -2364,6 +2364,8 @@ function renderRail() {
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 let log = store.get('log', {});          // { 'YYYY-MM-DD': { t: seconds, v: [verse ids] } }
 const day = () => (log[today()] ||= { t: 0, v: [] });
+// the minutes of the day in which there was reading (mn), so reading done on two devices at the same time is counted once
+function markMin(d) { const n = new Date(), mi = n.getHours() * 60 + n.getMinutes(); d.mn = d.mn || []; if (d.mn[d.mn.length - 1] !== mi && !d.mn.includes(mi)) d.mn.push(mi); }
 setInterval(() => { if (!document.hidden) { const d = day(); d.e = (d.e || 0) + 1; if (d.e % 15 === 0) saveLog(); } }, 1000);
 let saveT = 0; const saveLog = () => { clearTimeout(saveT); saveT = setTimeout(() => store.set('log', log), 400); };
 let railT = 0;
@@ -2875,7 +2877,7 @@ async function startListening() {
   listening = true; $('#mic').classList.add('on'); showAcc(); $('#mic').setAttribute('aria-label', 'Stop reciting');
   if ((!WATCH && (opt.engine === 'web' || opt.engine === 'native')) || modelState === 'ready') status(WATCH ? 'Listening to your watch…' : 'Listening…');
   idleP = ptr; idleT = performance.now();
-  tick = setInterval(() => { if (!document.hidden) { day().t++; pgTick(); timerTick(); if (day().t % 10 === 0) { saveLog(); store.set('pgq', PGQ); renderRail(); } } idleCheck(); }, 1000);
+  tick = setInterval(() => { if (!document.hidden) { day().t++; markMin(day()); pgTick(); timerTick(); if (day().t % 10 === 0) { saveLog(); store.set('pgq', PGQ); renderRail(); } } idleCheck(); }, 1000);
 }
 // (school) the microphone switches itself off after 20 seconds with no recitation; those idle seconds don't count as reading time
 let idleP = -1, idleT = 0, idleHeard = 0;
@@ -4227,6 +4229,13 @@ function duaOwn() { let D = {}; try { D = (JSON.parse(localStorage.getItem('qr.d
 // ---- one pupil on more than one device (phone, tablet, a computer at school): each device keeps its own totals in 'dv'
 // and every device sends the sum of them all, so nothing is counted twice and nothing is lost
 let MERGED = null;
+function sameTime(E) {   // day → minutes in which two (or more) of the pupil's devices were both reading
+  const out = {}, M = E.filter((e) => e && e.mn).map((e) => e.mn); if (M.length < 2) return out;
+  const days = new Set(M.flatMap((x) => Object.keys(x)));
+  for (const k of days) { const seen = new Map(); for (const x of M) for (const mi of new Set(x[k] || [])) seen.set(mi, (seen.get(mi) || 0) + 1);
+    let n = 0; for (const c of seen.values()) if (c > 1) n += c - 1; if (n) out[k] = n; }
+  return out;
+}
 function dvSum(dv) {
   const m = monKey(), w = wkKey(), pw = wkKey(1), E = Object.values(dv);
   const S = { m, mem: 0, rd: 0, w, wrd: 0, wmem: 0, pw, pwrd: 0, pwmem: 0, up: Date.now() }, F = { fm: m, f30: 0, f60: 0, f120: 0 }, Q = { wqd: 0, wbr: 0, pwqd: 0, pwbr: 0 };
@@ -4242,6 +4251,9 @@ function dvSum(dv) {
     for (const k of ['ar', 'is']) { const a = (l.s || {})[k] || {}; lq.s[k].p += a.p || 0; lq.s[k].t += a.t || 0; bw[k] += (a.b || 0) * (a.t || 0); }
     const t = e.tm || {}; for (const k in tm.all) { tm.all[k] += (t.all || {})[k] || 0; if (t.m === m) tm.mo[k] += (t.mo || {})[k] || 0; }
   }
+  const both = sameTime(E), inWk = (k, wk) => { const a = new Date(wk + 'T12:00:00'), b = new Date(k + 'T12:00:00'); return b >= a && (b - a) / 864e5 < 7; };
+  for (const [k, n] of Object.entries(both)) { if (k.startsWith(m)) S.rd -= n; if (inWk(k, w)) S.wrd -= n; if (inWk(k, pw)) S.pwrd -= n; }
+  S.rd = Math.max(0, S.rd); S.wrd = Math.max(0, S.wrd); S.pwrd = Math.max(0, S.pwrd);
   S.mem = Math.min(6236, S.mem); for (const k of ['f30', 'f60', 'f120']) F[k] = Math.min(31, F[k]);
   for (const k of ['ar', 'is']) { lq.s[k].n = [...lq.ps].filter((id) => k === 'is' ? /^is/.test(id) : !/^is/.test(id)).length; lq.s[k].b = lq.s[k].t ? Math.round(bw[k] / lq.s[k].t) : 0; }
   return { o: S, F, Q, lq: { ...lq, ps: [...lq.ps] }, tm };
@@ -4255,7 +4267,7 @@ async function clsMerge() {   // reads the pupil's record; if other devices shar
   if (uid !== d.dev && others[0] !== uid) { await devTooMany(path, d, dv, uid); MERGED = null; return null; }
   const o = myStats(), F = fwStats(), own = learnOwn();
   dv[uid] = { m: o.m, mem: o.mem, rd: o.rd, w: o.w, wrd: o.wrd, wmem: o.wmem, pw: o.pw, pwrd: o.pwrd, pwmem: o.pwmem, fm: F.fm, f30: F.f30, f60: F.f60, f120: F.f120,
-    wqd: rdWeekOf(o.w, 'qd'), wbr: rdWeekOf(o.w, 'br'), pwqd: rdWeekOf(o.pw, 'qd'), pwbr: rdWeekOf(o.pw, 'br'), lq: own.lq, tm: own.tm, up: Date.now(), kd: devKind(), dy: days7() };
+    wqd: rdWeekOf(o.w, 'qd'), wbr: rdWeekOf(o.w, 'br'), pwqd: rdWeekOf(o.pw, 'qd'), pwbr: rdWeekOf(o.pw, 'br'), lq: own.lq, tm: own.tm, up: Date.now(), kd: devKind(), dy: days7(), mn: minsSent() };
   const keep = new Set([d.dev, others[0]].filter(Boolean)); for (const k in dv) if (!keep.has(k)) delete dv[k];   // devices that have left, and any beyond the first two (their reading is taken off)
   await fsPatch('kid', path, { dv: JSON.stringify(dv) }, 1);
   MERGED = dvSum(dv); return MERGED;
@@ -4264,6 +4276,8 @@ async function clsMerge() {   // reads the pupil's record; if other devices shar
 function devKind() { const u = navigator.userAgent, app = window.QRApp ? 'app' : 'website';
   const k = /iPad|Macintosh.*Mobile|Macintosh(?=.*Safari)(?!.*Chrome)/.test(u) && navigator.maxTouchPoints > 1 ? 'iPad' : /iPhone|iPod/.test(u) ? 'iPhone' : /Android/.test(u) ? (/Mobile/.test(u) ? 'Android phone' : 'Android tablet') : /CrOS/.test(u) ? 'Chromebook' : /Windows/.test(u) ? 'Windows computer' : /Mac/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux computer' : 'device';
   return `${k} · ${app}`; }
+function minsSent() {   // { 'YYYY-MM-DD': [minutes of the day read] } from the start of this month or of last week, whichever is earlier
+  const from = [monKey() + '-01', wkKey(1)].sort()[0], o = {}; for (const k in log) if (k >= from && log[k].mn && log[k].mn.length) o[k] = log[k].mn; return o; }
 function days7() { const o = {}; for (let i = 0; i < 7; i++) { const d = new Date(Date.now() - i * 864e5), k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, t = (log[k] || {}).t || 0; if (t) o[k.slice(5)] = Math.round(t / 60); } return o; }
 function devBox(k) {
   if (!k) return; let dv = {}; try { dv = JSON.parse(k.dv || '{}'); } catch (e) {}
@@ -4277,6 +4291,8 @@ function devBox(k) {
     <tr><td>This week</td>${col.map((c) => `<td><b>${mins(c.wk)}</b></td>`).join('')}</tr><tr><td>This month</td>${col.map((c) => `<td><b>${mins(c.mo)}</b></td>`).join('')}</tr>
     <tr><td>Last used</td>${col.map((c) => `<td>${ago(c.up)}</td>`).join('')}</tr>
     ${days.map((d) => `<tr><td class="note">${d.l}</td>${col.map((c) => `<td>${c.dy ? (c.dy[d.k] ? mins(c.dy[d.k]) : '<span class="note">—</span>') : '<span class="note">?</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table>
+    ${(() => { const both = sameTime(ids.map((id) => dv[id])), wkN = Object.entries(both).filter(([kk]) => { const a = new Date(w + 'T12:00:00'), b = new Date(kk + 'T12:00:00'); return b >= a && (b - a) / 864e5 < 7; }).reduce((x, [, n]) => x + n, 0), moN = Object.entries(both).filter(([kk]) => kk.startsWith(m)).reduce((x, [, n]) => x + n, 0);
+      return moN ? `<p class="note"><b>Read on both devices at the same time:</b> ${mins(wkN)} this week, ${mins(moN)} this month. That time is counted once in their reading and the league.</p>` : ''; })()}
     <p class="note">Each device sends its reading when SchoolTilaawah is opened on it. "?" means that device has an older version of the app that does not send its day-by-day reading yet.</p>
     <div class="row"><button class="btn" id="dvX">Close</button></div>`, (d) => { d.querySelector('#dvX').onclick = clsDlgClose; });
 }
