@@ -6674,13 +6674,15 @@ if (window.QRApp && QRApp.exitApp) window.__exitAsk = () => {
 // Noor ul Islam teachers: a button (bottom left) to their Fruitful Deeds tracker. On the website it shows only if they are also
 // signed in to Fruitful Deeds in this browser (same website, so its sign-in can be seen); in the app it shows for every Noor teacher.
 (function () {
-  const FD_URL = 'https://zax1972-rgb.github.io/Fruity-deeds/', FD_KEY = 'firebase:authUser:AIzaSyACA9-sHeoHBYZDbCh-N-KBWXtj0RQECxg:[DEFAULT]';
+  const FD_URL = 'https://zax1972-rgb.github.io/Fruity-deeds/', ST_KEY = 'AIzaSyACA9-sHeoHBYZDbCh-N-KBWXtj0RQECxg';   // SchoolTilaawah's own key, not Fruitful Deeds'
+  const fdKey = () => { try { return JSON.parse(localStorage.getItem('noor.fbconfig') || '{}').apiKey || ''; } catch (e) { return ''; } };
   let fdIn = false, fdAt = 0;
   const fdCheck = () => new Promise((ok) => {
     try { const r = indexedDB.open('firebaseLocalStorageDb'); r.onerror = () => ok(false);
       r.onupgradeneeded = () => { r.transaction.abort(); ok(false); };
-      r.onsuccess = () => { const db = r.result; try { const g = db.transaction('firebaseLocalStorage').objectStore('firebaseLocalStorage').get(FD_KEY);
-        g.onsuccess = () => { db.close(); const u = g.result && g.result.value; ok(!!(u && u.email && NOOR_MAIL(u.email))); }; g.onerror = () => { db.close(); ok(false); }; } catch (e) { db.close(); ok(false); } };
+      r.onsuccess = () => { const db = r.result; try { const g = db.transaction('firebaseLocalStorage').objectStore('firebaseLocalStorage').getAll(), k = fdKey();
+        g.onsuccess = () => { db.close(); ok((g.result || []).some((x) => { const m = /^firebase:authUser:([^:]+):/.exec(x.fbase_key || ''); return m && (k ? m[1] === k : m[1] !== ST_KEY) && x.value && x.value.uid; })); };
+        g.onerror = () => { db.close(); ok(false); }; } catch (e) { db.close(); ok(false); } };
     } catch (e) { ok(false); } });
   async function sync() {
     const t = FBS.tch, teacher = !!(t && t.rt && NOOR_MAIL(t.email));
