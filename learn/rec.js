@@ -93,9 +93,18 @@
     const sorted = [...e].sort((a, b) => a - b), noise = sorted[Math.floor(n * 0.1)] || 0, th = Math.max(pk * 0.05, noise * 3);
     let a = 0, b = n - 1; while (a < n && e[a] < th) a++; while (b > a && e[b] < th) b--;
     if (b - a < 8) throw new Error('Nothing heard — try again a little louder.');
-    const s0 = Math.max(0, (a - 8) * F), s1 = Math.min(x.length, (b + 20) * F), y = x.slice(s0, s1);
-    let m = 0; for (const v of y) m = Math.max(m, Math.abs(v)); const g = m ? 0.89 / m : 1, fade = SR * 0.012;
-    for (let i = 0; i < y.length; i++) { let v = y[i] * g; if (i < fade) v *= i / fade; if (i > y.length - fade) v *= (y.length - i) / fade; y[i] = v; }
+    return padTrim(x, e, a, b, noise, SR);
+  }
+  // cut the quiet before and after: walk back from the first loud part to where the voice really starts (soft letters such as hamza),
+  // keep a little breath each side, and put 0.3 s of true silence at the start so the first sound is not lost when playback starts late
+  function padTrim(x, e, a, b, noise, SR) {
+    const F = SR / 100, soft = Math.max(noise * 1.6, 1e-5);
+    let a2 = a; while (a2 > 0 && a - a2 < 30 && e[a2 - 1] > soft) a2--;
+    let b2 = b; while (b2 < e.length - 1 && b2 - b < 40 && e[b2 + 1] > soft) b2++;
+    const s0 = Math.max(0, (a2 - 6) * F), s1 = Math.min(x.length, (b2 + 15) * F), v = x.slice(s0, s1), lead = Math.round(SR * 0.3);
+    let m = 0; for (const q of v) m = Math.max(m, Math.abs(q)); const g = m ? 0.89 / m : 1, fi = Math.min(v.length >> 2, Math.round(SR * 0.04)), fo = Math.min(v.length >> 2, Math.round(SR * 0.08));
+    const y = new Float32Array(lead + v.length);
+    for (let i = 0; i < v.length; i++) { let q = v[i] * g; if (i < fi) q *= i / fi; if (i > v.length - fo) q *= (v.length - i) / fo; y[lead + i] = q; }
     return y;
   }
   function wav(y, SR = 24000) {
