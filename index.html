@@ -1441,6 +1441,13 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
 #hub .hOrd .oc span{flex:1;font:800 18px/1.2 Nunito,system-ui,sans-serif}#hub .hOrd .oc small{display:block;font:600 13.5px/1.3 Nunito,system-ui,sans-serif;color:#567;margin-top:2px}
 #hub .hOrd .oc i{flex:none;font:700 13px/1 system-ui,sans-serif;font-style:normal;color:#1f4d3a;background:#e8f1ea;border:1px solid #bcd6c4;border-radius:999px;padding:5px 10px}
 
+#hub .hGames{display:flex;align-items:center;gap:14px;width:calc(100% - 28px);max-width:760px;margin:12px auto 4px;padding:12px 16px;border:3px solid #ffd75e;border-radius:20px;cursor:pointer;color:#fff;text-align:left;background:linear-gradient(120deg,#ff8a00,#e94e1b 45%,#6a3fd1);box-shadow:0 6px 0 #0003,inset 0 -4px 0 #0002;font-family:Nunito,system-ui,sans-serif}
+#hub .hGames[hidden]{display:none}
+#hub .hGames>b{flex:none;width:54px;height:54px;border-radius:16px;background:#fff3;display:grid;place-items:center;font-size:30px}
+#hub .hGames>span{flex:1;font:800 19px/1.2 'Baloo 2',Nunito,system-ui,sans-serif}#hub .hGames .ar{font-family:Amiri,serif;font-weight:700;margin-inline-start:6px}
+#hub .hGames small{display:block;font:700 13px/1.3 Nunito,system-ui,sans-serif;opacity:.95;margin-top:3px}
+#hub .hGames em{flex:none;font-style:normal;font:800 14px/1 Nunito,system-ui,sans-serif;background:#fff;color:#c2410c;border-radius:999px;padding:6px 11px;white-space:nowrap}#hub .hGames em:empty{display:none}
+#hub .hGames.locked{filter:saturate(.55)}
 /* Super admin page */
 #saOv{position:fixed;inset:0;z-index:9998;background:#fafafa;color:#111;overflow:auto;display:none;font-family:Inter,system-ui,Roboto,sans-serif;padding:0 16px 30px}#saOv.open{display:block}
 #saOv .saBar{position:sticky;top:0;background:#fafafa;display:flex;align-items:center;justify-content:space-between;padding:14px 0 8px;z-index:2}#saOv .saBar h2{margin:0}
@@ -1465,6 +1472,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
     <button class="hLearn" id="hubIs" data-learn="is" hidden style="right:1.6%"><b class="hlI">🕌</b><span>Islamic Studies<small>الدراسات الإسلامية</small><i class="hlTag">🎈 Quizzes ⭐</i></span><em></em><i class="hlS s1">✨</i><i class="hlS s2">⭐</i><i class="hlS s3">✨</i><span class="hlCnt" aria-live="polite"><b></b><small>min to go</small></span><span class="hlRing"></span></button>
   </div>
   <p class="hLearnMsg" id="hubLearnMsg" hidden></p>
+  <button class="hGames" id="hubGm" type="button" hidden><b>🎮</b><span>Qur'an Games <span class="ar">ألعاب القرآن</span><small id="hubGmSub">Next Āyah Race · Which Surah? · Missing Word</small></span><em id="hubGmTag"></em></button>
   <div class="hOrd" id="hubOrd" hidden>
     <h2><img src="img/icon-192.png" alt="" onerror="this.remove()">SchoolTilaawah</h2>
     <p>Learn to read with the Audio Qaaidah, then the Bridge to Quraan.</p>
@@ -1514,6 +1522,14 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
     var tch = op.role === 'teacher' || !!fbs.tch, ex = /ex[\s-]*students?/i.test(cl.cname || ''), show = !!cl.cid || tch, open = tch || ex || NEED === 0 || (d.t || 0) - (d.qg || 0) >= NEED;   // Ex-Students: always open
     ['hubAr', 'hubIs'].forEach(function (id) { var b = document.getElementById(id); b.hidden = !show; b.classList.toggle('locked', !open); b.querySelector('em').textContent = open ? '' : '🔒'; });
     window.hubLearnLeft = Math.max(0, NEED - ((d.t || 0) - (d.qg || 0)));
+    // Qur'an games: for pupils in a class (and teachers), after 30 minutes of reading today; then 10 minutes a day (games/)
+    (function () { var gb = document.getElementById('hubGm'); if (!gb) return; var rd = (d.t || 0) - (d.qg || 0), gm = {}; try { gm = JSON.parse(localStorage.getItem('qr.gm')) || {}; } catch (e) {}
+      var k2 = new Date(), dk = k2.getFullYear() + '-' + String(k2.getMonth() + 1).padStart(2, '0') + '-' + String(k2.getDate()).padStart(2, '0'), used = gm.day && gm.day.d === dk ? gm.day.s || 0 : 0;
+      var gOpen = tch || rd >= 1800, gLeft = tch ? 600 : Math.max(0, 600 - used);
+      gb.hidden = !show; gb.classList.toggle('locked', !gOpen || !gLeft);
+      window.hubGmLeft = Math.max(0, 1800 - rd);
+      document.getElementById('hubGmTag').textContent = !gOpen ? '🔒 ' + Math.ceil((1800 - rd) / 60) + ' min to read' : gLeft ? '▶ ' + Math.ceil(gLeft / 60) + ' min to play' : '🌙 Done today';
+      document.getElementById('hubGmSub').textContent = !gOpen ? 'Read for 30 minutes today to play · 10 minutes of games a day' : 'Next Āyah Race · Which Surah? · Missing Word'; })();
     // until they unlock: what to do, in place of "Bismillah — let's begin"
     if (show && !open) document.getElementById('hubToday').innerHTML = (all ? 'Reading time today: <b>' + fmt(all) + '</b><br>' : '') + 'Read Qaaidah, Bridge or Quraan for ' + lm + ' minutes to unlock the Arabic and Islamic Studies sections.';
     var lft = Math.ceil(window.hubLearnLeft / 60), pc = NEED ? Math.round(100 * (1 - window.hubLearnLeft / NEED)) : 100;
@@ -1612,6 +1628,8 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
   hub.addEventListener('click', function (e) {
     var lb = e.target.closest('[data-learn]');
     if (lb) { var m2 = document.getElementById('hubLearnMsg'); if (lb.classList.contains('locked')) { var left = Math.ceil((window.hubLearnLeft || 900) / 60); m2.hidden = false; m2.innerHTML = '🔒 Read the Qaaidah, the Bridge or the Qur’an for <b>' + left + ' more minute' + (left === 1 ? '' : 's') + '</b> today to open Arabic and Islamic Studies.'; m2.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } location.href = 'learn/index.html?s=' + lb.dataset.learn; return; }
+    var gmb = e.target.closest('#hubGm');
+    if (gmb) { if (gmb.classList.contains('locked') && (window.hubGmLeft || 0) > 0) { var m3 = document.getElementById('hubLearnMsg'), l3 = Math.ceil(window.hubGmLeft / 60); m3.hidden = false; m3.innerHTML = '🔒 Read the Qaaidah, the Bridge or the Qur’an for <b>' + l3 + ' more minute' + (l3 === 1 ? '' : 's') + '</b> today to open the Qur’an games.'; m3.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } location.href = 'games/index.html'; return; }
     if (e.target.closest('#hubMicGo')) { var m = document.getElementById('hubMic'); m.open = true; m.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     var b = e.target.closest('[data-go]'); if (!b) return;
     if (b.dataset.go === 'quran') quran(); else location.href = b.dataset.go;

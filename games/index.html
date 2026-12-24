@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SchoolTilaawah · Qur'an Games</title>
+<link rel="icon" href="../img/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:Amiri;src:url(../fonts/Amiri-Regular.ttf)}
+:root{--gr:#1b7f43;--gr2:#36b56a;--gold:#f2b632;--pu:#6a3fd1;--bl:#1565c0;--bg:#f4f8f2;--ink:#1d2b22}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:Nunito,'Segoe UI Rounded',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) 14px 10px;color:#fff;background:linear-gradient(120deg,#145c32,var(--gr2));box-shadow:0 2px 10px #0003}
+header h1{margin:0;font:700 20px/1.1 Fredoka,system-ui,sans-serif;flex:1}header h1 small{display:block;font:600 13px Nunito,sans-serif;opacity:.9}
+.hb{border:0;background:#fff3;color:#fff;border-radius:12px;padding:8px 12px;font:800 15px Nunito,sans-serif;cursor:pointer}
+.clock{background:#fff;color:var(--gr);border-radius:999px;padding:5px 12px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.clock.low{color:#c62828}
+main{max-width:760px;margin:0 auto;padding:16px 14px 80px}
+.note{color:#5b6b60;font-size:15px}
+.card{background:#fff;border-radius:22px;padding:18px;box-shadow:0 4px 0 #0001,0 2px 12px #0001;margin:12px 0}
+.lock{text-align:center;padding:34px 18px}.lock .big{font-size:64px}
+.ring{width:150px;height:150px;margin:10px auto;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--gold) calc(var(--pc)*1%),#e6eee8 0);}
+.ring b{display:grid;place-items:center;width:118px;height:118px;border-radius:50%;background:#fff;font:700 30px Fredoka,sans-serif;color:var(--gr)}.ring b small{font:700 13px Nunito;color:#6b7b70;display:block}
+.games{display:grid;gap:14px}
+.gm{display:flex;align-items:center;gap:14px;border:0;border-radius:22px;padding:16px;color:#fff;text-align:left;cursor:pointer;font:inherit;box-shadow:0 6px 0 #0003,inset 0 -5px 0 #0002,inset 0 5px 0 #fff3}
+.gm:active{transform:translateY(4px);box-shadow:0 2px 0 #0003}
+.gm .ic{flex:none;width:62px;height:62px;border-radius:18px;background:#fff3;display:grid;place-items:center;font-size:34px}
+.gm b{display:block;font:700 21px Fredoka,sans-serif}.gm span{display:block;font-size:14.5px;opacity:.95}.gm i{display:inline-block;margin-top:6px;font-style:normal;font-weight:800;font-size:13.5px;background:#fff;color:#333;border-radius:999px;padding:3px 10px}
+.g1{background:linear-gradient(135deg,#ff8a00,#e94e1b)}.g2{background:linear-gradient(135deg,#3d9bff,#1565c0)}.g3{background:linear-gradient(135deg,#9b5cff,#6a3fd1)}
+.known{font-size:14px;color:#4a5a50;line-height:1.6}.known .ar{font-family:Amiri,serif;font-size:18px}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.pill{background:#fff;border-radius:999px;padding:6px 12px;font-weight:800;box-shadow:0 2px 6px #0001}
+.bar{height:10px;border-radius:99px;background:#e3ebe5;overflow:hidden;margin:6px 0 12px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),#ff8a00);transition:width .2s linear}
+.q{font:700 18px Fredoka,sans-serif;color:#2c4a36;margin:4px 0 10px}
+.ay{direction:rtl;text-align:center;font-size:clamp(24px,6.4vw,36px);line-height:2;color:#13261a;background:#fffdf4;border:2px solid #efe3bd;border-radius:18px;padding:12px 16px}
+.ay .gap{display:inline-block;width:2.6em;height:1.1em;vertical-align:middle;border:3px dashed var(--pu);border-radius:12px;background:#f3ecff}
+.qw{font-weight:400}
+.ch{display:grid;gap:10px;margin-top:14px}
+.ch.words{grid-template-columns:1fr 1fr}
+.c{border:0;border-radius:18px;padding:12px 14px;background:#fff;cursor:pointer;box-shadow:0 4px 0 #0002;font:inherit;color:inherit;border:2px solid #dfe8e1}
+.c.ar{direction:rtl;font-size:clamp(20px,5.2vw,28px);line-height:1.9;text-align:right}.ch.words .c.ar{text-align:center;font-size:clamp(24px,6.4vw,32px)}
+.c.sur{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:800;font-size:17px}.c.sur .ar{font-family:Amiri,serif;font-size:26px;direction:rtl}
+.c.ok{background:#e6f7ea;border-color:#2e9d5b;box-shadow:0 4px 0 #2e9d5b55}.c.no{background:#fdeaea;border-color:#d64545;animation:shake .4s}
+@keyframes shake{25%,75%{transform:translateX(-5px)}50%{transform:translateX(5px)}}
+.fb{min-height:30px;text-align:center;font:700 19px Fredoka,sans-serif;margin-top:10px}.fb.ok{color:#2e9d5b}.fb.no{color:#c62828}
+.btn{display:inline-block;border:0;border-radius:16px;padding:12px 20px;font:800 17px Nunito,sans-serif;cursor:pointer;background:var(--gr);color:#fff;box-shadow:0 4px 0 #0003}.btn.alt{background:#fff;color:var(--gr);box-shadow:0 0 0 2px var(--gr) inset}
+.end{text-align:center}.end .sc{font:700 54px Fredoka,sans-serif;color:var(--gr);margin:6px 0}.end .hi{font-size:40px}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.star{position:fixed;pointer-events:none;font-size:28px;animation:fly 1s ease-out forwards;z-index:50}@keyframes fly{to{transform:translateY(-120px) scale(1.6);opacity:0}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <button class="hb" id="back" aria-label="Back to the menu">‹ Menu</button>
+  <h1>Qur'an Games <small>ألعاب القرآن</small></h1>
+  <span class="clock" id="clock" hidden></span>
+</header>
+<main id="main"><p class="note">Loading…</p></main>
+<script>
+/* Qur'an games for SchoolTilaawah pupils: Next Āyah Race, Which Surah? and Missing Word.
+   - They open after 30 minutes of reading today (Qaaidah, Bridge and Qur'an together; Qaaidah games don't count) and can be played for 10 minutes a day.
+   - Questions use only what the child knows: āyāt they have recited from memory in the app, and the surahs / juz marked as known in their Hifdth plan.
+   - Each game's best score this month goes to the class league (🎮 Games), and every right answer is sent to Fruitful Deeds
+     (1 point for every 5 right answers, given when the teacher approves SchoolTilaawah points). All kept in localStorage "qr.gm"; the app sends it. */
+(function () {
+  const NEED = 30 * 60, LIMIT = 10 * 60, PER = 10;   // reading needed, play allowed per day, questions per round
+  const $ = (s) => document.querySelector(s), main = $('#main');
+  const J = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  const S = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const p2 = (n) => String(n).padStart(2, '0'), today = () => { const d = new Date(); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; }, mon = () => today().slice(0, 7);
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const AD = (n) => String(n).replace(/\d/g, (x) => '٠١٢٣٤٥٦٧٨٩'[x]);
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  const SN = 'الفاتحة|البقرة|آل عمران|النساء|المائدة|الأنعام|الأعراف|الأنفال|التوبة|يونس|هود|يوسف|الرعد|إبراهيم|الحجر|النحل|الإسراء|الكهف|مريم|طه|الأنبياء|الحج|المؤمنون|النور|الفرقان|الشعراء|النمل|القصص|العنكبوت|الروم|لقمان|السجدة|الأحزاب|سبأ|فاطر|يس|الصافات|ص|الزمر|غافر|فصلت|الشورى|الزخرف|الدخان|الجاثية|الأحقاف|محمد|الفتح|الحجرات|ق|الذاريات|الطور|النجم|القمر|الرحمن|الواقعة|الحديد|المجادلة|الحشر|الممتحنة|الصف|الجمعة|المنافقون|التغابن|الطلاق|التحريم|الملك|القلم|الحاقة|المعارج|نوح|الجن|المزمل|المدثر|القيامة|الإنسان|المرسلات|النبأ|النازعات|عبس|التكوير|الانفطار|المطففين|الانشقاق|البروج|الطارق|الأعلى|الغاشية|الفجر|البلد|الشمس|الليل|الضحى|الشرح|التين|العلق|القدر|البينة|الزلزلة|العاديات|القارعة|التكاثر|العصر|الهمزة|الفيل|قريش|الماعون|الكوثر|الكافرون|النصر|المسد|الإخلاص|الفلق|الناس'.split('|');
+  const SE = 'Al-Fatihah|Al-Baqarah|Aal Imran|An-Nisa|Al-Maidah|Al-Anam|Al-Araf|Al-Anfal|At-Tawbah|Yunus|Hud|Yusuf|Ar-Rad|Ibrahim|Al-Hijr|An-Nahl|Al-Isra|Al-Kahf|Maryam|Ta-Ha|Al-Anbiya|Al-Hajj|Al-Muminun|An-Nur|Al-Furqan|Ash-Shuara|An-Naml|Al-Qasas|Al-Ankabut|Ar-Rum|Luqman|As-Sajdah|Al-Ahzab|Saba|Fatir|Ya-Sin|As-Saffat|Sad|Az-Zumar|Ghafir|Fussilat|Ash-Shura|Az-Zukhruf|Ad-Dukhan|Al-Jathiyah|Al-Ahqaf|Muhammad|Al-Fath|Al-Hujurat|Qaf|Adh-Dhariyat|At-Tur|An-Najm|Al-Qamar|Ar-Rahman|Al-Waqiah|Al-Hadid|Al-Mujadilah|Al-Hashr|Al-Mumtahanah|As-Saff|Al-Jumuah|Al-Munafiqun|At-Taghabun|At-Talaq|At-Tahrim|Al-Mulk|Al-Qalam|Al-Haqqah|Al-Maarij|Nuh|Al-Jinn|Al-Muzzammil|Al-Muddaththir|Al-Qiyamah|Al-Insan|Al-Mursalat|An-Naba|An-Naziat|Abasa|At-Takwir|Al-Infitar|Al-Mutaffifin|Al-Inshiqaq|Al-Buruj|At-Tariq|Al-Ala|Al-Ghashiyah|Al-Fajr|Al-Balad|Ash-Shams|Al-Layl|Ad-Duha|Ash-Sharh|At-Tin|Al-Alaq|Al-Qadr|Al-Bayyinah|Az-Zalzalah|Al-Adiyat|Al-Qariah|At-Takathur|Al-Asr|Al-Humazah|Al-Fil|Quraysh|Al-Maun|Al-Kawthar|Al-Kafirun|An-Nasr|Al-Masad|Al-Ikhlas|Al-Falaq|An-Nas'.split('|');
+  const GAMES = {
+    nar: { name: 'Next Āyah Race', ar: 'سباق الآية التالية', ic: '🏁', cls: 'g1', secs: 12, info: 'See an āyah, then pick the āyah that comes next — quickly!' },
+    wsr: { name: 'Which Surah?', ar: 'أي سورة؟', ic: '🧭', cls: 'g2', secs: 12, info: 'Read the āyah and choose which surah it comes from.' },
+    mis: { name: 'Missing Word', ar: 'الكلمة الناقصة', ic: '🧩', cls: 'g3', secs: 15, info: 'One word is missing from the āyah — choose it from the word bank.' }
+  };
+  $('#back').onclick = () => { location.href = '../index.html'; };
+
+  // ---- who is playing, and is it open? ----
+  const opt = J('qr.opt', {}), cls = J('qr.cls', {}), fbs = J('qr.fbS', {});
+  const teacher = opt.role === 'teacher' || !!fbs.tch;
+  const readToday = () => { const d = (J('qr.log', {})[today()]) || {}; return Math.max(0, (d.t || 0) - (d.qg || 0)); };
+  // the game record: { p: right answers ever (for Fruitful Deeds), m: month, b: best score per game this month, n: rounds this month, day: { d: date, s: seconds played } }
+  const GM = J('qr.gm', {}); GM.p = GM.p || 0; if (GM.m !== mon()) { GM.m = mon(); GM.b = {}; GM.n = 0; } GM.b = GM.b || {};
+  if (!GM.day || GM.day.d !== today()) GM.day = { d: today(), s: 0 };
+  const save = () => S('qr.gm', GM);
+  const left = () => teacher ? Infinity : Math.max(0, LIMIT - GM.day.s);
+  const fmt = (s) => `${Math.floor(s / 60)}:${p2(Math.floor(s % 60))}`;
+
+  // ---- what the child knows: āyāt recited from memory (qr.mem) + surahs / whole juz marked known in their Hifdth plan (qr.hz) ----
+  let VC, VOFF = [], JS = [], SOF = [], GW = [];   // GW[g]: the āyah's words as printed in the mushaf: { p: page, t: glyphs, e: āyah-end glyph, n: plain text }
+  function knownSet() {
+    const K = new Set(J('qr.mem', [])), hz = J('qr.hz', {});
+    for (const s of hz.ks || []) for (let a = 1; a <= VC[s - 1]; a++) K.add(VOFF[s] + a - 1);
+    for (const g of hz.done || []) K.add(g);
+    for (const j of hz.kj || []) { const a = JS[j - 1], b = j < 30 ? JS[j] : 6236; for (let g = a; g < b; g++) K.add(g); }
+    return K;
+  }
+  const words = (g) => GW[g] || [];
+  const wordHtml = (w) => `<span class="qw" style="font-family:qpc${w.p}">${esc(w.t)}</span>`;
+  const ayahHtml = (g, hide) => words(g).map((w, i) => (i === hide ? '<span class="gap"></span>' : wordHtml(w)) + (w.e ? `<span class="qw" style="font-family:qpc${w.p}">${esc(w.e)}</span>` : '')).join(' ');
+  // the mushaf's own page fonts (the same ones the Qur'an uses), loaded as they are needed
+  const fontLoads = {};
+  const pageFont = (p) => fontLoads[p] || (fontLoads[p] = new FontFace('qpc' + p, `url(../fonts/p${String(p).padStart(3, '0')}.woff2)`).load().then((f) => { document.fonts.add(f); }).catch(() => {}));
+  const fontsFor = (gs) => Promise.all([...new Set(gs.flatMap((g) => words(g).map((w) => w.p)))].map(pageFont));
+
+  // ---- the daily 10 minutes: counted only while a round is on screen ----
+  let tick = null, last = 0, onOut = null;
+  function clock() { const c = $('#clock'); if (teacher) { c.hidden = false; c.textContent = '👩‍🏫 no time limit'; return; } c.hidden = false; const l = left(); c.textContent = '⏱ ' + fmt(l) + ' left today'; c.classList.toggle('low', l < 60); }
+  function startClock(out) { onOut = out; last = Date.now(); clearInterval(tick); tick = setInterval(() => { const n = Date.now(); if (document.visibilityState === 'visible') { GM.day.s += (n - last) / 1000; save(); } last = n; clock(); if (left() <= 0) { stopClock(); onOut && onOut(); } }, 500); }
+  function stopClock() { clearInterval(tick); tick = null; save(); clock(); }
+
+  // ---- screens ----
+  function lockedReading() {
+    const r = readToday(), pc = Math.min(100, Math.round(100 * r / NEED)), m = Math.ceil((NEED - r) / 60);
+    main.innerHTML = `<div class="card lock"><div class="big">🔒</div><h2>Read first, then play!</h2>
+      <div class="ring" style="--pc:${pc}"><b>${m}<small>min to go</small></b></div>
+      <p>Read the Qaaidah, the Bridge or the Qur'an for <b>30 minutes</b> today to open the games.<br>You have read <b>${Math.floor(r / 60)} min</b> so far.</p>
+      <div class="row"><button class="btn" id="goRead">📗 Go and read</button></div></div>`;
+    $('#goRead').onclick = () => { location.href = '../index.html'; };
+  }
+  function lockedTime() {
+    stopClock();
+    main.innerHTML = `<div class="card lock"><div class="big">🌙</div><h2>That's your 10 minutes of games for today</h2><p>Well done! Your scores are saved in the league. Come back tomorrow after your reading.</p><div class="row"><button class="btn" id="goMenu">Back to the menu</button></div></div>`;
+    $('#goMenu').onclick = () => { location.href = '../index.html'; };
+  }
+  function menu(K) {
+    const sur = [...new Set([...K].map((g) => SOF[g]))].sort((a, b) => a - b);
+    main.innerHTML = `<p class="note">Questions come only from the surahs you know. Each game's best score this month goes in your class league, and right answers earn Fruitful Deeds points.</p>
+      <div class="games">${Object.entries(GAMES).map(([k, g]) => `<button class="gm ${g.cls}" data-g="${k}"><span class="ic">${g.ic}</span><span><b>${g.name}</b><span>${g.info}</span><i>🏆 Best this month: ${GM.b[k] || 0}</i></span></button>`).join('')}</div>
+      <div class="card known"><b>Surahs in your games (${sur.length}):</b><br>${sur.map((s) => `<span class="ar">${SN[s - 1]}</span>`).join(' · ')}</div>
+      <p class="note">⭐ Right answers so far: <b>${GM.p}</b> · ${Math.floor(GM.p / 5)} Fruitful Deeds point${Math.floor(GM.p / 5) === 1 ? '' : 's'} (1 for every 5)</p>`;
+    main.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => play(b.dataset.g, K, sur)));
+  }
+
+  // ---- making questions ----
+  function makeQ(game, K, sur) {
+    const kn = [...K];
+    if (game === 'nar') {
+      const starts = kn.filter((g) => g + 1 < 6236 && K.has(g + 1) && SOF[g + 1] === SOF[g]); if (!starts.length) return null;
+      const g = pick(starts), ans = g + 1, s = SOF[g];
+      const txt = (x) => words(x).map((w) => w.n).join(' '), at = txt(ans), ok = (x) => x !== ans && x !== g && txt(x) !== at;   // never an āyah worded exactly like the answer
+      const same = kn.filter((x) => SOF[x] === s && ok(x)), other = kn.filter(ok);
+      const wrong = shuffle(same.length >= 2 ? same : other).slice(0, 2); if (wrong.length < 2) return null;
+      return { gs: [g, ans, ...wrong], q: 'Which āyah comes next?', show: ayahHtml(g), sub: `${SE[s - 1]} · āyah ${g - VOFF[s] + 1}`, opts: shuffle([ans, ...wrong]).map((x) => ({ v: x === ans, h: ayahHtml(x), c: 'ar' })) };
+    }
+    if (game === 'wsr') {
+      const g = pick(kn), s = SOF[g];
+      let others = sur.filter((x) => x !== s);
+      if (others.length < 2) { const near = []; for (let d = 1; near.length < 3 && d < 114; d++) { if (s - d >= 1) near.push(s - d); if (s + d <= 114) near.push(s + d); } others = [...new Set([...others, ...near])].filter((x) => x !== s); }
+      const opts = shuffle([s, ...shuffle(others).slice(0, 2)]);
+      return { gs: [g], q: 'Which surah is this āyah from?', show: ayahHtml(g), opts: opts.map((x) => ({ v: x === s, h: `<span>${x}. ${SE[x - 1]}</span><span class="ar">${SN[x - 1]}</span>`, c: 'sur' })) };
+    }
+    // missing word: a word of 3+ letters, with 3 other words from āyāt they know
+    for (let t = 0; t < 40; t++) {
+      const g = pick(kn), ws = words(g); if (ws.filter((w) => w.n).length < 3) continue;
+      const idx = ws.map((w, i) => i).filter((i) => (ws[i].n || '').length >= 3); if (!idx.length) continue;
+      const i = pick(idx), ans = ws[i], pool = new Map(), have = new Set(ws.map((w) => w.n));
+      for (let u = 0; u < 80 && pool.size < 3; u++) { const h = words(pick(kn)), w = h[Math.floor(Math.random() * h.length)]; if (w && w.n && w.n.length >= 3 && !have.has(w.n) && !pool.has(w.n)) pool.set(w.n, w); }
+      if (pool.size < 3) continue;
+      const opts = shuffle([ans, ...pool.values()]);
+      return { gs: [g], pages: opts.map((w) => w.p), q: 'Which word is missing?', show: ayahHtml(g, i), opts: opts.map((w) => ({ v: w === ans, h: wordHtml(w), c: 'ar' })), words: 1 };
+    }
+    return null;
+  }
+
+  // ---- a round: 10 questions; 10 points for each right answer + a point for every second left ----
+  function play(game, K, sur) {
+    if (left() <= 0) return lockedTime();
+    const G = GAMES[game]; let n = 0, score = 0, right = 0, t0 = 0, timer = null, done = false;
+    const finish = () => {
+      if (done) return; done = true; clearInterval(timer); stopClock();
+      const best = GM.b[game] || 0, isBest = score > best; if (isBest) GM.b[game] = score; GM.n = (GM.n || 0) + 1; save();
+      main.innerHTML = `<div class="card end"><div class="hi">${isBest ? '🏆' : '⭐'}</div><h2>${isBest ? 'New high score!' : 'Well done!'}</h2><div class="sc">${score}</div>
+        <p>${right} out of ${n} right · best this month: <b>${GM.b[game]}</b></p>
+        <div class="row">${left() > 0 ? '<button class="btn" id="again">Play again</button>' : ''}<button class="btn alt" id="toMenu">Other games</button></div></div>`;
+      $('#toMenu').onclick = () => menu(K); const a = $('#again'); if (a) a.onclick = () => play(game, K, sur);
+      if (left() <= 0) setTimeout(lockedTime, 2500);
+    };
+    startClock(finish);
+    const next = async () => {
+      if (done) return; if (n >= PER) return finish();
+      const Q = makeQ(game, K, sur);
+      if (Q) { await Promise.all([fontsFor(Q.gs), ...(Q.pages || []).map(pageFont)]); if (done) return; }
+      if (!Q) { stopClock(); main.innerHTML = `<div class="card lock"><div class="big">📖</div><h2>Not enough yet for this game</h2><p>${game === 'nar' ? 'This game needs at least two āyāt in a row that you know.' : 'This game needs a few more āyāt that you know.'} Keep memorising — or try another game.</p><div class="row"><button class="btn" id="toMenu">Other games</button></div></div>`; $('#toMenu').onclick = () => menu(K); return; }
+      n++;
+      main.innerHTML = `<div class="top"><span class="pill">${G.ic} ${G.name}</span><span class="pill">${n} / ${PER}</span><span class="pill">⭐ ${score}</span></div>
+        <div class="bar"><i id="tb" style="width:100%"></i></div>
+        <div class="q">${Q.q}</div><div class="ay">${Q.show}</div>${Q.sub ? `<p class="note" style="text-align:center">${Q.sub}</p>` : ''}
+        <div class="ch${Q.words ? ' words' : ''}">${Q.opts.map((o, i) => `<button class="c ${o.c}" data-i="${i}">${o.h}</button>`).join('')}</div><div class="fb" id="fb"></div>`;
+      t0 = Date.now(); let answered = false;
+      const answer = (i) => {
+        if (answered || done) return; answered = true; clearInterval(timer);
+        const secLeft = Math.max(0, G.secs - (Date.now() - t0) / 1000), btns = main.querySelectorAll('.c');
+        btns.forEach((b, j) => { if (Q.opts[j].v) b.classList.add('ok'); });
+        const fb = $('#fb');
+        if (i >= 0 && Q.opts[i].v) { right++; GM.p++; save(); const pts = 10 + Math.round(secLeft); score += pts; fb.className = 'fb ok'; fb.textContent = `✓ Correct! +${pts}`; star(btns[i]); }
+        else { if (i >= 0) btns[i].classList.add('no'); fb.className = 'fb no'; fb.textContent = i < 0 ? '⏰ Time is up!' : '✗ Not quite — the green one is right'; }
+        setTimeout(next, i >= 0 && Q.opts[i].v ? 1100 : 2000);
+      };
+      main.querySelectorAll('.c').forEach((b) => (b.onclick = () => answer(+b.dataset.i)));
+      timer = setInterval(() => { const f = 1 - (Date.now() - t0) / 1000 / G.secs, tb = $('#tb'); if (tb) tb.style.width = Math.max(0, f * 100) + '%'; if (f <= 0) answer(-1); }, 100);
+    };
+    next();
+  }
+  function star(el) { const r = el.getBoundingClientRect(); for (let i = 0; i < 4; i++) { const s = document.createElement('div'); s.className = 'star'; s.textContent = ['⭐', '✨', '🌟'][i % 3]; s.style.left = (r.left + r.width * (0.2 + 0.2 * i)) + 'px'; s.style.top = r.top + 'px'; document.body.appendChild(s); setTimeout(() => s.remove(), 1000); } }
+
+  // ---- start ----
+  (async function () {
+    if (!cls.cid && !teacher) { main.innerHTML = `<div class="card lock"><div class="big">🎮</div><h2>The games are for pupils in a class</h2><p>Join your class in SchoolTilaawah first (your teacher gives you the class code).</p><div class="row"><button class="btn" id="goMenu">Back to the menu</button></div></div>`; $('#goMenu').onclick = () => { location.href = '../index.html'; }; return; }
+    if (!teacher && readToday() < NEED) return lockedReading();
+    clock();
+    if (left() <= 0) return lockedTime();
+    try {
+      const q = await fetch('../data/quran.json').then((r) => r.json());
+      VC = q.vc; let o = 0; for (let s = 1; s <= 114; s++) { VOFF[s] = o; for (let a = 0; a < VC[s - 1]; a++) SOF[o + a] = s; o += VC[s - 1]; }
+      JS = q.juz.map(([s, a]) => VOFF[s] + a - 1);
+      q.pages.forEach((lines, pi) => { for (const L of lines) if (L[0] === 't') for (const w of L[1]) { const g = VOFF[w[0]] + w[1] - 1; (GW[g] || (GW[g] = [])).push({ p: pi + 1, t: w[3], e: w[4], n: w[5] }); } });
+    } catch (e) { main.innerHTML = `<div class="card lock"><div class="big">📶</div><h2>Couldn't load the Qur'an</h2><p>Connect to the internet once so it can be saved, then try again.</p></div>`; return; }
+    const K = knownSet();
+    if (!K.size) { main.innerHTML = `<div class="card lock"><div class="big">📖</div><h2>No surahs to play with yet</h2><p>The games use only the surahs you know. They appear here when you recite āyāt from memory in the Qur'an (hide mode), or when your teacher marks the surahs you already know in your Hifdth plan.</p><div class="row"><button class="btn" id="goMenu">Back to the menu</button></div></div>`; $('#goMenu').onclick = () => { location.href = '../index.html'; }; return; }
+    menu(K);
+  })();
+})();
+</script>
+</body>
+</html>
