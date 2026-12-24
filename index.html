@@ -1535,7 +1535,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
         var fu = ff.day && ff.day.d === dk ? ff.day.s || 0 : 0, fOpen = tch || rd >= 3600, fLeft = tch ? 900 : Math.max(0, 900 - fu);
         fb.hidden = !show; fb.classList.toggle('locked', !fOpen || !fLeft); window.hubFFLeft = Math.max(0, 3600 - rd);
         document.getElementById('hubFFTag').textContent = !fOpen ? '🔒 ' + Math.ceil((3600 - rd) / 60) + ' min to read' : fLeft ? '▶ ' + Math.ceil(fLeft / 60) + ' min to play' : '🌙 Done today';
-        document.getElementById('hubFFSub').textContent = !fOpen ? 'Read for 1 hour today to fly · 15 minutes a day' : 'Fly your fruit, dodge obstacles, bomb the devils!'; })();
+        document.getElementById('hubFFSub').textContent = !fOpen ? 'Read for 1 hour today to fly · 15 minutes a day' : 'Fly your fruit, collect stars and dodge the obstacles!'; })();
       document.getElementById('hubGmSub').textContent = !gOpen ? 'Read for 30 minutes today to play · 10 minutes of games a day' : 'Next Āyah Race · Which Surah? · Missing Word'; })();
     // until they unlock: what to do, in place of "Bismillah — let's begin"
     if (show && !open) document.getElementById('hubToday').innerHTML = (all ? 'Reading time today: <b>' + fmt(all) + '</b><br>' : '') + 'Read Qaaidah, Bridge or Quraan for ' + lm + ' minutes to unlock the Arabic and Islamic Studies sections.';

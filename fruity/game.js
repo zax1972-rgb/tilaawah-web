@@ -113,6 +113,13 @@ function naPlay(restart) {
 NA.addEventListener('ended', () => { if (SAVE.nm.sel === 'shuffle') naPlay(true); else { NA.currentTime = 0; naPlay(); } });
 function naShow() { const on = SAVE.nm.sel !== 'off', b = $('bNash'); if (b) b.textContent = on ? '🎙️ on' : '🎙️ off'; const np = $('nowPlaying'); if (np) np.textContent = on && naIdx >= 0 ? 'Now playing: ' + NASHEEDS[naIdx].n : 'Nasheeds off'; }
 function naDip() { naDuck = 0.35; naVol(); clearTimeout(naDuckT); naDuckT = setTimeout(() => { naDuck = 1; naVol(); }, 700); }
+// silence everything when the game isn't on screen (another tab, the app in the background, the phone locked or leaving the page)
+function quiet(hidden) {
+  if (hidden) { NA.pause(); AC?.suspend?.(); holding = false; }
+  else { AC?.resume?.(); if (naIdx >= 0 && SAVE.nm.sel !== 'off') { const p = NA.play(); if (p && p.catch) p.catch(() => {}); } }
+}
+document.addEventListener('visibilitychange', () => quiet(document.visibilityState !== 'visible'));
+addEventListener('pagehide', () => quiet(true)); addEventListener('blur', () => { if (document.hidden) quiet(true); });
 // browsers only allow sound after a tap, so start the nasheed on the first touch
 addEventListener('pointerdown', () => { if (naIdx < 0 && SAVE.nm.sel !== 'off') naPlay(true); }, { once: true });
 function setSound(on) {
@@ -182,7 +189,7 @@ function finish(out, timeUp) {
   $('eStars').textContent = flight;
   $('eInfo').textContent = isBest && flight ? '🏆 New high score!' : `Your best: ★ ${SAVE.best}`;
   $('eTop').innerHTML = (SAVE.scores || []).map((r, i) => `<li><span>${['🥇', '🥈', '🥉', '4', '5'][i]}</span><b>★ ${r.s}</b><small>${new Date(r.d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</small></li>`).join('');
-  $('eTop').previousElementSibling.textContent = `Your best this month: ★ ${SAVE.mb} – it goes in the class league`;
+  $('eTop').previousElementSibling.textContent = `Your best ever: ★ ${SAVE.best} – it stays in the class league`;
   $('sEnd').hidden = false; lockCheck();
 }
 
