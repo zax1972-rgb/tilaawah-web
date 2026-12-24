@@ -4264,7 +4264,7 @@ async function clsMerge() {   // reads the pupil's record; if other devices shar
   if (!CLS.multi || !uid) { MERGED = null; return null; }
   let dv = {}; try { dv = JSON.parse(d.dv || '{}'); } catch (e) {}
   // a pupil may use two devices at most: the first one and the first one added after it. Any later device takes its reading off the record and leaves.
-  if (uid !== d.dev && others[0] !== uid) { await devTooMany(path, d, dv, uid); MERGED = null; return null; }
+  if (uid !== d.dev && (others[0] !== uid || d.one)) { await devTooMany(path, d, dv, uid, !!d.one); MERGED = null; return null; }
   const o = myStats(), F = fwStats(), own = learnOwn();
   dv[uid] = { m: o.m, mem: o.mem, rd: o.rd, w: o.w, wrd: o.wrd, wmem: o.wmem, pw: o.pw, pwrd: o.pwrd, pwmem: o.pwmem, fm: F.fm, f30: F.f30, f60: F.f60, f120: F.f120,
     wqd: rdWeekOf(o.w, 'qd'), wbr: rdWeekOf(o.w, 'br'), pwqd: rdWeekOf(o.pw, 'qd'), pwbr: rdWeekOf(o.pw, 'br'), lq: own.lq, tm: own.tm, up: Date.now(), kd: devKind(), dy: days7(), mn: minsSent() };
@@ -4296,12 +4296,12 @@ function devBox(k) {
     <p class="note">Each device sends its reading when SchoolTilaawah is opened on it. "?" means that device has an older version of the app that does not send its day-by-day reading yet.</p>
     <div class="row"><button class="btn" id="dvX">Close</button></div>`, (d) => { d.querySelector('#dvX').onclick = clsDlgClose; });
 }
-async function devTooMany(path, d, dv, uid) {
+async function devTooMany(path, d, dv, uid, one) {
   try { if (dv[uid]) { delete dv[uid]; await fsPatch('kid', path, { dv: JSON.stringify(dv) }, 1); } } catch (e) {}
   try { await fsPatch('kid', path, { devs: String(d.devs || '').replace(',' + uid, '') }, 1); } catch (e) {}
   const nm = CLS.name || ''; for (const k of Object.keys(CLS)) delete CLS[k]; store.set('cls', CLS); MERGED = null;
   try { clsRender(); } catch (e) {}
-  toast(`${nm ? nm + ' already uses' : 'You already use'} SchoolTilaawah on two devices, so this one has been taken out of the class. Ask your teacher if you need to change devices.`, 9000);
+  toast(one ? `${nm || 'This pupil'} can use SchoolTilaawah on one device only, so this one has been taken out of the class. Ask your teacher if you need to change devices.` : `${nm ? nm + ' already uses' : 'You already use'} SchoolTilaawah on two devices, so this one has been taken out of the class. Ask your teacher if you need to change devices.`, 9000);
 }
 async function learnSync(force) {
   if (EDITION !== 'school' || !CLS.cid || !navigator.onLine) return;
@@ -4406,6 +4406,7 @@ function clsPinIn(cid, c, k) {
       d.querySelector('#lkGo').disabled = true;
       try { const s = await fbTok('kid'), path = `/classes/${cid}/students/${k.id}`, now = fsO(await fsReq('kid', 'GET', path));
         if (now.dev === s.uid || String(now.devs || '').split(',').filter(Boolean)[0] === s.uid) return clsJoined(cid, c, k);
+        if (now.one) { d.querySelector('#lkGo').disabled = false; d.querySelector('#lkErr').textContent = `${k.name} can use SchoolTilaawah on one device only. Ask your teacher.`; return; }
         if (String(now.devs || '').split(',').filter(Boolean).length) { d.querySelector('#lkGo').disabled = false; d.querySelector('#lkErr').textContent = `${k.name} already uses SchoolTilaawah on two devices. Ask your teacher to unlink one first.`; return; }
         await fsPatch('kid', `${path}/link/${s.uid}`, { pin });   // only allowed with the right number
         await fsPatch('kid', path, { devs: (now.devs || '') + ',' + s.uid }, 1); store.set('pinOk', cid + k.id); await clsJoined(cid, c, k);
@@ -4888,6 +4889,30 @@ async function staffNote() {
 const saWhen = (t) => { if (!t) return '—'; const d = new Date(t), td = new Date(); const same = d.toDateString() === td.toDateString(); return same ? 'Today ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: d.getFullYear() === td.getFullYear() ? undefined : 'numeric' }); };
 // a full copy of the school's online data as one JSON file (a super admin downloads it; the weekly backup on GitHub does the same)
 // pupils on more than two devices: keep the first two, take the other devices' reading off, and work the totals out again from the two
+async function devKeep(cid, k, n, extra = {}) {   // keeps the pupil's first n devices (1 or 2) and their reading; the rest leave, with their reading taken off
+  const path = `/classes/${cid}/students/${k.id}`, d = fsO(await fsReq('tch', 'GET', path)), others = String(d.devs || '').split(',').filter(Boolean);
+  let dv = {}; try { dv = JSON.parse(d.dv || '{}'); } catch (e) {}
+  const keep = [d.dev, ...(n > 1 ? others.slice(0, 1) : [])].filter(Boolean), before = d.m === monKey() ? (+d.rd || 0) : 0;
+  let body = { ...extra };
+  if (others.length > n - 1) {
+    for (const id in dv) if (!keep.includes(id)) delete dv[id];
+    body.devs = n > 1 && others[0] ? ',' + others[0] : '';
+    if (Object.keys(dv).length) { const M = dvSum(dv); Object.assign(body, { dv: n > 1 ? JSON.stringify(dv) : '', ...M.o, ...M.F, ...M.Q, lq: JSON.stringify(M.lq), tm: JSON.stringify(M.tm) }); }
+    else body.dv = '';
+  }
+  await fsPatch('tch', path, body, 1); Object.assign(k, body);
+  return Math.max(0, before - (body.m === monKey() ? +body.rd || 0 : before));
+}
+async function saOneDev(x) {
+  const c = SA.classes.find((cc) => cc.id === x.dataset.cid), k = c && c.kids.find((kk) => kk.id === x.dataset.kid); if (!k) return;
+  const on = x.checked, second = String(k.devs || '').split(',').filter(Boolean).length;
+  if (on && second && !confirm(`${k.name} already uses a second device.\n\nOnly their first device will count: the other device is taken out of the class and its reading comes off ${k.name}'s totals. This cannot be undone.`)) { x.checked = false; return; }
+  x.disabled = true;
+  try { const cut = on ? await devKeep(c.id, k, 1, { one: true }) : (await fsPatch('tch', `/classes/${c.id}/students/${k.id}`, { one: false }, 1), k.one = false, 0);
+    toast(on ? `${k.name} can now use one device only${cut ? ` — ${cut} minutes of this month's reading from the other device taken off` : ''}.` : `${k.name} can use two devices again.`, 5000); }
+  catch (e) { x.checked = !on; toast(e.code === 403 ? 'Not allowed — publish the latest database rules (firestore.rules) in Firebase first.' : e.message, 6000); }
+  x.disabled = false;
+}
 async function saExtraFix(btn) {
   const msg = $('#saXm'), kids = SA.classes.flatMap((c) => c.kids.map((k) => ({ k, cid: c.id }))).filter(({ k }) => String(k.devs || '').split(',').filter(Boolean).length > 1);
   if (!kids.length) return;
@@ -4895,13 +4920,7 @@ async function saExtraFix(btn) {
   btn.disabled = true; let done = 0, bad = '', cut = 0;
   for (const { k, cid } of kids) {
     try {
-      const path = `/classes/${cid}/students/${k.id}`, d = fsO(await fsReq('tch', 'GET', path)), others = String(d.devs || '').split(',').filter(Boolean);
-      let dv = {}; try { dv = JSON.parse(d.dv || '{}'); } catch (e) {}
-      const keep = [d.dev, others[0]].filter(Boolean), before = (+d.rd || 0);
-      for (const id in dv) if (!keep.includes(id)) delete dv[id];
-      const M = dvSum(dv), body = { devs: others[0] ? ',' + others[0] : '', dv: JSON.stringify(dv), ...M.o, ...M.F, ...M.Q, lq: JSON.stringify(M.lq), tm: JSON.stringify(M.tm) };
-      await fsPatch('tch', path, body, 1); done++; cut += Math.max(0, before - (M.o.m === d.m ? M.o.rd : 0));
-      Object.assign(k, body); msg.textContent = `Done ${done} of ${kids.length}…`;
+      cut += await devKeep(cid, k, k.one ? 1 : 2); done++; msg.textContent = `Done ${done} of ${kids.length}…`;
     } catch (e) { bad = bad || (e.code === 403 ? 'Not allowed — publish the latest database rules (firestore.rules) in Firebase first.' : e.message); }
   }
   btn.disabled = false;
@@ -5002,8 +5021,8 @@ function saDraw() {
     const q = SA.q.toLowerCase(), list = kids.filter((k) => (!SA.cls || k.cid === SA.cls) && (!q || String(k.name).toLowerCase().includes(q))).sort((a, b) => String(a.cname).localeCompare(String(b.cname)) || String(a.name).localeCompare(String(b.name)));
     const extra = kids.filter((k) => String(k.devs || '').split(',').filter(Boolean).length > 1);
     body = `${extra.length && saOwner() ? `<div class="saExtra"><b>${extra.length} pupil${extra.length === 1 ? ' has' : 's have'} used SchoolTilaawah on more than two devices.</b> Only the first two count. <button class="btn sm" id="saXd">Remove the reading from the extra devices</button><p class="note" id="saXm"></p></div>` : ''}<div class="row"><input type="search" id="saQ" placeholder="Search a pupil" value="${clsEsc(SA.q)}" style="flex:1"><select id="saC"><option value="">All classes</option>${SA.classes.map((c) => `<option value="${clsEsc(c.id)}"${SA.cls === c.id ? ' selected' : ''}>${clsEsc(c.name)} (${c.kids.length})</option>`).join('')}</select></div>
-      <table class="saT"><thead><tr><th>Pupil</th><th>Class</th><th>Joined</th><th>Devices</th><th>Last active</th><th>Qur'an this month</th><th>Memorised</th><th>Arabic</th><th>Islamic Studies</th></tr></thead><tbody>${list.map((k) =>
-        `<tr><td><b>${clsEsc(k.name)}</b></td><td>${clsEsc(k.cname)}</td><td>${k.dev ? '✓' : '<span class="note">not yet</span>'}</td><td>${devN(k) || '—'}</td><td>${saWhen(k.up)}</td><td>${k.m === m ? fmtRd(k.rd || 0).replace(/<[^>]+>/g, '') : '0 min'}</td><td>${k.m === m ? (k.mem || 0) : 0}</td><td>${pts(k, 'ar')} pts</td><td>${pts(k, 'is')} pts</td></tr>`).join('') || '<tr><td colspan="9" class="note">No pupils found</td></tr>'}</tbody></table>`;
+      <table class="saT"><thead><tr><th>Pupil</th><th>Class</th><th>Joined</th><th>Devices</th>${saOwner() ? '<th title="Only one device can be used">One device only</th>' : ''}<th>Last active</th><th>Qur'an this month</th><th>Memorised</th><th>Arabic</th><th>Islamic Studies</th></tr></thead><tbody>${list.map((k) =>
+        `<tr><td><b>${clsEsc(k.name)}</b></td><td>${clsEsc(k.cname)}</td><td>${k.dev ? '✓' : '<span class="note">not yet</span>'}</td><td>${devN(k) || '—'}</td>${saOwner() ? `<td><input type="checkbox" class="saOne" data-cid="${clsEsc(k.cid)}" data-kid="${clsEsc(k.id)}"${k.one ? ' checked' : ''} aria-label="${clsEsc(k.name)}: one device only"></td>` : ''}<td>${saWhen(k.up)}</td><td>${k.m === m ? fmtRd(k.rd || 0).replace(/<[^>]+>/g, '') : '0 min'}</td><td>${k.m === m ? (k.mem || 0) : 0}</td><td>${pts(k, 'ar')} pts</td><td>${pts(k, 'is')} pts</td></tr>`).join('') || '<tr><td colspan="10" class="note">No pupils found</td></tr>'}</tbody></table>`;
   } else if (SA.tab === 'b') {
     const day = Date.now() - 864e5, wk = Date.now() - 7 * 864e5, actD = kids.filter((k) => (k.up || 0) > day).length, actW = kids.filter((k) => (k.up || 0) > wk).length, tD = T.filter((t) => (t.last || 0) > day).length;
     const est = Math.round(actD * 60 + tD * 400);   // a rough guide: a pupil's app reads about 60 records on a day it is used, a teacher's about 400
@@ -5032,6 +5051,7 @@ function saDraw() {
   const sc = $('#saC'); if (sc) sc.onchange = () => { SA.cls = sc.value; saDraw(); };
   const bk = $('#saBk'); if (bk) bk.onclick = () => saBackup(bk);
   const xd = $('#saXd'); if (xd) xd.onclick = () => saExtraFix(xd);
+  document.querySelectorAll('#saOv .saOne').forEach((x) => x.onchange = () => saOneDev(x));
   const rf = $('#saRsF'); if (rf) rf.onchange = () => { const f = rf.files[0]; rf.value = ''; if (f) saRestore(f, (document.querySelector('[name=saRm]:checked') || {}).value || 'add'); };
   const save = async (emails) => { try { await fsPatch('tch', '/admin/cfg', { emails: emails.join(',') }); await saCfg(); saDraw(); } catch (e) { const er = $('#saErr'); if (er) er.textContent = e.code === 403 ? 'Not allowed — publish the new database rules first.' : e.message; } };
   B.querySelectorAll('[data-sarm]').forEach((x) => x.onclick = () => { if (confirm(`Remove ${x.dataset.sarm} as a super admin?`)) save(saList().filter((e) => e !== x.dataset.sarm)); });
