@@ -4251,12 +4251,21 @@ async function clsMerge() {   // reads the pupil's record; if other devices shar
   const others = String(d.devs || '').split(',').filter(Boolean); CLS.multi = others.length > 0; store.set('cls', CLS);
   if (!CLS.multi || !uid) { MERGED = null; return null; }
   let dv = {}; try { dv = JSON.parse(d.dv || '{}'); } catch (e) {}
+  // a pupil may use two devices at most: the first one and the first one added after it. Any later device takes its reading off the record and leaves.
+  if (uid !== d.dev && others[0] !== uid) { await devTooMany(path, d, dv, uid); MERGED = null; return null; }
   const o = myStats(), F = fwStats(), own = learnOwn();
   dv[uid] = { m: o.m, mem: o.mem, rd: o.rd, w: o.w, wrd: o.wrd, wmem: o.wmem, pw: o.pw, pwrd: o.pwrd, pwmem: o.pwmem, fm: F.fm, f30: F.f30, f60: F.f60, f120: F.f120,
     wqd: rdWeekOf(o.w, 'qd'), wbr: rdWeekOf(o.w, 'br'), pwqd: rdWeekOf(o.pw, 'qd'), pwbr: rdWeekOf(o.pw, 'br'), lq: own.lq, tm: own.tm, up: Date.now() };
-  const keep = new Set([d.dev, ...others].filter(Boolean)); for (const k in dv) if (!keep.has(k)) delete dv[k];   // devices that have left
+  const keep = new Set([d.dev, others[0]].filter(Boolean)); for (const k in dv) if (!keep.has(k)) delete dv[k];   // devices that have left, and any beyond the first two (their reading is taken off)
   await fsPatch('kid', path, { dv: JSON.stringify(dv) }, 1);
   MERGED = dvSum(dv); return MERGED;
+}
+async function devTooMany(path, d, dv, uid) {
+  try { if (dv[uid]) { delete dv[uid]; await fsPatch('kid', path, { dv: JSON.stringify(dv) }, 1); } } catch (e) {}
+  try { await fsPatch('kid', path, { devs: String(d.devs || '').replace(',' + uid, '') }, 1); } catch (e) {}
+  const nm = CLS.name || ''; for (const k of Object.keys(CLS)) delete CLS[k]; store.set('cls', CLS); MERGED = null;
+  try { clsRender(); } catch (e) {}
+  toast(`${nm ? nm + ' already uses' : 'You already use'} SchoolTilaawah on two devices, so this one has been taken out of the class. Ask your teacher if you need to change devices.`, 9000);
 }
 async function learnSync(force) {
   if (EDITION !== 'school' || !CLS.cid || !navigator.onLine) return;
@@ -4360,7 +4369,8 @@ function clsPinIn(cid, c, k) {
     const go = async () => { const pin = d.querySelector('#lkIn').value.replace(/\D/g, ''); if (pin.length !== 4) { d.querySelector('#lkErr').textContent = 'Your secret number has 4 numbers.'; return; }
       d.querySelector('#lkGo').disabled = true;
       try { const s = await fbTok('kid'), path = `/classes/${cid}/students/${k.id}`, now = fsO(await fsReq('kid', 'GET', path));
-        if (now.dev === s.uid || String(now.devs || '').split(',').includes(s.uid)) return clsJoined(cid, c, k);
+        if (now.dev === s.uid || String(now.devs || '').split(',').filter(Boolean)[0] === s.uid) return clsJoined(cid, c, k);
+        if (String(now.devs || '').split(',').filter(Boolean).length) { d.querySelector('#lkGo').disabled = false; d.querySelector('#lkErr').textContent = `${k.name} already uses SchoolTilaawah on two devices. Ask your teacher to unlink one first.`; return; }
         await fsPatch('kid', `${path}/link/${s.uid}`, { pin });   // only allowed with the right number
         await fsPatch('kid', path, { devs: (now.devs || '') + ',' + s.uid }, 1); store.set('pinOk', cid + k.id); await clsJoined(cid, c, k);
       } catch (e) { d.querySelector('#lkGo').disabled = false; d.querySelector('#lkErr').textContent = e.code === 403 ? 'That is not the right number. Try again, or ask your teacher.' : e.message; } };
