@@ -91,7 +91,7 @@ main{max-width:760px;margin:0 auto;padding:16px 14px 80px}
   const GM = J('qr.gm', {}); GM.p = GM.p || 0; if (GM.m !== mon()) { GM.m = mon(); GM.b = {}; GM.n = 0; } GM.b = GM.b || {};
   if (!GM.day || GM.day.d !== today()) GM.day = { d: today(), s: 0 };
   const save = () => S('qr.gm', GM);
-  const left = () => teacher ? Infinity : Math.max(0, LIMIT - GM.day.s);
+  const left = () => Infinity;   // a bonus game now: no daily time limit
   const fmt = (s) => `${Math.floor(s / 60)}:${p2(Math.floor(s % 60))}`;
 
   // ---- what the child knows: āyāt recited from memory (qr.mem) + surahs / whole juz marked known in their Hifdth plan (qr.hz) ----
@@ -113,7 +113,7 @@ main{max-width:760px;margin:0 auto;padding:16px 14px 80px}
 
   // ---- the daily 10 minutes: counted only while a round is on screen ----
   let tick = null, last = 0, onOut = null;
-  function clock() { const c = $('#clock'); if (teacher) { c.hidden = false; c.textContent = '⭐ no time limit'; return; } c.hidden = false; const l = left(); c.textContent = '⏱ ' + fmt(l) + ' left today'; c.classList.toggle('low', l < 60); }
+  function clock() { const c = $('#clock'); { c.hidden = false; c.textContent = '⭐ bonus – play any time'; return; } c.hidden = false; const l = left(); c.textContent = '⏱ ' + fmt(l) + ' left today'; c.classList.toggle('low', l < 60); }
   function startClock(out) { onOut = out; last = Date.now(); clearInterval(tick); tick = setInterval(() => { const n = Date.now(); if (document.visibilityState === 'visible') { GM.day.s += (n - last) / 1000; save(); } last = n; clock(); if (left() <= 0) { stopClock(); onOut && onOut(); } }, 500); }
   function stopClock() { clearInterval(tick); tick = null; save(); clock(); }
 
@@ -215,7 +215,7 @@ main{max-width:760px;margin:0 auto;padding:16px 14px 80px}
   // ---- start ----
   (async function () {
     if (!cls.cid && !teacher) { main.innerHTML = `<div class="card lock"><div class="big">🎮</div><h2>The games are for pupils in a class</h2><p>Join your class in SchoolTilaawah first (your teacher gives you the class code).</p><div class="row"><button class="btn" id="goMenu">Back to the menu</button></div></div>`; $('#goMenu').onclick = () => { location.href = '../index.html'; }; return; }
-    if (!teacher && readToday() < NEED) return lockedReading();
+    // no reading needed: the Qur'an games are a bonus pupils can play any time
     clock();
     if (left() <= 0) return lockedTime();
     try {

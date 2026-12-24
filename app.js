@@ -4220,11 +4220,13 @@ function learnOwn() {   // this device's Arabic / Islamic Studies points and its
   let L = {}; try { L = JSON.parse(localStorage.getItem('qr.lrn') || '{}'); } catch (e) {}
   const sub = (k) => { const re = k === 'is' ? /^is/ : /^(?!is)/, b = Object.entries(L.best || {}).filter(([id]) => re.test(id)).map(([, v]) => v);
     return { p: (L.sp || {})[k] || 0, n: Object.keys(L.pass || {}).filter((id) => re.test(id)).length, t: b.length, b: b.length ? Math.round(b.reduce((x, y) => x + y, 0) / b.length) : 0 }; };
-  return { lq: { p: L.p || 0, ps: Object.keys(L.pass || {}), bs: L.best || {}, s: { ar: sub('ar'), is: sub('is') }, d: duaOwn(), g: gmOwn(), f: ffOwn(), r: fdOwn() }, tm: { m: monKey(), mo: timeSplit(monKey()), all: timeSplit('') } };
+  return { lq: { p: L.p || 0, ps: Object.keys(L.pass || {}), bs: L.best || {}, s: { ar: sub('ar'), is: sub('is') }, d: duaOwn(), g: gmOwn(), f: ffOwn(), r: fdOwn(), s: fsOwn() }, tm: { m: monKey(), mo: timeSplit(monKey()), all: timeSplit('') } };
 }
 // the Qur'an games (games/): right answers ever (Fruitful Deeds gives 1 point for every 5) and each game's best score this month (the league's 🎮 Games)
 function gmOwn() { let G = {}; try { G = JSON.parse(localStorage.getItem('qr.gm') || '{}') || {}; } catch (e) {}
   const m = monKey(); return { p: G.p || 0, m, b: G.m === m ? (G.b || {}) : {} }; }
+// Fruity Slice (slice/): the best Classic and Arcade scores ever, for the league's 🍉 tab
+function fsOwn() { let F = {}; try { F = JSON.parse(localStorage.getItem('qr.fs') || '{}') || {}; } catch (e) {} return { c: F.bestC || 0, a: F.bestA || 0 }; }
 // Fruity Dash (dash/): the best score ever, for the league's 🏃 tab
 function fdOwn() { let F = {}; try { F = JSON.parse(localStorage.getItem('qr.fd') || '{}') || {}; } catch (e) {} return { b: F.best || 0 }; }
 // Fruity Flight (fruity/): the pupil's best score ever, kept for good in the league's 🍓 tab
@@ -4247,14 +4249,14 @@ function dvSum(dv) {
   const m = monKey(), w = wkKey(), pw = wkKey(1), E = Object.values(dv);
   const S = { m, mem: 0, rd: 0, w, wrd: 0, wmem: 0, pw, pwrd: 0, pwmem: 0, up: Date.now() }, F = { fm: m, f30: 0, f60: 0, f120: 0 }, Q = { wqd: 0, wbr: 0, pwqd: 0, pwbr: 0 };
   const wk = (e, X, f, pf) => e.w === X ? (e[f] || 0) : e.pw === X ? (e[pf] || 0) : 0;
-  const lq = { p: 0, ps: new Set(), bs: {}, s: { ar: { p: 0, n: 0, t: 0, b: 0 }, is: { p: 0, n: 0, t: 0, b: 0 } }, d: {}, g: { p: 0, m, b: {} }, f: { b: 0 }, r: { b: 0 } }, tm = { m, mo: { q: 0, qd: 0, br: 0, ar: 0, is: 0 }, all: { q: 0, qd: 0, br: 0, ar: 0, is: 0 } }, bw = { ar: 0, is: 0 };
+  const lq = { p: 0, ps: new Set(), bs: {}, s: { ar: { p: 0, n: 0, t: 0, b: 0 }, is: { p: 0, n: 0, t: 0, b: 0 } }, d: {}, g: { p: 0, m, b: {} }, f: { b: 0 }, r: { b: 0 }, s: { c: 0, a: 0 } }, tm = { m, mo: { q: 0, qd: 0, br: 0, ar: 0, is: 0 }, all: { q: 0, qd: 0, br: 0, ar: 0, is: 0 } }, bw = { ar: 0, is: 0 };
   for (const e of E) {
     if (e.m === m) { S.mem += e.mem || 0; S.rd += e.rd || 0; }
     S.wrd += wk(e, w, 'wrd', 'pwrd'); S.wmem += wk(e, w, 'wmem', 'pwmem'); S.pwrd += wk(e, pw, 'wrd', 'pwrd'); S.pwmem += wk(e, pw, 'wmem', 'pwmem');
     Q.wqd += wk(e, w, 'wqd', 'pwqd'); Q.wbr += wk(e, w, 'wbr', 'pwbr'); Q.pwqd += wk(e, pw, 'wqd', 'pwqd'); Q.pwbr += wk(e, pw, 'wbr', 'pwbr');
     if (e.fm === m) { F.f30 += e.f30 || 0; F.f60 += e.f60 || 0; F.f120 += e.f120 || 0; }
     const l = e.lq || {}; lq.p += l.p || 0; (l.ps || []).forEach((x) => lq.ps.add(x)); for (const [id, v] of Object.entries(l.bs || {})) lq.bs[id] = Math.max(lq.bs[id] || 0, v || 0);
-    { const f = l.f || {}; lq.f.b = Math.max(lq.f.b, f.b || 0); const r = l.r || {}; lq.r.b = Math.max(lq.r.b, r.b || 0); }   // Fruity Flight: the best on any device, never reset
+    { const f = l.f || {}; lq.f.b = Math.max(lq.f.b, f.b || 0); const r = l.r || {}; lq.r.b = Math.max(lq.r.b, r.b || 0); const z = l.s || {}; lq.s.c = Math.max(lq.s.c, z.c || 0); lq.s.a = Math.max(lq.s.a, z.a || 0); }   // Fruity Flight: the best on any device, never reset
     { const g = l.g || {}; lq.g.p += g.p || 0; if (g.m === m) for (const [k, v] of Object.entries(g.b || {})) lq.g.b[k] = Math.max(lq.g.b[k] || 0, v || 0); }   // games: right answers add up, best scores are the best on any device
     for (const [id, v] of Object.entries(l.d || {})) lq.d[id] = lq.d[id] ? Math.min(lq.d[id], v) : v;   // a duaa passed on any of the pupil's devices, first day it was passed
     for (const k of ['ar', 'is']) { const a = (l.s || {})[k] || {}; lq.s[k].p += a.p || 0; lq.s[k].t += a.t || 0; bw[k] += (a.b || 0) * (a.t || 0); }
@@ -4328,7 +4330,7 @@ async function learnSync(force) {
   const own = learnOwn(), M = CLS.multi && MERGED;
   const lq = JSON.stringify(M ? M.lq : own.lq), tm = JSON.stringify(M ? M.tm : own.tm);
   const sig = lq + tm; if (!force && CLS.lqSig === sig) return;
-  if (!L.p && !Object.keys(L.pass || {}).length && !Object.keys(duaOwn()).length && !gmOwn().p && !ffOwn().b && !fdOwn().b && !CLS.lqSig && !force) { const t = timeSplit(''); if (!t.ar && !t.is && !t.q && !t.qd && !t.br) return; }
+  if (!L.p && !Object.keys(L.pass || {}).length && !Object.keys(duaOwn()).length && !gmOwn().p && !ffOwn().b && !fdOwn().b && !fsOwn().c && !fsOwn().a && !CLS.lqSig && !force) { const t = timeSplit(''); if (!t.ar && !t.is && !t.q && !t.qd && !t.br) return; }
   try { await fsPatch('kid', `/classes/${CLS.cid}/students/${CLS.sid}`, { lq, tm }, 1); CLS.lqSig = sig; store.set('cls', CLS); } catch (e) {}
 }
 async function clsPush(force) {
@@ -4499,8 +4501,9 @@ const lgMeEx = () => !lgTch() && !!CLS.cid && lgEx({ name: CLS.cname });   // an
 function lgTop(rows, n = 10) { if (lgTch() || rows.length <= n) return rows; const top = rows.slice(0, n), mi = rows.findIndex((r) => r.me); if (mi >= n) top.push({ ...rows[mi], gap: 1, pos: mi + 1 }); return top; }
 function lgView(c, kids, me, at) {
   const m = monKey(), key = LG.tab === 'm' ? 'mem' : 'rd', joined = kids.filter((k) => k.dev);
-  const ed = LG.ed && c.id && LG.ed.own.has(c.id), GQ = LG.tab === 'g', FQ = LG.tab === 'f', RQ = LG.tab === 'r', LQ = LG.tab === 'a' || LG.tab === 'i' || GQ || FQ || RQ;
+  const ed = LG.ed && c.id && LG.ed.own.has(c.id), GQ = LG.tab === 'g', FQ = LG.tab === 'f', RQ = LG.tab === 'r', SQ = LG.tab === 's', LQ = LG.tab === 'a' || LG.tab === 'i' || GQ || FQ || RQ || SQ;
   const lqV = (k) => { let l = k.lq; try { if (typeof l === 'string') l = JSON.parse(l); } catch (e) { l = null; }
+    if (SQ) { const z = l && l.s; return z ? (z.c || 0) + (z.a || 0) : 0; }   // Fruity Slice: best Classic + best Arcade, kept for good
     if (RQ) { const r = l && l.r; return r ? r.b || 0 : 0; }   // Fruity Dash: best score ever (kept for good)
     if (FQ) { const f = l && l.f; return f ? f.b || 0 : 0; }   // Fruity Flight: best score ever (kept for good)
     if (GQ) { const g = l && l.g; return g && g.m === m ? Object.values(g.b || {}).reduce((a, b) => a + (b || 0), 0) : 0; }   // games: the best scores this month in the three games, added together
@@ -4513,8 +4516,8 @@ function lgView(c, kids, me, at) {
     <div class="lgTitle"><h2>${(schLook() || {}).logo ? `<img class="lgLogo" src="${clsEsc(schLook().logo)}" alt="">` : ''}${clsEsc(c.name)}</h2><span class="cnt"><svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="3"/><circle cx="5" cy="18" r="3"/><circle cx="19" cy="18" r="3"/><path d="M12 9v4M12 13l-6 4M12 13l6 4" stroke="currentColor" stroke-width="2" fill="none"/></svg>${joined.length}</span></div>
     <p class="lgUpd"><b>Last updated:</b> ${clsEsc(when)} <span>(local time)</span> · ${monName(m)}, starts again on ${nextMon(m)}</p>
     <div class="lgTot"><span>Class total this month</span><b>${fmtRd(kids.reduce((a, k) => a + (k.m === m ? k.rd || 0 : 0), 0))}</b><b>${kids.reduce((a, k) => a + (k.m === m ? k.mem || 0 : 0), 0)} <small>āyāt memorised</small></b></div>
-    <div class="lgTabs"><button data-lt="t" class="${LG.tab === 't' ? 'on' : ''}">Reading time</button><button data-lt="m" class="${LG.tab === 'm' ? 'on' : ''}">Memorised</button><button data-lt="a" class="${LG.tab === 'a' ? 'on' : ''}">🔤 Arabic</button><button data-lt="i" class="${LG.tab === 'i' ? 'on' : ''}">🕌 Islamic Studies</button><button data-lt="g" class="${LG.tab === 'g' ? 'on' : ''}">🎮 Games</button><button data-lt="f" class="${LG.tab === 'f' ? 'on' : ''}">🍓 Fruity Flight</button><button data-lt="r" class="${LG.tab === 'r' ? 'on' : ''}">🏃 Fruity Dash</button><button data-lt="p" class="${LG.tab === 'p' ? 'on' : ''}">🌱 Progress</button></div>
-    ${RQ ? `<p class="note">Fruity Dash: each pupil's best score ever (metres run + 5 for every star). High scores are kept for good.</p>` : ''}${FQ ? `<p class="note">Fruity Flight: each pupil's best score ever (stars collected in one flight). High scores are kept for good.</p>` : ''}${GQ ? `<p class="note">Qur'an games: each pupil's high scores this month in Next Āyah Race, Which Surah? and Missing Word, added together. Starts again on ${nextMon(m)}.</p>` : LQ ? `<p class="note">${LG.tab === 'a' ? 'Arabic' : 'Islamic Studies'} points: one for each right answer in the topics, since they started.</p>` : ''}
+    <div class="lgTabs"><button data-lt="t" class="${LG.tab === 't' ? 'on' : ''}">Reading time</button><button data-lt="m" class="${LG.tab === 'm' ? 'on' : ''}">Memorised</button><button data-lt="a" class="${LG.tab === 'a' ? 'on' : ''}">🔤 Arabic</button><button data-lt="i" class="${LG.tab === 'i' ? 'on' : ''}">🕌 Islamic Studies</button><button data-lt="g" class="${LG.tab === 'g' ? 'on' : ''}">🎮 Games</button><button data-lt="f" class="${LG.tab === 'f' ? 'on' : ''}">🍓 Fruity Flight</button><button data-lt="r" class="${LG.tab === 'r' ? 'on' : ''}">🏃 Fruity Dash</button><button data-lt="s" class="${LG.tab === 's' ? 'on' : ''}">🍉 Fruity Slice</button><button data-lt="p" class="${LG.tab === 'p' ? 'on' : ''}">🌱 Progress</button></div>
+    ${SQ ? `<p class="note">Fruity Slice: each pupil's best Classic score plus best Arcade score, ever. High scores are kept for good.</p>` : ''}${RQ ? `<p class="note">Fruity Dash: each pupil's best score ever (metres run + 5 for every star). High scores are kept for good.</p>` : ''}${FQ ? `<p class="note">Fruity Flight: each pupil's best score ever (stars collected in one flight). High scores are kept for good.</p>` : ''}${GQ ? `<p class="note">Qur'an games: each pupil's high scores this month in Next Āyah Race, Which Surah? and Missing Word, added together. Starts again on ${nextMon(m)}.</p>` : LQ ? `<p class="note">${LG.tab === 'a' ? 'Arabic' : 'Islamic Studies'} points: one for each right answer in the topics, since they started.</p>` : ''}
     ${window.dayGoalToday && window.dayGoalToday() ? `<button class="btn fwAgain" data-fwre="1">🎆 Watch today's fireworks again <small>(${clsEsc(window.dayGoalToday())} of reading)</small></button>` : ''}
     ${LG.tab === 'p' ? lgProgress(kids, me, ed, ini, col) : `<table class="lgT fwT"><colgroup><col class="cP"><col><col class="cF"><col class="cF"><col class="cF"><col class="cV"></colgroup><thead><tr><th>Pos</th><th>Name</th><th class="fwH" title="Fireworks for 30 minutes of reading in a day, this month"><i>🎆</i>30m</th><th class="fwH" title="Fireworks for 1 hour of reading in a day, this month"><i>🎆</i>1h</th><th class="fwH" title="Fireworks for 2 hours of reading in a day, this month"><i>🦸</i>2h</th><th>${LG.tab === 't' ? 'Time' : LQ ? 'Points' : 'Āyāt'}</th></tr></thead><tbody>
     ${(() => {   // teachers in the league sit at the top with their time, as an example; 1st, 2nd and 3rd always go to pupils
@@ -4627,7 +4630,7 @@ function schView(S, myCid, mySid) {
     if (c) return `<div class="lgTabs"><button data-clx="1">← ${clsEsc(S.sch.name || 'All classes')}</button></div>` + lgView({ ...c, msg: c.id === myCid ? (store.get('lgCache', {}).c || {}).msg : '' }, c.kids, c.id === myCid ? mySid : '', S.at);
     LG.cl = '';
   }
-  if (LG.tab === 'a' || LG.tab === 'i' || LG.tab === 'g' || LG.tab === 'f' || LG.tab === 'r') LG.tab = 't';
+  if (LG.tab === 'a' || LG.tab === 'i' || LG.tab === 'g' || LG.tab === 'f' || LG.tab === 'r' || LG.tab === 's') LG.tab = 't';
   const m = monKey(), key = LG.tab === 'm' ? 'mem' : 'rd', val = (k) => (k.m === m ? (k[key] || 0) : 0), byC = LG.sv === 'c';
   S = { ...S, cls: S.cls.filter((c) => (!c.hid || lgTch() || c.id === myCid) && (lgSaf(c) ? c.id === myCid : !lgMeSaf())) };   // classes a teacher has hidden; Safar Academy (seen only by its own members, who see only it)
   const rows = byC
