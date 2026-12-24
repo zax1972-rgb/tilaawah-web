@@ -1246,6 +1246,7 @@ body.mzInTop #surBar .mzTB{display:flex;align-items:center;gap:10px;width:100%;m
 #saOv .saRs{display:grid;gap:8px;margin:8px 0}#saOv .saRs label{display:block;background:#f3f6fb;border:1px solid #e1e7f0;border-radius:12px;padding:10px 12px;cursor:pointer}#saOv .saRs small{display:block;opacity:.75;margin:2px 0 0 24px}#saOv .btn.dis{opacity:.5;pointer-events:none}
 #tMcl .nm[aria-pressed=true]{background:#1f3b2f;color:#fff;border-color:#1f3b2f}#tMcl .nm[aria-pressed=true] small{color:#d9e7df}#tMcl .nm[aria-pressed=true]::after{content:'✓';float:right;font-weight:700;margin-top:-1.3em}#tMcl .mAll{border-style:dashed}
 #saOv .saExtra{background:#fff4e5;border:1px solid #f0c27a;border-radius:12px;padding:10px 12px;margin:8px 0}#saOv .saExtra .btn{margin-left:8px}
+#hub .hCount{text-align:center;margin:18px auto 6px;font-size:13px;color:#e7dcbc;background:#0004;border-radius:999px;padding:5px 14px;width:max-content;max-width:90%}
 </style>
 <style id="hubCss">
 #hub{position:fixed;inset:0;z-index:100000;overflow:auto;background:url(img/menu-scene-portrait.webp) center bottom/100% auto no-repeat local,#10306a url(img/menu-velvet.jpg) center/cover no-repeat scroll;color:#fffdf6;
@@ -1487,6 +1488,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
       <label>How strict the checking is: <span id="vrStV"></span><input type="range" id="vrSt" min="1" max="10" step="1"><span class="ends"><span>Easy</span><span>Strict</span></span></label>
       <p class="note" id="vrNote"></p>
     </div></details>
+  <p class="hCount" id="hubCount" hidden></p>
   </div>
 </div>
 <script>
@@ -1811,6 +1813,6 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
 <script src="daygoal.js"></script>
 <script src="sync.js"></script>
 <!-- GoatCounter: counts visits to the menu page (no cookies, nothing personal). Only on the website, not inside the Android app -->
-<script>if (/\.github\.io$/.test(location.hostname)) { window.goatcounter = { path: '/tilaawah-web/menu' }; const g = document.createElement('script'); g.async = true; g.src = 'https://gc.zgo.at/count.js'; g.dataset.goatcounter = 'https://zax1972.goatcounter.com/count'; document.head.appendChild(g); }</script>
+<script>if (/\.github\.io$/.test(location.hostname)) { window.goatcounter = { path: '/tilaawah-web/menu' }; fetch('https://zax1972.goatcounter.com/counter/' + encodeURIComponent('/tilaawah-web/menu') + '.json').then((r) => r.ok ? r.json() : null).then((j) => { const el = document.getElementById('hubCount'); if (j && j.count && el) { el.textContent = '👁️ ' + j.count + ' visits to this page'; el.hidden = false; } }).catch(() => {}); const g = document.createElement('script'); g.async = true; g.src = 'https://gc.zgo.at/count.js'; g.dataset.goatcounter = 'https://zax1972.goatcounter.com/count'; document.head.appendChild(g); }</script>
 </body>
 </html>
