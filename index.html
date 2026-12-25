@@ -1553,10 +1553,13 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
   window.hubFirst = first;
   window.hubWait = new Promise(function (r) { go = r; });
   function fmt(s) { if (s > 0 && s < 60) return 'under 1 min'; var m = Math.round(s / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; }
-  // a pupil signed in to their class: "Welcome back <name>!" in place of "Learn • Memorise • Revise" on the banner
+  // a pupil signed in to their class, or a teacher: "Welcome back <name>!" in place of "Learn • Memorise • Revise" on the banner
   function welcome() {
     var c = {}; try { c = JSON.parse(localStorage.getItem('qr.cls')) || {}; } catch (e) {}
     var nm = c.cid && c.name ? String(c.name).trim().split(/\s+/)[0] : '', el = document.getElementById('hubWel');
+    // a teacher signed in: the name they chose for their class to call them ("Your name for students")
+    try { var f = JSON.parse(localStorage.getItem('qr.fbS')) || {}, tn = JSON.parse(localStorage.getItem('qr.tchName') || '""');
+      if (f.tch && f.tch.rt && tn && String(tn).trim()) nm = String(tn).trim(); } catch (e) {}
     if (!nm) { if (el) el.hidden = true; return; }
     if (!el) { el = document.createElement('div'); el.id = 'hubWel'; el.innerHTML = '<span></span>'; var po = hub.querySelector('.hPoster'); if (!po) return; po.appendChild(el); }
     var sp = el.firstChild, t = 'Welcome back ' + nm + '!';
