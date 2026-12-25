@@ -165,6 +165,19 @@ main{max-width:900px;margin:0 auto;padding:16px 14px 60px}
     for (let i = 0; i < N; i++) { sab += (A[i] - ma) * (B[i] - mb); saa += (A[i] - ma) ** 2; sbb += (B[i] - mb) ** 2; }
     return saa && sbb ? Math.max(0, sab / Math.sqrt(saa * sbb)) : 0;
   }
+  // the proportions: both waves stretched to the same length and lined up (dynamic time warping). If each part takes the same
+  // share of the whole as in al-Husary's recitation, the line-up runs straight; a madd or ghunnah cut short (or dragged out)
+  // bends it. Reading faster or slower overall doesn't matter – only the ratios of the lengths.
+  function proportions(a, b) {
+    const N = 60, rs = (e) => { const o = new Float32Array(N); let pk = 0; for (let i = 0; i < N; i++) { const x0 = Math.floor(i * e.length / N), x1 = Math.max(x0 + 1, Math.floor((i + 1) * e.length / N)); let s = 0; for (let j = x0; j < x1; j++) s += Math.sqrt(e[j] || 0); o[i] = s / (x1 - x0); pk = Math.max(pk, o[i]); } for (let i = 0; i < N; i++) o[i] = pk ? o[i] / pk : 0; return o; };
+    const A = rs(a), B = rs(b), W = 14, INF = 1e9, C = new Float32Array(N * N).fill(INF);
+    for (let i = 0; i < N; i++) for (let j = Math.max(0, i - W); j < Math.min(N, i + W + 1); j++) {
+      const d = Math.abs(A[i] - B[j]); const p = i === 0 && j === 0 ? 0 : Math.min(i ? C[(i - 1) * N + j] : INF, j ? C[i * N + j - 1] : INF, i && j ? C[(i - 1) * N + j - 1] : INF); C[i * N + j] = d + p; }
+    const at = new Float32Array(N); let i = N - 1, j = N - 1, dev = 0, steps = 0; at[i] = j;   // walk back along the line-up
+    while (i > 0 || j > 0) { const o = [i && j ? C[(i - 1) * N + j - 1] : INF, i ? C[(i - 1) * N + j] : INF, j ? C[i * N + j - 1] : INF], k = o.indexOf(Math.min(...o)); if (k === 0) { i--; j--; } else if (k === 1) i--; else j--; at[i] = j; dev += Math.abs(i - j) / N; steps++; }
+    const err = dev / Math.max(1, steps), part = (x0, x1) => (at[x1] - at[x0]) / (x1 - x0);   // how long the pupil held each third compared with him
+    return { err, thirds: [part(0, 19), part(20, 39), part(40, 59)] };
+  }
   const textOf = (e) => e.w.map((x) => x[0]).join(' ');
   const T = {
     L: null, k: 0, w: null, ready: false, pc: 0, rec: false, my: null, au: null,
@@ -179,7 +192,7 @@ main{max-width:900px;margin:0 auto;padding:16px 14px 60px}
         <div class="e tqe${okEx(L, e) ? ' ok' : ''}"><span class="q" lang="ar" dir="rtl">${exHtml(e, kind)}</span><small>Example ${this.k + 1} of ${n} · ${esc(NAMES[e.s - 1])} ${e.s}:${e.a}</small></div>
         <div class="tqw"><div class="tql"><span>Al-Husary</span><button class="tqp" id="tqp">▶ Listen</button></div><canvas id="wH"></canvas>
           <div class="tql"><span>You</span><span class="tqm" id="tqm"></span></div><canvas id="wM"></canvas></div>
-        <p class="tqs${cls ? ' ' + cls : ''}">${say || 'Listen to al-Husary, then tap the microphone and read it just like him.'}</p><p class="tqsub">${sub || 'Your sound wave should match his: the same words, held for the same time.'}</p>
+        <p class="tqs${cls ? ' ' + cls : ''}">${say || 'Listen to al-Husary, then tap the microphone and read it just like him.'}</p><p class="tqsub">${sub || 'Your sound wave should match his in proportion: faster or slower is fine, but each sound held for the same share of the time.'}</p>
         <div class="tqb"><button class="nv" id="tqv" ${this.k <= 0 ? 'disabled' : ''} aria-label="Previous example">‹</button>
           <button class="mic${this.rec ? ' live' : ''}" id="tqmic" ${!this.ready && !this.rec ? 'disabled' : ''}>${this.rec ? '■ Stop' : this.ready ? '🎙 Read it' : `⏳ Getting ready${this.pc ? ' ' + this.pc + '%' : '…'}`}</button>
           <button class="nv" id="tqn" ${this.k >= n - 1 ? 'disabled' : ''} aria-label="Next example">›</button></div></div>`;
@@ -195,8 +208,8 @@ main{max-width:900px;margin:0 auto;padding:16px 14px 60px}
       const e = this.L && this.L.e[this.k]; if (!e) return; let H = null; try { H = await husary(e); } catch (x) {}
       if (!this.L || this.L.e[this.k] !== e) return;
       if (!H) { const s = $('.tqs'); if (s && !this.my) s.textContent = 'Al-Husary could not be loaded – it needs the internet.'; return; }
-      this.H = H; const my = this.my, span = Math.max(H.env.length, my ? my.length : 0) * 1.04;
-      wave($('#wH'), H.env, span, '#d9661c', at); wave($('#wM'), my, span, '#1f8a4c');
+      this.H = H; const my = this.my;   // each wave across its own full width, so the proportions can be compared by eye
+      wave($('#wH'), H.env, H.env.length * 1.02, '#d9661c', at); wave($('#wM'), my, my ? my.length * 1.02 : 1, '#1f8a4c');
     },
     hear() {   // started straight from the tap (phones only let sound start that way), with a line moving along his wave
       if (this.rec) return; const e = this.L.e[this.k], H = AUDIO[kOf(e)], p3 = (n) => String(n).padStart(3, '0');
@@ -250,12 +263,14 @@ main{max-width:900px;margin:0 auto;padding:16px 14px 60px}
       const margin = 1.8 - (st - 1) * 0.18, s0 = res.scores[0], words = !res.error && res.scores.every((v, i) => i === 0 || s0 >= v + 0.05) && s0 >= res.free - margin && s0 >= -(0.6 + margin);
       // the sound wave: as long as his (madds and ghunnahs held for their time), and rising and falling with his
       let H = this.H; try { H = await husary(e); } catch (x) {}
-      const tol = 0.42 - (st - 1) * 0.025, ratio = H ? this.my.length / H.env.length : 1, shape = H ? sameShape(H.env, this.my) : 1;
-      const longOK = ratio >= 1 - tol && ratio <= 1 + tol * 1.2, shapeOK = shape >= 0.3 - (5 - st) * 0.02;
-      const pct = Math.round(100 * Math.max(0, Math.min(1, (1 - Math.min(1, Math.abs(1 - ratio) / (tol * 2))) * 0.5 + shape * 0.5)));
+      const ratio = H ? this.my.length / H.env.length : 1, shape = H ? sameShape(H.env, this.my) : 1, pr = H ? proportions(H.env, this.my) : { err: 0, thirds: [1, 1, 1] }, tol = 0.045 - (st - 1) * 0.003, band = 0.36 - (st - 1) * 0.02;
+      const sane = ratio > 0.3 && ratio < 3.5, propOK = pr.err <= tol && pr.thirds.every((v) => v >= 1 - band && v <= 1 + band * 1.2), shapeOK = shape >= 0.3 - (5 - st) * 0.02;
+      const pct = Math.round(100 * Math.max(0, Math.min(1, (1 - Math.min(1, pr.err / (tol * 2.5))) * 0.6 + shape * 0.4)));
       const m = $('#tqm'); if (m) m.textContent = `Sound-wave match ${pct}%`;
       if (!words) return this.showKeep('Not quite – the words didn\'t match.', 'Listen to al-Husary again and read exactly what he reads.', pct);
-      if (!longOK) return this.showKeep(ratio < 1 ? 'Too quick – your wave is shorter than al-Husary\'s.' : 'A little too slow – your wave is longer than al-Husary\'s.', ratio < 1 ? 'Hold each madd and ghunnah for its full count, just like him.' : 'Keep to al-Husary\'s pace.', pct);
+      if (!sane) return this.showKeep(ratio < 1 ? 'That was far too quick.' : 'That was far too slow.', 'Read at a steady pace, holding each sound in proportion, like al-Husary.', pct);
+      if (!propOK) { const th = pr.thirds, lo = th.indexOf(Math.min(...th)), hi = th.indexOf(Math.max(...th)), nm = ['beginning', 'middle', 'end'], short = Math.abs(1 - th[lo]) >= Math.abs(th[hi] - 1);
+        return this.showKeep(short ? `The ${nm[lo]} was too short for the rest of your reading.` : `The ${nm[hi]} was held too long for the rest of your reading.`, 'It doesn\'t matter if you read faster or slower than al-Husary – but each part should take the same share of the time as in his recitation.', pct); }
       if (!shapeOK) return this.showKeep('Close – but your wave doesn\'t follow his.', 'Watch where his wave rises and dips, and hold the same sounds for the same time.', pct);
       const t = TJT(); t.ok[L.id] = t.ok[L.id] || {}; t.ok[L.id][kOf(e)] = Date.now(); localStorage.setItem('qr.tjt', JSON.stringify(t));
       const box = document.querySelector(`.ex .e[data-k="${this.k}"]`); if (box) box.classList.add('ok');
