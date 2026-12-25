@@ -1491,6 +1491,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
 </style>
 <script src="breaktime.js"></script>
 <script src="wakelock.js"></script>
+<script src="ramadan.js" defer></script>
 </head>
 <body class="school">
 <div id="hub" role="dialog" aria-modal="true" aria-labelledby="hubTitle">
@@ -1562,7 +1563,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
       if (f.tch && f.tch.rt && tn && String(tn).trim()) nm = String(tn).trim(); } catch (e) {}
     if (!nm) { if (el) el.hidden = true; return; }
     if (!el) { el = document.createElement('div'); el.id = 'hubWel'; el.innerHTML = '<span></span>'; var po = hub.querySelector('.hPoster'); if (!po) return; po.appendChild(el); }
-    var sp = el.firstChild, t = 'Welcome back ' + nm + '!';
+    var sp = el.firstChild, t = (window.RAMADAN_ON ? 'Ramadan Mubarak ' : 'Welcome back ') + nm + '!';   // in Ramadan: "Ramadan Mubarak Ziyaad!"
     if (sp.textContent !== t) sp.textContent = t;
     el.hidden = false; sp.style.fontSize = ''; 
     for (var i = 0; i < 12 && sp.scrollWidth > el.clientWidth * .94; i++) sp.style.fontSize = (parseFloat(getComputedStyle(sp).fontSize) * .92) + 'px';   // a long name: smaller text
