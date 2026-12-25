@@ -136,6 +136,27 @@ function clipHalf(poly, nx, ny, d) {   // keep the part where nx*x + ny*y <= d
 }
 const polyArea = (p) => { let a = 0; for (let i = 0; i < p.length; i++) { const P = p[i], Q = p[(i + 1) % p.length]; a += P[0] * Q[1] - Q[0] * P[1]; } return Math.abs(a) / 2; };
 const centroid = (p) => { let x = 0, y = 0; for (const q of p) { x += q[0]; y += q[1]; } return [x / p.length, y / p.length]; };
+const ALPHA = {};
+function alphaOf(k) { if (ALPHA[k] !== undefined) return ALPHA[k]; const c = IMG[k]; if (!c) return null; try { ALPHA[k] = c.getContext('2d').getImageData(0, 0, 200, 200).data; } catch (e) { ALPHA[k] = null; } return ALPHA[k]; }
+function insidePoly(poly, x, y) { let inn = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) inn = !inn; } return inn; }
+// the part of the cut line that goes through the fruit itself (in the piece's own frame): where the cut face is
+function chordOf(h, A, B) {
+  const R = h.R0 || h.r, al = alphaOf(h.f), L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, ux = (B[0] - A[0]) / L, uy = (B[1] - A[1]) / L;
+  // a long line through the piece, sampled every 1.5 px
+  const mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2, span = R * 2.6; let t0 = null, t1 = null;
+  for (let t = -span; t <= span; t += 1.5) { const x = mx + ux * t, y = my + uy * t; if (!insidePoly(h.poly, x, y)) continue;
+    let solid = true; if (al) { const fx = x - h.ox, fy = y - h.oy, px = Math.round((fx / (R * 2.3) + 0.5) * 200), py = Math.round((fy / (R * 2.3) + 0.5) * 200); solid = px >= 0 && py >= 0 && px < 200 && py < 200 && al[(py * 200 + px) * 4 + 3] > 140; }
+    else solid = Math.hypot(x - h.ox, y - h.oy) < R;
+    if (solid) { if (t0 === null) t0 = t; t1 = t; } }
+  if (t0 === null || t1 - t0 < 4) return null;
+  return [[mx + ux * t0, my + uy * t0], [mx + ux * t1, my + uy * t1]];
+}
+function spray(P, Q, dx, dy, f, gen) {
+  const F = FA.BY[f] || FA.FRUITS[0], jc = window.FRUITINSIDE ? FRUITINSIDE(F).juice : F.c, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, n = Math.max(10, 34 - gen * 7);
+  for (let i = 0; i < n && drops.length < 600; i++) { const s = Math.random(), x = P[0] + (Q[0] - P[0]) * s, y = P[1] + (Q[1] - P[1]) * s, side = Math.random() < 0.5 ? -1 : 1, sp = rnd(140, 620);
+    drops.push({ x, y, vx: ux * sp + -uy * side * rnd(20, 160), vy: uy * sp + ux * side * rnd(20, 160) - rnd(60, 200), life: rnd(0.55, 1.25), c: jc, r: rnd(1.4, 4.6), st: 1 }); }
+  for (let i = 0; i < 6; i++) { const s = Math.random(); drops.push({ x: P[0] + (Q[0] - P[0]) * s, y: P[1] + (Q[1] - P[1]) * s, vx: ux * rnd(40, 140), vy: uy * rnd(40, 140) - 40, life: rnd(0.25, 0.45), c: jc, r: rnd(8, 14), mist: 1 }); }
+}
 function cutBeads(q, cx, cy, R) {   // little drops of juice sitting along the new cut edge: [x, y, size, how far it sags]
   const E = q.filter((p) => p[2]); if (E.length < 2) return [];
   const [A, B] = [E[0], E[E.length - 1]], n = Math.max(3, Math.round(Math.hypot(B[0] - A[0], B[1] - A[1]) / (R * 0.22)));
@@ -147,10 +168,13 @@ function splitPiece(h, ax, ay, bx, by) {
   const A = loc(ax, ay), B = loc(bx, by), L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, nx = -(B[1] - A[1]) / L, ny = (B[0] - A[0]) / L, d = nx * A[0] + ny * A[1];
   const parts = [clipHalf(h.poly, nx, ny, d), clipHalf(h.poly, -nx, -ny, -d)];
   if (parts.some((q) => q.length < 3 || polyArea(q) < 30)) return false;
+  const ch = chordOf(h, A, B);
   const wc = Math.cos(h.rot), ws = Math.sin(h.rot), wnx = nx * wc - ny * ws, wny = nx * ws + ny * wc;
   parts.forEach((q, i) => { const [cx, cy] = centroid(q), s = i ? 1 : -1, push = rnd(80, 150) * (1 - h.gen * 0.12);
     halves.push({ f: h.f, x: h.x + cx * wc - cy * ws, y: h.y + cx * ws + cy * wc, vx: h.vx * 0.5 + wnx * s * push, vy: Math.min(h.vy, 0) * 0.3 + wny * s * push - 70, rot: h.rot, vr: h.vr * 0.5 + s * rnd(2, 5),
-      r: Math.sqrt(polyArea(q) / Math.PI), gen: h.gen + 1, ox: h.ox - cx, oy: h.oy - cy, poly: q.map((p) => [p[0] - cx, p[1] - cy, p[2]]), cool: 0.18, R0: h.R0 || h.r, wet: 1, ooze: 0, cut: cutBeads(q, cx, cy, h.R0 || h.r) }); });
+      r: Math.sqrt(polyArea(q) / Math.PI), gen: h.gen + 1, ox: h.ox - cx, oy: h.oy - cy, poly: q.map((p) => [p[0] - cx, p[1] - cy, p[2]]), cool: 0.18, R0: h.R0 || h.r, wet: 1, ooze: 0, cut: ch ? cutBeads([[...ch[0], 1], [...ch[1], 1]], cx, cy, h.R0 || h.r) : [],
+      faces: (h.faces || []).map((f) => ({ ...f, a: [f.a[0] - cx, f.a[1] - cy], b: [f.b[0] - cx, f.b[1] - cy] })).concat(ch ? [{ a: [ch[0][0] - cx, ch[0][1] - cy], b: [ch[1][0] - cx, ch[1][1] - cy], nx: i ? nx : -nx, ny: i ? ny : -ny, t0: t }] : []) }); });
+  if (ch) { const wc2 = Math.cos(h.rot), ws2 = Math.sin(h.rot), w = (p) => [h.x + p[0] * wc2 - p[1] * ws2, h.y + p[0] * ws2 + p[1] * wc2]; spray(w(ch[0]), w(ch[1]), bx - ax, by - ay, h.f, h.gen); }
   return true;
 }
 function slicePiece(h, ax, ay, bx, by) {
@@ -223,7 +247,7 @@ function update(dtReal) {
     if (h.wet > 0) { h.wet -= dt * 0.55; h.ooze -= dt;
       if (h.ooze <= 0 && h.cut && h.cut.length && drops.length < 400) { h.ooze = rnd(0.04, 0.09); const b = h.cut[Math.floor(Math.random() * h.cut.length)], c = Math.cos(h.rot), sn = Math.sin(h.rot);
         const F = FA.BY[h.f] || FA.FRUITS[0]; drops.push({ x: h.x + b[0] * c - b[1] * sn, y: h.y + b[0] * sn + b[1] * c, vx: h.vx * 0.6 + rnd(-30, 30), vy: h.vy * 0.6 + rnd(20, 80), life: rnd(0.35, 0.7), c: window.FRUITINSIDE ? FRUITINSIDE(F).juice : F.c, r: rnd(1.8, 3.6) }); } } } halves = halves.filter((h) => h.y < H + h.r * 2);
-  for (const d of drops) { d.life -= dt; d.x += d.vx * dt; d.y += d.vy * dt; d.vy += (d.smoke ? -60 : G() * 0.8) * dt; } drops = drops.filter((d) => d.life > 0);
+  for (const d of drops) { d.life -= dt; d.x += d.vx * dt; d.y += d.vy * dt; d.vy += (d.smoke ? -60 : d.mist ? 0 : G() * 0.8) * dt; if (d.st || d.mist) { const dr = 1 - (d.mist ? 3 : 0.9) * dt; d.vx *= dr; d.vy *= d.mist ? dr : 1 - 0.3 * dt; } if (d.mist) d.r += 30 * dt; } drops = drops.filter((d) => d.life > 0);
   for (const s of splats) s.life -= dtReal; splats = splats.filter((s) => s.life > 0);
   for (const p of pops) { p.life -= dtReal; p.y -= 40 * dtReal; } pops = pops.filter((p) => p.life > 0);
   shake = Math.max(0, shake - dtReal); flash = Math.max(0, flash - dtReal);
@@ -256,12 +280,21 @@ function drawHalf(h) {
   const F = FA.BY[h.f] || FA.FRUITS[0], R = (h.R0 || h.r), IN = window.FRUITINSIDE ? FRUITINSIDE(F) : null;
   ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(h.rot);
   ctx.save(); ctx.beginPath(); h.poly.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); ctx.clip();
-  // the cut face: the fruit's inside (flesh, rind, seeds or stone) showing where it was sliced
-  if (IN) { const z = R * 2 * 128 / 122; ctx.drawImage(IN.img, h.ox - z / 2, h.oy - z / 2, z, z); }
-  else if (IMG[h.f]) ctx.drawImage(IMG[h.f], h.ox - R * 1.15, h.oy - R * 1.15, R * 2.3, R * 2.3);
+  if (IMG[h.f]) ctx.drawImage(IMG[h.f], h.ox - R * 1.15, h.oy - R * 1.15, R * 2.3, R * 2.3);
+  // each cut face: an oval of the fruit's inside, as wide as the fruit is along the cut, opening up as the piece turns
+  if (IN && h.faces) for (const f of h.faces) {
+    const mx = (f.a[0] + f.b[0]) / 2, my = (f.a[1] + f.b[1]) / 2, hl = Math.hypot(f.b[0] - f.a[0], f.b[1] - f.a[1]) / 2; if (hl < 2) continue;
+    const e = clamp((t - f.t0) / 0.35, 0, 1), k = 0.1 + 0.26 * (1 - (1 - e) * (1 - e)), ang = Math.atan2(f.b[1] - f.a[1], f.b[0] - f.a[0]);
+    // which way is "into the piece" in the face's own frame
+    const sgn = Math.sign(-Math.sin(ang) * f.nx + Math.cos(ang) * f.ny) || 1;
+    ctx.save(); ctx.translate(mx, my); ctx.rotate(ang); ctx.translate(0, sgn * k * hl * 0.92); ctx.scale(1, k);
+    ctx.beginPath(); ctx.arc(0, 0, hl, 0, 7); ctx.save(); ctx.clip(); const z = hl * 2 * 128 / 122; ctx.drawImage(IN.img, -z / 2, -z / 2, z, z);
+    // a little shade on the far side of the face, so it sits in the fruit
+    const sh = ctx.createLinearGradient(0, -sgn * hl, 0, sgn * hl); sh.addColorStop(0, 'rgba(0,0,0,.22)'); sh.addColorStop(.5, 'rgba(0,0,0,0)'); ctx.fillStyle = sh; ctx.fillRect(-hl, -hl, hl * 2, hl * 2); ctx.restore();
+    ctx.lineWidth = 2 / k; ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.stroke(); ctx.restore(); }
   ctx.restore();
   // juice beading along the cut edge
-  if (IN && h.cut && h.cut.length) { ctx.fillStyle = IN.juice; ctx.globalAlpha = 0.85 * clamp(h.wet, 0, 1);
+  if (false && IN && h.cut && h.cut.length) { ctx.fillStyle = IN.juice; ctx.globalAlpha = 0.85 * clamp(h.wet, 0, 1);
     for (const b of h.cut) { ctx.beginPath(); ctx.ellipse(b[0], b[1] + b[3] * (1 - h.wet) * 6, b[2], b[2] * (1.1 + (1 - h.wet) * .8), 0, 0, 7); ctx.fill(); }
     ctx.globalAlpha = 0.5 * clamp(h.wet, 0, 1); ctx.fillStyle = '#fff'; for (const b of h.cut) { ctx.beginPath(); ctx.arc(b[0] - b[2] * .3, b[1] - b[2] * .3, b[2] * .3, 0, 7); ctx.fill(); } }
   ctx.restore();
@@ -279,7 +312,14 @@ function drawDevil(o) {
   for (let i = 0; i < 3; i++) { ctx.fillStyle = ['#ffd43b', '#ff922b', '#fff'][i]; ctx.beginPath(); ctx.arc(Math.cos(t * 20 + i * 2) * 4, -30 + Math.sin(t * 17 + i) * 3, 2.2, 0, 7); ctx.fill(); }
   ctx.restore();
 }
-function drawSplat(s) { const a = clamp(s.life / 2, 0, 1) * 0.55; ctx.fillStyle = s.c; ctx.globalAlpha = a; ctx.beginPath(); for (let i = 0; i < 14; i++) { const ang = i / 14 * Math.PI * 2, rr = s.r * (0.6 + 0.5 * hash(s.seed + i)); ctx.lineTo(s.x + Math.cos(ang) * rr, s.y + Math.sin(ang) * rr); } ctx.fill(); for (let i = 0; i < 6; i++) { const ang = hash(s.seed + i * 3) * 7, rr = s.r * (1.2 + hash(s.seed + i) * 0.8); ctx.beginPath(); ctx.arc(s.x + Math.cos(ang) * rr, s.y + Math.sin(ang) * rr, s.r * 0.12, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
+function drawSplat(s) {   // a soft, wet juice stain on the board: a few overlapping blobs and some speckles
+  const a = clamp(s.life / 2, 0, 1) * 0.42; ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = s.c;
+  for (let i = 0; i < 7; i++) { const ang = hash(s.seed + i * 5) * 7, d = s.r * 0.45 * hash(s.seed + i * 7), rr = s.r * (0.32 + 0.3 * hash(s.seed + i * 11));
+    const x = s.x + Math.cos(ang) * d, y = s.y + Math.sin(ang) * d, gg = ctx.createRadialGradient(x, y, rr * 0.2, x, y, rr); gg.addColorStop(0, s.c); gg.addColorStop(0.75, s.c); gg.addColorStop(1, s.c + '00');
+    ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(x, y, rr, 0, 7); ctx.fill(); }
+  ctx.fillStyle = s.c; for (let i = 0; i < 12; i++) { const ang = hash(s.seed + i * 3) * 7, d = s.r * (0.8 + 0.9 * hash(s.seed + i * 13)), rr = s.r * 0.05 * (1 + hash(s.seed + i)); ctx.beginPath(); ctx.arc(s.x + Math.cos(ang) * d, s.y + Math.sin(ang) * d, rr, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
 function drawTrail() {
   if (trail.length < 2) return; const B = byId(BLADES, SAVE.eq.blade);
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -299,7 +339,9 @@ function frame(now) {
   for (const s of splats) drawSplat(s);
   for (const h of halves) drawHalf(h);
   for (const o of objs) o.k === 'devil' ? drawDevil(o) : drawFruit(o);
-  for (const d of drops) { ctx.globalAlpha = clamp(d.life * (d.smoke ? 0.6 : 1.4), 0, 1); ctx.fillStyle = d.c; ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
+  for (const d of drops) { ctx.globalAlpha = clamp(d.life * (d.smoke ? 0.6 : d.mist ? 1.1 : 1.4), 0, 1) * (d.mist ? 0.35 : 1); ctx.fillStyle = d.c; ctx.beginPath();
+    if (d.st) { const sp = Math.hypot(d.vx, d.vy), l = d.r + Math.min(sp * 0.018, d.r * 3.2); ctx.ellipse(d.x, d.y, l, d.r, Math.atan2(d.vy, d.vx), 0, 7); ctx.fill(); ctx.globalAlpha *= 0.5; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(d.x - d.r * .3, d.y - d.r * .3, d.r * .3, 0, 7); }
+    else ctx.arc(d.x, d.y, d.r, 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
   drawTrail();
   for (const p of pops) { const a = clamp(p.life / p.max * 1.5, 0, 1); ctx.globalAlpha = a; ctx.font = `800 ${Math.round(clamp(W / 20, 22, 40))}px 'Baloo 2',system-ui,'Apple Color Emoji','Segoe UI Emoji'`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(40,15,0,.75)'; ctx.strokeText(p.s, p.x, p.y); ctx.fillStyle = p.c; ctx.fillText(p.s, p.x, p.y); } ctx.globalAlpha = 1;
   if (dbl > 0 && state === 'play') { ctx.font = "800 18px 'Baloo 2',sans-serif"; ctx.textAlign = 'center'; ctx.fillStyle = '#d0bfff'; ctx.fillText(`×2 points · ${Math.ceil(dbl)}s`, W / 2, H - 24); }
