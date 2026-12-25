@@ -126,6 +126,37 @@ function wave() {
 
 /* ---------- slicing ---------- */
 function segHits(ax, ay, bx, by, o) { const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1, u = clamp(((o.x - ax) * dx + (o.y - ay) * dy) / L, 0, 1), px = ax + u * dx - o.x, py = ay + u * dy - o.y; return px * px + py * py < o.r * o.r * 0.9; }
+/* pieces: every cut fruit piece can be cut again into smaller pieces (up to 4 cuts), each cut worth more points */
+const MAXGEN = 4;
+const circlePoly = (R) => Array.from({ length: 24 }, (_, i) => { const a = i / 24 * Math.PI * 2; return [Math.cos(a) * R, Math.sin(a) * R]; });
+function clipHalf(poly, nx, ny, d) {   // keep the part where nx*x + ny*y <= d
+  const out = []; for (let i = 0; i < poly.length; i++) { const P = poly[i], Q = poly[(i + 1) % poly.length], a = nx * P[0] + ny * P[1] - d, b = nx * Q[0] + ny * Q[1] - d;
+    if (a <= 0) out.push(P); if ((a < 0 && b > 0) || (a > 0 && b < 0)) { const t = a / (a - b); out.push([P[0] + (Q[0] - P[0]) * t, P[1] + (Q[1] - P[1]) * t, 1]); } }
+  return out;
+}
+const polyArea = (p) => { let a = 0; for (let i = 0; i < p.length; i++) { const P = p[i], Q = p[(i + 1) % p.length]; a += P[0] * Q[1] - Q[0] * P[1]; } return Math.abs(a) / 2; };
+const centroid = (p) => { let x = 0, y = 0; for (const q of p) { x += q[0]; y += q[1]; } return [x / p.length, y / p.length]; };
+function splitPiece(h, ax, ay, bx, by) {
+  // the cut line in the piece's own (unrotated) frame
+  const c = Math.cos(-h.rot), sn = Math.sin(-h.rot), loc = (x, y) => { const dx = x - h.x, dy = y - h.y; return [dx * c - dy * sn, dx * sn + dy * c]; };
+  const A = loc(ax, ay), B = loc(bx, by), L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, nx = -(B[1] - A[1]) / L, ny = (B[0] - A[0]) / L, d = nx * A[0] + ny * A[1];
+  const parts = [clipHalf(h.poly, nx, ny, d), clipHalf(h.poly, -nx, -ny, -d)];
+  if (parts.some((q) => q.length < 3 || polyArea(q) < 30)) return false;
+  const wc = Math.cos(h.rot), ws = Math.sin(h.rot), wnx = nx * wc - ny * ws, wny = nx * ws + ny * wc;
+  parts.forEach((q, i) => { const [cx, cy] = centroid(q), s = i ? 1 : -1, push = rnd(80, 150) * (1 - h.gen * 0.12);
+    halves.push({ f: h.f, x: h.x + cx * wc - cy * ws, y: h.y + cx * ws + cy * wc, vx: h.vx * 0.5 + wnx * s * push, vy: Math.min(h.vy, 0) * 0.3 + wny * s * push - 70, rot: h.rot, vr: h.vr * 0.5 + s * rnd(2, 5),
+      r: Math.sqrt(polyArea(q) / Math.PI), gen: h.gen + 1, ox: h.ox - cx, oy: h.oy - cy, poly: q.map((p) => [p[0] - cx, p[1] - cy, p[2]]), cool: 0.18, R0: h.R0 || h.r }); });
+  return true;
+}
+function slicePiece(h, ax, ay, bx, by) {
+  if (h.gen >= MAXGEN || h.cool > 0 || h.dead) return;
+  if (!splitPiece(h, ax, ay, bx, by)) return;
+  h.dead = 1; const F = FA.BY[h.f] || FA.FRUITS[0], jc = F.c, pts = (h.gen + 1) * (dbl > 0 ? 2 : 1);
+  score += pts; hud(); sliced++; tone(500 + h.gen * 160, 0.08, 0.05, 'triangle');
+  splats.push({ x: h.x, y: h.y, r: h.r * rnd(0.8, 1.1), c: jc, life: 5, seed: Math.random() * 100 });
+  for (let i = 0; i < 6 + h.gen * 2; i++) drops.push({ x: h.x, y: h.y, vx: rnd(-260, 260), vy: rnd(-320, 60), life: rnd(0.4, 0.8), c: jc, r: rnd(2, 4.5) });
+  pop(h.x, h.y - 10, (h.gen >= MAXGEN - 1 ? '✨ ' : '') + '+' + pts, h.gen >= MAXGEN - 1 ? '#ffe066' : '#fff', 0.7);
+}
 function slice(o, ax, ay, bx, by) {
   o.dead = 1; const ang = Math.atan2(by - ay, bx - ax), nx = -Math.sin(ang), ny = Math.cos(ang), F = FA.BY[o.f] || FA.FRUITS[0];
   if (o.k === 'devil') {
@@ -137,7 +168,7 @@ function slice(o, ax, ay, bx, by) {
     return;
   }
   splat(); sliced++;
-  for (const s of [-1, 1]) halves.push({ f: o.f, x: o.x, y: o.y, vx: o.vx * 0.5 + nx * s * rnd(90, 160), vy: Math.min(o.vy, 0) * 0.3 + ny * s * 120 - 60, rot: o.rot, rot0: o.rot, vr: s * rnd(2, 5), ang, side: s, r: o.r, sp: o.sp });
+  splitPiece({ f: o.f, x: o.x, y: o.y, vx: o.vx, vy: o.vy, rot: o.rot, vr: 0, r: o.r, gen: 0, ox: 0, oy: 0, poly: circlePoly(o.r * 1.15) }, ax, ay, bx, by);
   const jc = F.c; splats.push({ x: o.x, y: o.y, r: o.r * rnd(0.9, 1.3), c: jc, life: 6, seed: Math.random() * 100 });
   for (let i = 0; i < 14; i++) drops.push({ x: o.x, y: o.y, vx: rnd(-300, 300), vy: rnd(-380, 80), life: rnd(0.5, 0.9), c: jc, r: rnd(2.5, 6) });
   let pts = (o.sp === 'mine' ? 10 : 1) * (dbl > 0 ? 2 : 1); score += pts; combo.push(o); comboT = 0.28;
@@ -156,7 +187,7 @@ function pop(x, y, s, c, life = 1) { pops.push({ x: clamp(x, 80, W - 80), y: cla
 const cut = (x, y) => {
   if (state !== 'play' || !last) { last = { x, y }; return; }
   const ax = last.x, ay = last.y, d = Math.hypot(x - ax, y - ay); trail.push({ x, y, life: 0.16 });
-  if (d > 6) { swish(); for (const o of objs) if (!o.dead && segHits(ax, ay, x, y, o)) slice(o, ax, ay, x, y); }
+  if (d > 6) { swish(); for (const o of objs) if (!o.dead && segHits(ax, ay, x, y, o)) slice(o, ax, ay, x, y); for (const h of halves.slice()) if (!h.dead && h.gen < MAXGEN && h.cool <= 0 && segHits(ax, ay, x, y, h)) slicePiece(h, ax, ay, x, y); halves = halves.filter((h) => !h.dead); }
   last = { x, y };
 };
 addEventListener('pointerdown', (e) => { if (e.target !== cv) return; down = true; last = { x: e.clientX, y: e.clientY }; trail = [{ x: e.clientX, y: e.clientY, life: 0.16 }]; });
@@ -183,7 +214,7 @@ function update(dtReal) {
   for (const o of objs) { o.vy += G() * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.rot += o.vr * dt;
     if (!o.dead && o.vy > 0 && o.y > H + o.r * 1.2) { o.dead = 1; if (state === 'play' && mode === 'c' && o.k === 'fruit') { lives--; hud(); pop(clamp(o.x, 60, W - 60), H - 60, 'Missed!', '#ff8787'); tone(180, 0.3, 0.08, 'triangle', 0.7); if (lives <= 0) { state = 'ending'; setTimeout(() => endGame('Out of lives!'), 900); } } } }
   objs = objs.filter((o) => !o.dead);
-  for (const h of halves) { h.vy += G() * dt; h.x += h.vx * dt; h.y += h.vy * dt; h.rot += h.vr * dt; } halves = halves.filter((h) => h.y < H + h.r * 2);
+  for (const h of halves) { h.vy += G() * dt; h.x += h.vx * dt; h.y += h.vy * dt; h.rot += h.vr * dt; if (h.cool > 0) h.cool -= dt; } halves = halves.filter((h) => h.y < H + h.r * 2);
   for (const d of drops) { d.life -= dt; d.x += d.vx * dt; d.y += d.vy * dt; d.vy += (d.smoke ? -60 : G() * 0.8) * dt; } drops = drops.filter((d) => d.life > 0);
   for (const s of splats) s.life -= dtReal; splats = splats.filter((s) => s.life > 0);
   for (const p of pops) { p.life -= dtReal; p.y -= 40 * dtReal; } pops = pops.filter((p) => p.life > 0);
@@ -214,13 +245,13 @@ function drawFruit(o) {
 }
 function crown(x, y, r) { ctx.fillStyle = '#ffd43b'; ctx.strokeStyle = '#b8860b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - r * 0.45, y + r * 0.15); ctx.lineTo(x - r * 0.5, y - r * 0.25); ctx.lineTo(x - r * 0.22, y); ctx.lineTo(x, y - r * 0.35); ctx.lineTo(x + r * 0.22, y); ctx.lineTo(x + r * 0.5, y - r * 0.25); ctx.lineTo(x + r * 0.45, y + r * 0.15); ctx.closePath(); ctx.fill(); ctx.stroke(); }
 function drawHalf(h) {
-  const img = IMG[h.f], F = FA.BY[h.f] || FA.FRUITS[0];
-  ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(h.rot - h.rot0);   // spin since it was cut
-  ctx.rotate(h.ang);                                                 // into the cut's direction
-  ctx.save(); ctx.beginPath(); ctx.rect(-h.r * 2, h.side < 0 ? -h.r * 2 : 0, h.r * 4, h.r * 2); ctx.clip();   // keep this side of the cut
-  ctx.rotate(h.rot0 - h.ang); if (img) ctx.drawImage(img, -h.r * 1.15, -h.r * 1.15, h.r * 2.3, h.r * 2.3);
-  ctx.restore();
-  ctx.fillStyle = F.l || '#fff'; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.ellipse(0, 0, h.r * 0.82, h.r * 0.1, 0, 0, 7); ctx.fill();   // the juicy cut face
+  const img = IMG[h.f], F = FA.BY[h.f] || FA.FRUITS[0], R = (h.R0 || h.r);
+  ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(h.rot);
+  ctx.save(); ctx.beginPath(); h.poly.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); ctx.clip();
+  if (img) ctx.drawImage(img, h.ox - R * 1.15, h.oy - R * 1.15, R * 2.3, R * 2.3); ctx.restore();
+  // the juicy cut faces
+  ctx.strokeStyle = F.l || '#fff'; ctx.globalAlpha = 0.95; ctx.lineWidth = Math.max(2, R * 0.12); ctx.lineCap = 'round';
+  for (let i = 0; i < h.poly.length; i++) { const P = h.poly[i], Q = h.poly[(i + 1) % h.poly.length]; if (P[2] && Q[2]) { ctx.beginPath(); ctx.moveTo(P[0], P[1]); ctx.lineTo(Q[0], Q[1]); ctx.stroke(); } }
   ctx.restore();
 }
 // a cheeky little devil (slicing it costs a life in Classic, 10 points in Arcade)
