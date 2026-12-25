@@ -39,7 +39,7 @@ main{max-width:900px;margin:0 auto;padding:16px 14px 60px}
 .ebs{display:flex;gap:8px;flex-wrap:wrap}.pall.tst{background:#1f8a4c}
 .e.ok{background:#e3f7e6;border-color:#8fd39c;position:relative}.e.ok::before{content:"✓";position:absolute;top:4px;right:6px;width:22px;height:22px;border-radius:50%;background:#1f8a4c;color:#fff;font:800 14px/22px Baloo,sans-serif;text-align:center}
 .card{position:relative}.card.passed .big{position:absolute;top:8px;right:10px;width:84px;transform:rotate(-14deg);pointer-events:none;filter:drop-shadow(0 2px 2px #0003)}
-.ls.won::before{content:"";position:absolute;right:8px;bottom:6px;width:34px;height:34px;background:url(../img/stamp.png) center/contain no-repeat;transform:rotate(-12deg)}
+.ls .stp{flex:none;width:54px;height:54px;margin-left:auto;object-fit:contain;transform:rotate(-12deg)}.ls.won.mine::after{right:auto;left:44px;top:4px}
 #tq{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:12px;background:#2a1a0e99}
 .tqc{width:min(560px,100%);max-height:100%;overflow:auto;background:#fff;border-radius:22px;padding:14px 16px 16px}
 .tqh{display:flex;align-items:center;gap:10px}.tqh b{flex:1;color:var(--dk)}.tqx{width:40px;height:40px;border-radius:12px;background:#ffe2c8;font-size:18px}
@@ -79,7 +79,7 @@ main{max-width:900px;margin:0 auto;padding:16px 14px 60px}
     else if (PUPIL && yr !== 5 && yr !== 6 && !MINE.size) note = 'Tajweed lessons open for Years 5 and 6. Your teacher can also give you rules to practise – they will open here with a ⭐.';
     else if (PUPIL && !D.some(open)) note = 'Your teacher hasn\'t opened any tajweed lessons for your class yet. They will appear here when they do.';
     else if (PUPIL) note = 'Tap a lesson to learn the rule and hear al-Husary recite its examples.' + (MINE.size ? ' ⭐ = a rule your teacher gave you to practise.' : '');
-    $('#main').innerHTML = (note ? `<p class="note">${esc(note)}</p>` : '') + '<div class="list">' + D.map((L, i) => `<button class="ls${open(L) ? '' : ' lock'}${PUPIL && MINE.has(L.id) ? ' mine' : ''}${passedL(L) ? ' won' : ''}" style="--c:${L.c}" data-i="${i}"><span class="no">${i + 1}</span><span><b>${esc(L.t)}</b><small lang="ar">${esc(L.ar)}</small></span></button>`).join('') + '</div>';
+    $('#main').innerHTML = (note ? `<p class="note">${esc(note)}</p>` : '') + '<div class="list">' + D.map((L, i) => `<button class="ls${open(L) ? '' : ' lock'}${PUPIL && MINE.has(L.id) ? ' mine' : ''}${passedL(L) ? ' won' : ''}" style="--c:${L.c}" data-i="${i}"><span class="no">${i + 1}</span><span><b>${esc(L.t)}</b><small lang="ar">${esc(L.ar)}</small></span>${passedL(L) ? '<img class="stp" src="../img/stamp.png" alt="Passed">' : ''}</button>`).join('') + '</div>';
     $('#main').querySelectorAll('.ls').forEach((b) => (b.onclick = () => { const L = D[+b.dataset.i]; if (!open(L)) { b.animate([{ transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }], 300); return; } location.hash = L.id; }));
   }
   // each marked part knows its word and how far along the word it is, so it can light up when al-Husary says it
