@@ -9,7 +9,7 @@ addEventListener('resize', resize); resize();
 const J = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
 const NEED = 60 * 60, LIMIT = 15 * 60;
 const p2 = (n) => String(n).padStart(2, '0'), today = () => { const d = new Date(); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; }, mon = () => today().slice(0, 7);
-const OPT = J('qr.opt', {}), CLS = J('qr.cls', {}), FBS = J('qr.fbS', {}), TEACHER = OPT.role === 'teacher' || !!FBS.tch || /ex[\s-]*students?/i.test(CLS.cname || '');   // teachers and Ex-Students: always open, no time limit
+const OPT = J('qr.opt', {}), CLS = J('qr.cls', {}), FBS = J('qr.fbS', {}), TEACHER = OPT.role === 'teacher' || !!FBS.tch || /ex[\s-]*students?/i.test(CLS.cname || '') || !!(window.BREAK && BREAK.EIDDAY);   // Eid day: no limit for anyone   // teachers and Ex-Students: always open, no time limit
 const readToday = () => { const d = (J('qr.log', {})[today()]) || {}; return Math.max(0, (d.t || 0) - (d.qg || 0)); };
 /* ---------- saved progress: stars, shop, high scores; the app sends this month's best to the class league ---------- */
 const KEY = 'qr.ff';

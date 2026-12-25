@@ -1563,7 +1563,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
       if (f.tch && f.tch.rt && tn && String(tn).trim()) nm = String(tn).trim(); } catch (e) {}
     if (!nm) { if (el) el.hidden = true; return; }
     if (!el) { el = document.createElement('div'); el.id = 'hubWel'; el.innerHTML = '<span></span>'; var po = hub.querySelector('.hPoster'); if (!po) return; po.appendChild(el); }
-    var sp = el.firstChild, t = (window.RAMADAN_ON ? 'Ramadhaan Mubarak ' : 'Welcome back ') + nm + '!';   // in Ramadan: "Ramadan Mubarak Ziyaad!"
+    var sp = el.firstChild, t = (window.EID_ON ? 'Eid Mubaarak ' : window.RAMADAN_ON ? 'Ramadhaan Mubarak ' : 'Welcome back ') + nm + '!';   // in Ramadan: "Ramadan Mubarak Ziyaad!"
     if (sp.textContent !== t) sp.textContent = t;
     el.hidden = false; sp.style.fontSize = ''; 
     for (var i = 0; i < 12 && sp.scrollWidth > el.clientWidth * .94; i++) sp.style.fontSize = (parseFloat(getComputedStyle(sp).fontSize) * .92) + 'px';   // a long name: smaller text
@@ -1592,12 +1592,12 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
       window.hubGmLeft = Math.max(0, 1800 - rd);
       document.getElementById('hubGmTag').textContent = '⭐ Bonus · play any time';
       // Break time! (breaktime.js): appears once enough reading earns play time, shared between all the fruit games; gone again when it is used up
-      (function () { var bb = document.getElementById('hubBreak'); if (!bb || !window.BREAK) return; var fr = tch || ex, lf = BREAK.left(), open = fr || lf > 0, was = !bb.hidden, wasOpen = !bb.classList.contains('lk');
+      (function () { var bb = document.getElementById('hubBreak'); if (!bb || !window.BREAK) return; var fr = tch || ex || BREAK.EIDDAY, lf = BREAK.left(), open = fr || lf > 0, was = !bb.hidden, wasOpen = !bb.classList.contains('lk');
         bb.hidden = !show; bb.classList.toggle('lk', !open); if (show && open && (!was || !wasOpen)) { bb.classList.remove('pop'); void bb.offsetWidth; bb.classList.add('pop'); }
         var nx = BREAK.next(), rd = BREAK.read();
         bb.querySelector('.hbT').textContent = open ? '🎉 Break time!' : '🔒 Games';
-        document.getElementById('hubBrkLeft').textContent = fr ? '⭐ No time limit' : open ? '⏱ ' + (lf >= 60 ? Math.ceil(lf / 60) + ' min' : Math.ceil(lf) + ' s') + ' to play' : nx ? '📖 ' + Math.ceil(nx.need / 60) + ' min to go' : '🌙 See you tomorrow';
-        document.getElementById('hubBrkSub').textContent = open ? 'Well done for reading! Pick any game – your break time is shared between them all.' : nx ? 'Read the Qaaidah, the Bridge or the Qur\'an to unlock break time. Read ' + Math.ceil(nx.need / 60) + ' more minute' + (Math.ceil(nx.need / 60) === 1 ? '' : 's') + ' for ' + nx.mins + ' minutes of play.' : 'You have used all of today\'s break time – well done for all your reading!';
+        document.getElementById('hubBrkLeft').textContent = BREAK.EIDDAY ? '🌙 Eid – no time limit' : fr ? '⭐ No time limit' : open ? '⏱ ' + (lf >= 60 ? Math.ceil(lf / 60) + ' min' : Math.ceil(lf) + ' s') + ' to play' : nx ? '📖 ' + Math.ceil(nx.need / 60) + ' min to go' : '🌙 See you tomorrow';
+        document.getElementById('hubBrkSub').textContent = BREAK.EIDDAY ? 'Eid Mubaarak! Every game is open today – play as long as you like.' : open ? 'Well done for reading! Pick any game – your break time is shared between them all.' : nx ? 'Read the Qaaidah, the Bridge or the Qur\'an to unlock break time. Read ' + Math.ceil(nx.need / 60) + ' more minute' + (Math.ceil(nx.need / 60) === 1 ? '' : 's') + ' for ' + nx.mins + ' minutes of play.' : 'You have used all of today\'s break time – well done for all your reading!';
         document.getElementById('hubBrkLad').innerHTML = BREAK.STEPS.map(function (s, i) { var n = s[0], g = s[1] / 60, ok = rd >= n, isN = nx && nx.at === n; return '<span class="' + (ok ? 'ok' : isN ? 'nx' : '') + '">' + (ok ? '✓ ' : '') + (n >= 3600 ? n / 3600 + (n === 3600 ? ' hour' : ' hours') : n / 60 + ' min') + '<small>reading → ' + g + ' min play</small></span>'; }).join(''); })();
       document.getElementById('hubGmSub').textContent = !gOpen ? 'Read for 30 minutes today to play · 10 minutes of games a day' : 'Next Āyah Race · Which Surah? · Missing Word'; })();
     // until they unlock: what to do, in place of "Bismillah — let's begin"

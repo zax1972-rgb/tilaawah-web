@@ -3,18 +3,18 @@
    On from 1 Ramadan to the end of Eid day (UK dates below; change them here once the moon is sighted).
    To preview at any time: add ?ramadan=1 to the address (?ramadan=0 hides them). */
 (function () {
-  const RAMADAN = [
-    { from: '2027-02-08', to: '2027-03-10' },   // 1448: expected Mon 8 Feb 2027 – Eid al-Fitr 9 or 10 Mar
-    { from: '2028-01-28', to: '2028-02-27' },   // 1449 (expected)
-    { from: '2029-01-16', to: '2029-02-15' }    // 1450 (expected)
-  ];
-  const q = new URLSearchParams(location.search).get('ramadan');
-  if (q !== null) { try { q === '1' ? sessionStorage.setItem('ramPrev', '1') : sessionStorage.removeItem('ramPrev'); } catch (e) {} }
+  // the dates are kept in breaktime.js (Eid day also opens every game with no time limit)
+  const B = window.BREAK || {}, RAMADAN = (B.RAMADAN || [['2027-02-08', '2027-03-08']]).map(([from, to]) => ({ from, to })), EIDS = B.EID || ['2027-03-09'], ADHA = B.ADHA || [['2027-05-16', '2027-05-18']];
+  const sp = new URLSearchParams(location.search), q = sp.get('ramadan'), qe = sp.get('eid'), qa = sp.get('adha');
+  try { if (q !== null) q === '1' ? sessionStorage.setItem('ramPrev', '1') : sessionStorage.removeItem('ramPrev');
+        if (qe !== null) qe === '1' ? sessionStorage.setItem('eidPrev', '1') : sessionStorage.removeItem('eidPrev');
+        if (qa !== null) qa === '1' ? sessionStorage.setItem('adhaPrev', '1') : sessionStorage.removeItem('adhaPrev'); } catch (e) {}
   const now = new Date(), day = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
-  let on = RAMADAN.some((r) => day >= r.from && day <= r.to);
-  try { if (sessionStorage.getItem('ramPrev') === '1') on = true; } catch (e) {}
-  if (q === '0') on = false;
-  if (!on) return;
+  let mode = ADHA.some(([a, b]) => day >= a && day <= b) ? 'adha' : EIDS.includes(day) ? 'eid' : RAMADAN.some((r) => day >= r.from && day <= r.to) ? 'ramadan' : '';
+  try { if (sessionStorage.getItem('adhaPrev') === '1') mode = 'adha'; else if (sessionStorage.getItem('eidPrev') === '1') mode = 'eid'; else if (sessionStorage.getItem('ramPrev') === '1') mode = 'ramadan'; } catch (e) {}   // preview: the look only (the games still follow the real date)
+  if (q === '0' && qe === '0' && qa === '0') mode = '';
+  if (!mode) return;
+  const EIDM = mode === 'eid' || mode === 'adha', ADHAM = mode === 'adha';
 
   const lantern = (c1, c2, glass) => `<svg viewBox="0 0 60 130" aria-hidden="true">
     <defs><radialGradient id="lg${c1.slice(1)}" cx=".5" cy=".55" r=".55"><stop offset="0" stop-color="#fff6c8"/><stop offset=".45" stop-color="${glass}"/><stop offset="1" stop-color="${glass}" stop-opacity=".35"/></radialGradient>
@@ -39,8 +39,14 @@
   for (let i = 1; i < 40; i++) { const t = i / 40, seg = t < 0.5 ? t * 2 : (t - 0.5) * 2, x = t * 1000, y = 8 + Math.sin(seg * Math.PI) * 44 * (1 - 0) + 0; h += `<circle cx="${x.toFixed(1)}" cy="${(y + 5).toFixed(1)}" r="5.5" fill="${cols[i % 5]}" style="animation-delay:${(i % 7) * 0.3}s"/>`; }
   h += '</svg>';
   L.forEach(([x, len, c1, c2, g], i) => { h += `<div class="rmLan" style="left:${x}%;--len:${len}cqw;animation-delay:${-i * 0.7}s;animation-duration:${3.2 + (i % 3) * 0.6}s"><b></b>${lantern(c1, c2, g)}</div>`; });
-  // RAMADHAAN KAREEM in golden foil letter balloons, tied to the roof, wavering and shimmering
-  const word = 'RAMADHAAN KAREEM'.split(''), n = word.length, x0 = 9.5, x1 = 90.5, step = (x1 - x0) / (n - 1);
+  if (EIDM) {   // Eid: colourful confetti drifting down and fireworks bursting in the evening sky
+    const cc = ['#ffd166', '#ff6b9a', '#6ee7b7', '#7cc8ff', '#c39bff', '#ffa94d'];
+    for (let i = 0; i < 46; i++) h += `<i class="rmCf" style="left:${(i * 21.7) % 100}%;background:${cc[i % 6]};animation-delay:${(-(i * 0.53) % 9).toFixed(2)}s;animation-duration:${(6 + (i % 5) * 1.2).toFixed(1)}s;--dx:${((i % 7) - 3) * 1.2}cqw;--r:${(i % 2 ? 1 : -1) * (200 + i * 13)}deg"></i>`;
+    [[18, 9, '#ffd166', 0], [72, 7, '#ff6b9a', 1.4], [42, 5, '#6ee7b7', 2.6], [86, 10, '#7cc8ff', 3.7], [30, 6, '#c39bff', 4.6]].forEach(([x, y, c, d]) => {
+      h += `<div class="rmFw" style="left:${x}%;top:${y}%;--c:${c};animation-delay:${d}s">`; for (let k = 0; k < 14; k++) h += `<i style="transform:rotate(${k * 360 / 14}deg)"></i>`; h += '</div>'; });
+  }
+  // RAMADHAAN KAREEM / EID UL FITR MUBAARAK in golden foil letter balloons, tied to the roof, wavering and shimmering
+  const word = (ADHAM ? 'EID UL ADHAA MUBAARAK' : EIDM ? 'EID UL FITR MUBAARAK' : 'RAMADHAAN KAREEM').split(''), n = word.length, x0 = EIDM ? 8 : 9.5, x1 = EIDM ? 92 : 90.5, step = (x1 - x0) / (n - 1);
   // real foil letter balloons (pictures in img/ram/), each on its own string down to the roof
   const SRC = document.currentScript && document.currentScript.src ? new URL('img/ram/', document.currentScript.src).href : 'img/ram/';
   word.forEach((ch, i) => { if (ch === ' ') return; const x = x0 + i * step, top = 1.6 + (i % 3) * 0.45 + Math.sin(i * 1.7) * 0.3, len = 14.2 - top - 9.6;
@@ -67,7 +73,7 @@
 @keyframes rmFl{from{opacity:.55;r:5}to{opacity:1;r:7}}
 #hubRam .rmTag{position:absolute;right:31%;top:2.6%;display:flex;flex-direction:column;align-items:center;gap:.2cqw;padding:.7cqw 2.2cqw .8cqw;border-radius:1.6cqw;background:linear-gradient(180deg,rgba(20,24,70,.85),rgba(40,30,90,.8));border:.22cqw solid #d4af37;box-shadow:0 .4cqw 1.4cqw rgba(0,0,0,.45),inset 0 0 1cqw rgba(212,175,55,.35);color:#fff3c4;text-shadow:0 .2cqw .6cqw rgba(0,0,0,.6);font:700 1.7cqw/1.1 Georgia,serif;font-style:italic}
 #hubRam .rmTag .ar{font:700 3cqw/1.1 'Amiri','Scheherazade New','Traditional Arabic',serif;font-style:normal;color:#ffe680}
-#hubRam .rmBal{position:absolute;width:4.7cqw;margin-left:-2.35cqw;transform-origin:50% calc(100% + var(--len) * 1cqw * .78);animation:rmWind 3.6s ease-in-out infinite alternate}
+#hubRam .rmBal{position:absolute;width:var(--bw,4.7cqw);margin-left:calc(var(--bw,4.7cqw) / -2);transform-origin:50% calc(100% + var(--len) * 1cqw * .78);animation:rmWind 3.6s ease-in-out infinite alternate}
 #hubRam .rmL{position:relative;display:block;animation:rmBob 2.6s ease-in-out infinite alternate}
 #hubRam .rmL img{display:block;width:100%;height:auto;filter:drop-shadow(0 .4cqw .45cqw rgba(0,0,0,.35)) drop-shadow(0 0 .5cqw rgba(255,214,90,.35))}
 /* a light glint sweeping across the foil, only where the balloon is */
@@ -77,14 +83,20 @@
 @keyframes rmWind{0%{transform:rotate(-1.5deg)}35%{transform:rotate(3.5deg)}60%{transform:rotate(1.5deg)}100%{transform:rotate(5deg)}}
 @keyframes rmBob{0%{transform:translateY(0) rotate(-2deg)}100%{transform:translateY(-.4cqw) rotate(3deg)}}
 @keyframes rmGlint{0%,55%{background-position:-150% 0}100%{background-position:250% 0}}
+#hubRam.eid{--bw:3.75cqw}
+#hubRam .rmCf{position:absolute;top:-4%;width:.9cqw;height:.5cqw;border-radius:.1cqw;opacity:.9;animation:rmCf 7s linear infinite}
+@keyframes rmCf{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(var(--dx),112cqw) rotate(var(--r))}}
+#hubRam .rmFw{position:absolute;width:0;height:0;animation:rmFw 5.5s ease-out infinite}
+#hubRam .rmFw i{position:absolute;left:0;top:0;width:.35cqw;height:4.2cqw;margin-left:-.175cqw;transform-origin:50% 0;background:linear-gradient(var(--c),rgba(255,255,255,0));border-radius:1cqw}
+@keyframes rmFw{0%,64%{opacity:0;scale:.1}68%{opacity:1;scale:.35}82%{opacity:1;scale:1}100%{opacity:0;scale:1.15}}
 @media (prefers-reduced-motion:reduce){#hubRam *{animation:none!important}}`;
   function put() {
     const po = document.querySelector('#hub .hPoster'); if (!po) return setTimeout(put, 300);
     if (document.getElementById('hubRam')) return;
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
-    const d = document.createElement('div'); d.id = 'hubRam'; d.setAttribute('aria-hidden', 'true'); d.innerHTML = h; po.appendChild(d);
+    const d = document.createElement('div'); d.id = 'hubRam'; if (EIDM) d.className = 'eid'; d.setAttribute('aria-hidden', 'true'); d.innerHTML = h; po.appendChild(d);
     // the welcome banner can greet with the month too
-    window.RAMADAN_ON = true;
+    window.RAMADAN_ON = !EIDM; window.EID_ON = EIDM;
   }
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', put) : put();
 })();

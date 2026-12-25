@@ -5,7 +5,12 @@
   const J = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const p2 = (n) => String(n).padStart(2, '0'), today = () => { const d = new Date(); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; };
   const STEPS = [[15 * 60, 3 * 60], [30 * 60, 5 * 60], [60 * 60, 10 * 60], [120 * 60, 15 * 60]];
-  const free = () => { const OPT = J('qr.opt', {}), CLS = J('qr.cls', {}), FBS = J('qr.fbS', {}); return OPT.role === 'teacher' || !!FBS.tch || /ex[\s-]*students?/i.test(CLS.cname || ''); };
+  // Ramadhaan and Eid ul Fitr in the UK (expected; move a date here if the moon is sighted a day later)
+  const RAMADAN = [['2027-02-08', '2027-03-08'], ['2028-01-28', '2028-02-25'], ['2029-01-16', '2029-02-13']], EID = ['2027-03-09', '2028-02-26', '2029-02-14'];
+  // Eid ul Adhaa: the three days of Eid (10–12 Dhul Hijjah) — decorations on the menu only
+  const ADHA = [['2027-05-16', '2027-05-18'], ['2028-05-05', '2028-05-07'], ['2029-04-24', '2029-04-26']];
+  const eid = () => EID.includes(today());
+  const free = () => { if (eid()) return true; const OPT = J('qr.opt', {}), CLS = J('qr.cls', {}), FBS = J('qr.fbS', {}); return OPT.role === 'teacher' || !!FBS.tch || /ex[\s-]*students?/i.test(CLS.cname || ''); };
   const read = () => { const d = (J('qr.log', {})[today()]) || {}; return Math.max(0, (d.t || 0) - (d.qg || 0)); };
   const day = () => { const b = J('qr.brk', {}); return b.d === today() ? b : { d: today(), s: 0 }; };
   const earned = (r = read()) => STEPS.reduce((a, [n, g]) => a + (r >= n ? g : 0), 0);
@@ -27,5 +32,5 @@
     const L = top3(g, mine);
     return `<div class="t3"><h4>🏆 Top 3${title ? ' · ' + esc(title) : ''}</h4>${L.length ? `<ol>${L.map((x, i) => `<li class="${x.me ? 'me' : ''}"><span class="m">${['🥇', '🥈', '🥉'][i]}</span><span class="n">${esc(x.n)}</span><span class="y">${esc(x.y || '')}</span><b>${x.s}</b></li>`).join('')}</ol>` : '<p class="e">No scores yet – be the first!</p>'}</div>`;
   }
-  window.BREAK = { top3, top3Html, STEPS, get FREE() { return free(); }, get inClass() { return !!J('qr.cls', {}).cid; }, read, earned, left, next, add, lockText, nice };
+  window.BREAK = { top3, top3Html, STEPS, RAMADAN, EID, ADHA, get EIDDAY() { return eid(); }, get FREE() { return free(); }, get inClass() { return !!J('qr.cls', {}).cid; }, read, earned, left, next, add, lockText, nice };
 })();
