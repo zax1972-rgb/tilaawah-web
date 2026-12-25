@@ -1388,6 +1388,9 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
 @keyframes blStr{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
 #hubTop .cap{position:absolute;bottom:1.4%;padding:.5cqw 1.3cqw;border-radius:99px;color:#fff;font:800 max(1.4cqw,9.5px)/1.2 Nunito,system-ui,sans-serif;box-shadow:0 .4cqw 1cqw rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.4);border:2px solid rgba(255,255,255,.7)}
 #hubTop .cap.ar{left:1.4%;background:linear-gradient(160deg,#ff8ac0,#e91e63 55%,#9c1458)}#hubTop .cap.is{right:1.4%;background:linear-gradient(160deg,#5ee0b5,#11a37f 55%,#0a6b54)}
+#hubCaps{display:flex;justify-content:space-between;align-items:center;margin:2px auto 8px;width:min(100%,1100px,calc((100dvh - 40px) * 1448 / 1086));padding:0 1.2%;box-sizing:border-box;max-width:100%;pointer-events:none}#hubCaps[hidden]{display:none}
+#hubCaps .cap{padding:4px 12px;border-radius:99px;color:#fff;font:800 clamp(10px,1.35vw,15px)/1.2 Nunito,system-ui,sans-serif;box-shadow:0 3px 8px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.4);border:2px solid rgba(255,255,255,.7);white-space:nowrap}
+#hubCaps .cap.ar{background:linear-gradient(160deg,#ff8ac0,#e91e63 55%,#9c1458)}#hubCaps .cap.is{margin-left:auto;background:linear-gradient(160deg,#5ee0b5,#11a37f 55%,#0a6b54)}
 /* the plane and its banner fly right to left, bobbing gently */
 #hubTop .pl{position:absolute;top:1.2%;left:0;display:flex;align-items:center;white-space:nowrap;animation:plFly 30s linear infinite;transform:translateX(105cqw);filter:drop-shadow(0 .6cqw .8cqw rgba(0,0,0,.3))}
 #hubTop .pl .bob{display:flex;align-items:center;animation:plBob 3.2s ease-in-out infinite alternate}
@@ -1592,7 +1595,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
   window.hubTopDraw = function (T) {
     var el = document.getElementById('hubTop'); if (!el) return;
     if (T && T.msg && !(T.ar.length || T.is.length || T.qn.length)) { el.dataset.k = ''; el.innerHTML = '<span class="msg">' + String(T.msg).replace(/[&<>]/g, '') + '</span>'; el.hidden = false; return; }   // (teachers) why nothing shows
-    if (!T || !(T.ar.length || T.is.length || T.qn.length)) { el.hidden = true; el.innerHTML = ''; return; }
+    if (!T || !(T.ar.length || T.is.length || T.qn.length)) { el.hidden = true; el.innerHTML = ''; var c0 = document.getElementById('hubCaps'); if (c0) c0.hidden = true; return; }
     var key = JSON.stringify([T.ar, T.is, T.qn]); if (el.dataset.k === key && !el.hidden) return; el.dataset.k = key;
     var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
     var short = function (n) { var w = String(n).trim().split(/\s+/); return w.length > 1 ? w[0] + ' ' + w[w.length - 1][0] + '.' : w[0]; };
@@ -1618,11 +1621,11 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
         + '<ellipse cx="31" cy="25" rx="10" ry="14" transform="rotate(-28 31 25)" fill="#fff" opacity=".5"/><ellipse cx="22" cy="44" rx="2.6" ry="4.5" transform="rotate(-20 22 44)" fill="#fff" opacity=".4"/>'
         + '<path d="M72 88 Q81 79 85 66" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="3" stroke-linecap="round"/></svg>';
     };
-    var Z = [1.4, 1.2, 1.05, .92, .82];   // 1st place biggest
+    var Z = [1.4, 1.2, 1.05, .92, .82], caps = '';   // 1st place biggest
     var xs = { ar: [13, 26, 13, 26, 13], is: [87, 74, 87, 74, 87] };   // two even lanes each side
     ['ar', 'is'].forEach(function (k) {
       T[k].forEach(function (x, i) { h += '<div class="bl ' + k + (x.me ? ' me' : '') + '" style="--z:' + Z[i] + ';left:' + xs[k][i] + '%;animation-delay:' + (i * 3.2 + (k === 'is' ? 1.6 : 0)) + 's">' + balloon(k, i + 1, short(x.n), x.y) + '</div>'; });
-      if (T[k].length) h += '<span class="cap ' + k + '">' + (k === 'ar' ? '⭐ Arabic top 5' : '⭐ Islamic Studies top 5') + '</span>';
+      if (T[k].length) caps += '<span class="cap ' + k + '">' + (k === 'ar' ? '⭐ Arabic top 5' : '⭐ Islamic Studies top 5') + '</span>';
     });
     // a little propeller plane (nose to the left) towing the banner
     var plane = '<svg class="plane" viewBox="0 0 200 92">'
@@ -1665,6 +1668,10 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
     var rope = '<svg class="rope" viewBox="0 0 40 46" preserveAspectRatio="none"><path d="M0 23 Q20 10 40 2 M0 23 Q20 36 40 44" stroke="#4a3b2a" stroke-width="2" fill="none" vector-effect="non-scaling-stroke"/></svg>';
     if (T.qn.length) h += '<div class="pl"><div class="bob">' + plane + rope + banner(T.qn) + '</div></div>';
     el.innerHTML = h; el.hidden = false;
+    // the "top 5" labels sit just under the picture (inside it they covered the Arabic and Islamic Studies circles)
+    var cp = document.getElementById('hubCaps'), po = el.closest('.hPoster');
+    if (!cp && po) { cp = document.createElement('div'); cp.id = 'hubCaps'; cp.setAttribute('aria-hidden', 'true'); po.after(cp); }
+    if (cp) { cp.innerHTML = caps; cp.hidden = !caps; }
   };
   function quran(quiet) { hub.hidden = true; go(); if (!quiet) try { history.pushState({ hub: 1 }, ''); } catch (e) {} }
   // "skip this menu": straight to the Qur'an at the last page read; the same switch is in Settings
