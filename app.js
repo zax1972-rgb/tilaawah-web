@@ -3084,6 +3084,7 @@ async function renderStatus() {
   if (batInfo) { const p = Math.round(batInfo.level * 100); bt.hidden = false; bt.classList.toggle('low', p <= 20 && !batInfo.charging); bt.querySelector('i').style.width = p + '%'; bt.querySelector('b').textContent = (batInfo.charging ? '⚡ ' : '') + p + '%'; }
   else bt.hidden = true;
   $('#mzSide .clk').textContent = fmt12(new Date());
+  const dt = $('#mzSide .dte'); if (dt) dt.textContent = new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');   // e.g. Fri 25 Dec
   const np = nextPrayer(), el = $('#mzRail .mzPray');
   if (np) { const mins = Math.max(0, Math.round((np.at - Date.now()) / 60000)), S = prayerSetup();
     el.innerHTML = `${np.n} in<b>${mins >= 60 ? Math.floor(mins / 60) + ' h ' + (mins % 60) + ' min' : mins + ' min'}</b><span>${fmt12(np.at, S.city[3])}</span>`; }
