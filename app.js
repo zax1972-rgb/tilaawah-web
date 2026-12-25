@@ -4222,7 +4222,7 @@ function learnOwn() {   // this device's Arabic / Islamic Studies points and its
     return { p: (L.sp || {})[k] || 0, n: Object.keys(L.pass || {}).filter((id) => re.test(id)).length, t: b.length, b: b.length ? Math.round(b.reduce((x, y) => x + y, 0) / b.length) : 0 }; };
   return { lq: { p: L.p || 0, ps: Object.keys(L.pass || {}), bs: L.best || {}, s: { ar: sub('ar'), is: sub('is') }, d: duaOwn(), g: gmOwn(), f: ffOwn(), r: fdOwn(), z: fsOwn(), x: fcOwn() }, tm: { m: monKey(), mo: timeSplit(monKey()), all: timeSplit('') } };
 }
-// the Qur'an games (games/): right answers ever (Fruitful Deeds gives 1 point for every 5) and each game's best score this month (the league's Quraan Quizzes tab)
+// the Qur'an games (games/): right answers ever (no Fruitful Deeds points) and each game's best score this month (the league's Quraan Quizzes tab)
 function gmOwn() { let G = {}; try { G = JSON.parse(localStorage.getItem('qr.gm') || '{}') || {}; } catch (e) {}
   const m = monKey(); return { p: G.p || 0, m, b: G.m === m ? (G.b || {}) : {} }; }
 // Fruit Crush (crush/): the best score ever, for the league's 🍇 tab

@@ -62,7 +62,7 @@ main{max-width:760px;margin:0 auto;padding:16px 14px 80px}
 /* Qur'an games for SchoolTilaawah pupils: Next Āyah Race, Which Surah? and Missing Word.
    - They open after 30 minutes of reading today (Qaaidah, Bridge and Qur'an together; Qaaidah games don't count) and can be played for 10 minutes a day.
    - Questions use only what the child knows: āyāt they have recited from memory in the app, and the surahs / juz marked as known in their Hifdth plan.
-   - Each game's best score this month goes to the class league (Quraan Quizzes tab), and every right answer is sent to Fruitful Deeds
+   - Each game's best score this month goes to the class league (Quraan Quizzes tab), (no Fruitful Deeds points – the scores stay in the league)
      (1 point for every 5 right answers, given when the teacher approves SchoolTilaawah points). All kept in localStorage "qr.gm"; the app sends it. */
 (function () {
   const NEED = 30 * 60, LIMIT = 10 * 60, PER = 10;   // reading needed, play allowed per day, questions per round
@@ -133,10 +133,10 @@ main{max-width:760px;margin:0 auto;padding:16px 14px 80px}
   }
   function menu(K) {
     const sur = [...new Set([...K].map((g) => SOF[g]))].sort((a, b) => a - b);
-    main.innerHTML = `<p class="note">Questions come only from the surahs you know. Each game's best score this month goes in your class league, and right answers earn Fruitful Deeds points.</p>
+    main.innerHTML = `<p class="note">Questions come only from the surahs you know. Each game's best score this month goes in your class league.</p>
       <div class="games">${Object.entries(GAMES).map(([k, g]) => `<button class="gm ${g.cls}" data-g="${k}"><span class="ic">${g.ic}</span><span><b>${g.name}</b><span>${g.info}</span><i>🏆 Best this month: ${GM.b[k] || 0}</i></span></button>`).join('')}</div>
       <div class="card known"><b>Surahs in your games (${sur.length}):</b><br>${sur.map((s) => `<span class="ar">${SN[s - 1]}</span>`).join(' · ')}</div>
-      <p class="note">⭐ Right answers so far: <b>${GM.p}</b> · ${Math.floor(GM.p / 5)} Fruitful Deeds point${Math.floor(GM.p / 5) === 1 ? '' : 's'} (1 for every 5)</p>`;
+      <p class="note">⭐ Right answers so far: <b>${GM.p}</b></p>`;
     main.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => play(b.dataset.g, K, sur)));
   }
 
