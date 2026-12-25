@@ -209,15 +209,24 @@ let pupSig = '';
 function drawPups() { const sig = Object.entries(act).map(([k, v]) => k + Math.ceil(v)).join(); if (sig === pupSig) return; pupSig = sig; $('hPups').innerHTML = Object.entries(act).map(([k, v]) => `<span class="pill pu">${PUPS.find((p) => p.id === k).icon}<b>${Math.ceil(v)}</b></span>`).join(''); }
 
 /* ---------- drawing ---------- */
+const SCHOOL = new Image(); SCHOOL.src = 'school-bg.jpg';
 function drawWorld() {
   const B = blend(dist), A = B.a, C = B.b, u = B.t, night = lerp(A.night, C.night, u);
   const g = ctx.createLinearGradient(0, 0, 0, HZ); g.addColorStop(0, mix(A.sky[0], C.sky[0], u)); g.addColorStop(1, mix(A.sky[1], C.sky[1], u)); ctx.fillStyle = g; ctx.fillRect(0, 0, W, HZ + 2);
   if (night > 0.3) { ctx.fillStyle = '#fff'; for (let i = 0; i < 70; i++) { ctx.globalAlpha = night * (0.4 + 0.6 * Math.abs(Math.sin(t + i))); ctx.fillRect(hash(i) * W, hash(i + 9) * HZ * 0.9, 1.6, 1.6); } ctx.globalAlpha = 1;
     ctx.fillStyle = '#fff4d0'; ctx.beginPath(); ctx.arc(W * 0.8, HZ * 0.35, 22, 0, 7); ctx.fill(); ctx.fillStyle = mix(A.sky[0], C.sky[0], u); ctx.beginPath(); ctx.arc(W * 0.8 + 10, HZ * 0.32, 20, 0, 7); ctx.fill(); }
   else { const sg = ctx.createRadialGradient(W * 0.78, HZ * 0.55, 0, W * 0.78, HZ * 0.55, 120); sg.addColorStop(0, 'rgba(255,245,200,.95)'); sg.addColorStop(0.25, 'rgba(255,230,170,.5)'); sg.addColorStop(1, 'rgba(255,230,170,0)'); ctx.fillStyle = sg; ctx.fillRect(W * 0.78 - 120, HZ * 0.55 - 120, 240, 240); }
-  // far skyline
+  // our school: Noor Ul Islam Primary School on the horizon, tinted to suit each place and darker at night
+  if (SCHOOL.complete && SCHOOL.naturalWidth) {
+    const sc = Math.max(W / SCHOOL.naturalWidth, (HZ + 4) / SCHOOL.naturalHeight), iw = SCHOOL.naturalWidth * sc, ih = SCHOOL.naturalHeight * sc;
+    ctx.drawImage(SCHOOL, (W - iw) / 2, HZ + 4 - ih, iw, ih);
+    const tg = ctx.createLinearGradient(0, 0, 0, HZ); tg.addColorStop(0, mix(A.sky[0], C.sky[0], u)); tg.addColorStop(1, mix(A.sky[1], C.sky[1], u));
+    ctx.globalAlpha = 0.22; ctx.fillStyle = tg; ctx.fillRect(0, 0, W, HZ + 4); ctx.globalAlpha = 1;
+    if (night > 0) { ctx.fillStyle = `rgba(10,14,45,${0.55 * night})`; ctx.fillRect(0, 0, W, HZ + 4); }
+  } else {
   ctx.fillStyle = shade(mix(A.sky[1], C.sky[1], u), 0.78);
   for (let i = 0; i < 14; i++) { const x = ((i * 97 - dist * 0.5) % (W + 200) + W + 200) % (W + 200) - 100, h = 20 + hash(i) * 40; ctx.fillRect(x, HZ - h, 50 + hash(i + 3) * 40, h); if (hash(i + 5) < 0.4) { ctx.beginPath(); ctx.arc(x + 30, HZ - h, 18, Math.PI, 0); ctx.fill(); } if (hash(i + 7) < 0.25) ctx.fillRect(x + 70, HZ - h - 40, 7, h + 40); }
+  }
   // ground and road
   ctx.fillStyle = mix(A.side, C.side, u); ctx.fillRect(0, HZ, W, H - HZ);
   const rw = 1.62, road = mix(A.road, C.road, u);
