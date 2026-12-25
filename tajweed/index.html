@@ -141,9 +141,9 @@ main{max-width:900px;margin:0 auto;padding:16px 14px 60px}
   async function husary(e) {   // his recording of the whole āyah, and its sound wave (100 a second, the quiet at each end left off)
     const k = kOf(e); if (AUDIO[k]) return AUDIO[k];
     const p3 = (n) => String(n).padStart(3, '0'), url = `https://everyayah.com/data/Husary_128kbps/${p3(e.s)}${p3(e.a)}.mp3`;
-    const buf = await (await fetch(url)).arrayBuffer(), ac = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 2, 16000);
+    const buf = await (await fetch(url)).arrayBuffer(), ac = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 2, 16000);   // (decoding uses up buf, so his audio plays from its address)
     const ab = await new Promise((ok, no) => { const p = ac.decodeAudioData(buf, ok, no); if (p && p.then) p.then(ok, no); });
-    return (AUDIO[k] = { url: URL.createObjectURL(new Blob([buf], { type: 'audio/mpeg' })), env: envOf(ab.getChannelData(0), ab.sampleRate) });
+    return (AUDIO[k] = { url, env: envOf(ab.getChannelData(0), ab.sampleRate) });
   }
   function envOf(x, sr) {   // loudness every 10 ms, trimmed to where the voice starts and ends
     const F = Math.max(1, Math.round(sr / 100)), n = Math.floor(x.length / F), e = new Float32Array(n); let pk = 0;
