@@ -277,10 +277,10 @@ main{max-width:900px;margin:0 auto;padding:16px 14px 60px}
       const margin = 3.2 - (st - 1) * 0.2, s0 = res.scores[0], words = !res.error && res.scores.every((v, i) => i === 0 || s0 >= v + 0.05) && s0 >= res.free - margin && s0 >= -(0.6 + margin);
       // the sound wave: as long as his (madds and ghunnahs held for their time), and rising and falling with his
       let H = this.H; try { H = await husary(e); } catch (x) {}
-      const ratio = H ? this.my.length / H.env.length : 1, shape = H ? sameShape(H.env, this.my) : 1, pr = H ? proportions(H.env, this.my) : { err: 0, thirds: [1, 1, 1] }, tol = 0.16 - (st - 1) * 0.008, band = 0.95 - (st - 1) * 0.04;
+      const ratio = H ? this.my.length / H.env.length : 1, shape = H ? sameShape(H.env, this.my) : 1, pr = H ? proportions(H.env, this.my) : { err: 0, thirds: [1, 1, 1] }, tol = 0.26 - (st - 1) * 0.01, band = 0.95 - (st - 1) * 0.04;
       const sane = ratio > 0.25 && ratio < 4, propOK = pr.err <= tol, shapeOK = shape >= 0.06 + (st - 5) * 0.015;
       const pct = Math.round(100 * Math.max(0, Math.min(1, (1 - Math.min(1, pr.err / (tol * 2.5))) * 0.6 + shape * 0.4)));
-      const okS = (b) => b ? '✓' : '✗', propPct = Math.round(100 * Math.max(0, 1 - pr.err / (tol * 2)));
+      const okS = (b) => b ? '✓' : '✗', propPct = Math.round(100 * Math.max(0, Math.min(1, 1 - (pr.err - 0.03) / 0.3)));
       this.diag = `Proportions ${propPct}% ${okS(sane && propOK)} · your speed ${ratio < 1 ? (1 / ratio).toFixed(1) + '× faster than' : ratio.toFixed(1) + '× slower than'} al-Husary (that's fine)`;
       const m = $('#tqm'); if (m) m.textContent = `Sound-wave match ${pct}%`;
       if (false) return this.showKeep('Not quite – the words didn\'t match.', 'Listen to al-Husary again and read exactly what he reads.', pct);
