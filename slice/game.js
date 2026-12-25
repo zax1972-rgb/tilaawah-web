@@ -152,10 +152,10 @@ function chordOf(h, A, B) {
   return [[mx + ux * t0, my + uy * t0], [mx + ux * t1, my + uy * t1]];
 }
 function spray(P, Q, dx, dy, f, gen) {
-  const F = FA.BY[f] || FA.FRUITS[0], jc = window.FRUITINSIDE ? FRUITINSIDE(F).juice : F.c, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, n = Math.max(10, 34 - gen * 7);
-  for (let i = 0; i < n && drops.length < 600; i++) { const s = Math.random(), x = P[0] + (Q[0] - P[0]) * s, y = P[1] + (Q[1] - P[1]) * s, side = Math.random() < 0.5 ? -1 : 1, sp = rnd(140, 620);
-    drops.push({ x, y, vx: ux * sp + -uy * side * rnd(20, 160), vy: uy * sp + ux * side * rnd(20, 160) - rnd(60, 200), life: rnd(0.55, 1.25), c: jc, r: rnd(1.4, 4.6), st: 1 }); }
-  for (let i = 0; i < 6; i++) { const s = Math.random(); drops.push({ x: P[0] + (Q[0] - P[0]) * s, y: P[1] + (Q[1] - P[1]) * s, vx: ux * rnd(40, 140), vy: uy * rnd(40, 140) - 40, life: rnd(0.25, 0.45), c: jc, r: rnd(8, 14), mist: 1 }); }
+  const F = FA.BY[f] || FA.FRUITS[0], jc = window.FRUITINSIDE ? FRUITINSIDE(F).juice : F.c, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, n = Math.max(30, 90 - gen * 15);
+  for (let i = 0; i < n && drops.length < 1400; i++) { const s = Math.random(), x = P[0] + (Q[0] - P[0]) * s, y = P[1] + (Q[1] - P[1]) * s, side = Math.random() < 0.5 ? -1 : 1, sp = rnd(140, 620);
+    drops.push({ x, y, vx: ux * sp + -uy * side * rnd(20, 160), vy: uy * sp + ux * side * rnd(20, 160) - rnd(60, 200), life: rnd(0.7, 1.6), c: jc, r: rnd(1.6, 6), st: 1 }); }
+  for (let i = 0; i < 10; i++) { const s = Math.random(); drops.push({ x: P[0] + (Q[0] - P[0]) * s, y: P[1] + (Q[1] - P[1]) * s, vx: ux * rnd(40, 140), vy: uy * rnd(40, 140) - 40, life: rnd(0.25, 0.45), c: jc, r: rnd(8, 14), mist: 1 }); }
 }
 function cutBeads(q, cx, cy, R) {   // little drops of juice sitting along the new cut edge: [x, y, size, how far it sags]
   const E = q.filter((p) => p[2]); if (E.length < 2) return [];
@@ -199,7 +199,7 @@ function slice(o, ax, ay, bx, by) {
   splat(); sliced++;
   splitPiece({ f: o.f, x: o.x, y: o.y, vx: o.vx, vy: o.vy, rot: o.rot, vr: 0, r: o.r, gen: 0, ox: 0, oy: 0, poly: circlePoly(o.r * 1.15) }, ax, ay, bx, by);
   const jc = window.FRUITINSIDE ? FRUITINSIDE(F).juice : F.c; splats.push({ x: o.x, y: o.y, r: o.r * rnd(0.9, 1.3), c: jc, life: 6, seed: Math.random() * 100 });
-  for (let i = 0; i < 14; i++) drops.push({ x: o.x, y: o.y, vx: rnd(-300, 300), vy: rnd(-380, 80), life: rnd(0.5, 0.9), c: jc, r: rnd(2.5, 6) });
+  for (let i = 0; i < 30; i++) drops.push({ x: o.x, y: o.y, vx: rnd(-340, 340), vy: rnd(-420, 80), life: rnd(0.6, 1.2), c: jc, r: rnd(2.5, 7), st: 1 });
   let pts = (o.sp === 'mine' ? 10 : 1) * (dbl > 0 ? 2 : 1); score += pts; combo.push(o); comboT = 0.28;
   if (o.sp === 'mine') pop(o.x, o.y, '👑 +' + pts, '#ffe066');
   if (o.sp === 'freeze') { slow = 5; ding(2); pop(o.x, o.y, '❄️ Freeze!', '#a5d8ff'); }
@@ -244,9 +244,9 @@ function update(dtReal) {
     if (!o.dead && o.vy > 0 && o.y > H + o.r * 1.2) { o.dead = 1; if (state === 'play' && mode === 'c' && o.k === 'fruit') { lives--; hud(); pop(clamp(o.x, 60, W - 60), H - 60, 'Missed!', '#ff8787'); tone(180, 0.3, 0.08, 'triangle', 0.7); if (lives <= 0) { state = 'ending'; setTimeout(() => endGame('Out of lives!'), 900); } } } }
   objs = objs.filter((o) => !o.dead);
   for (const h of halves) { h.vy += G() * dt; h.x += h.vx * dt; h.y += h.vy * dt; h.rot += h.vr * dt; if (h.cool > 0) h.cool -= dt;
-    if (h.wet > 0) { h.wet -= dt * 0.55; h.ooze -= dt;
-      if (h.ooze <= 0 && h.cut && h.cut.length && drops.length < 400) { h.ooze = rnd(0.04, 0.09); const b = h.cut[Math.floor(Math.random() * h.cut.length)], c = Math.cos(h.rot), sn = Math.sin(h.rot);
-        const F = FA.BY[h.f] || FA.FRUITS[0]; drops.push({ x: h.x + b[0] * c - b[1] * sn, y: h.y + b[0] * sn + b[1] * c, vx: h.vx * 0.6 + rnd(-30, 30), vy: h.vy * 0.6 + rnd(20, 80), life: rnd(0.35, 0.7), c: window.FRUITINSIDE ? FRUITINSIDE(F).juice : F.c, r: rnd(1.8, 3.6) }); } } } halves = halves.filter((h) => h.y < H + h.r * 2);
+    if (h.wet > 0) { h.wet -= dt * 0.32; h.ooze -= dt;
+      if (h.ooze <= 0 && h.cut && h.cut.length && drops.length < 1400) { h.ooze = rnd(0.008, 0.02); const b = h.cut[Math.floor(Math.random() * h.cut.length)], c = Math.cos(h.rot), sn = Math.sin(h.rot);
+        const F = FA.BY[h.f] || FA.FRUITS[0]; drops.push({ x: h.x + b[0] * c - b[1] * sn, y: h.y + b[0] * sn + b[1] * c, vx: h.vx * 0.8 + rnd(-40, 40), vy: h.vy * 0.8 + rnd(30, 120), life: rnd(0.5, 1.1), c: window.FRUITINSIDE ? FRUITINSIDE(F).juice : F.c, r: rnd(2, 4.8) * clamp(h.wet + 0.4, 0.5, 1.2), st: 1 }); } } } halves = halves.filter((h) => h.y < H + h.r * 2);
   for (const d of drops) { d.life -= dt; d.x += d.vx * dt; d.y += d.vy * dt; d.vy += (d.smoke ? -60 : d.mist ? 0 : G() * 0.8) * dt; if (d.st || d.mist) { const dr = 1 - (d.mist ? 3 : 0.9) * dt; d.vx *= dr; d.vy *= d.mist ? dr : 1 - 0.3 * dt; } if (d.mist) d.r += 30 * dt; } drops = drops.filter((d) => d.life > 0);
   for (const s of splats) s.life -= dtReal; splats = splats.filter((s) => s.life > 0);
   for (const p of pops) { p.life -= dtReal; p.y -= 40 * dtReal; } pops = pops.filter((p) => p.life > 0);
