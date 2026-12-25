@@ -5,7 +5,7 @@ let W = 0, H = 0, DPR = 1, S = 1;
 function resize() { DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); S = Math.max(0.6, Math.min(1.4, H / 720)); }
 addEventListener('resize', resize); resize();
 
-/* ---------- SchoolTilaawah: opens after 1 hour of reading today, then 15 minutes of play a day ---------- */
+/* ---------- SchoolTilaawah: Break time! – shared play time for all the games, earned by reading (breaktime.js) ---------- */
 const J = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
 const NEED = 60 * 60, LIMIT = 15 * 60;
 const p2 = (n) => String(n).padStart(2, '0'), today = () => { const d = new Date(); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; }, mon = () => today().slice(0, 7);
@@ -21,7 +21,7 @@ const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); }
 SAVE.fruit = CLS.fruit || SAVE.fruit || 'apple';   // the pupil's own Fruitful Deeds fruit
 if (SAVE.mm !== mon()) { SAVE.mm = mon(); SAVE.mb = 0; }   // best score this month, for the league
 if (!SAVE.day || SAVE.day.d !== today()) SAVE.day = { d: today(), s: 0 };
-const playLeft = () => TEACHER ? Infinity : Math.max(0, LIMIT - SAVE.day.s);
+const playLeft = () => BREAK.left();
 
 /* ---------- the pupil's fruit, drawn from the Fruitful Deeds artwork ---------- */
 const FA = window.FRUITART;
@@ -269,7 +269,7 @@ function drawEnergy() { const f = clamp(energy / maxE(), 0, 1), el = $('eBar'); 
 let saveT = 0;
 function clockTick(dt) {
   if (TEACHER) { $('hClock').textContent = '⭐ no limit'; return; }
-  if (document.visibilityState === 'visible') SAVE.day.s += dt;
+  if (document.visibilityState === 'visible') BREAK.add(dt);
   saveT += dt; if (saveT > 3) { saveT = 0; persist(); }
   const l = playLeft(); $('hClock').textContent = `⏱ ${Math.floor(l / 60)}:${p2(Math.floor(l % 60))}`; $('hClock').classList.toggle('low', l < 60);
   if (l <= 0) finish(false, true);
@@ -686,7 +686,7 @@ $('grid').addEventListener('click', (e) => {
 document.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; renderShop(); }));
 
 /* ---------- buttons ---------- */
-const home = () => { $('sTime').textContent = TEACHER ? 'No time limit for you' : (() => { const m = Math.ceil(playLeft() / 60); return `⏱ ${m} minute${m === 1 ? '' : 's'} of play left today`; })(); ['sEnd', 'sShop'].forEach((id) => ($(id).hidden = true)); $('sStart').hidden = false; $('sTot').textContent = SAVE.stars; $('sBest').textContent = SAVE.best; };
+const home = () => { $('sTime').textContent = TEACHER ? 'No time limit for you' : (() => { const m = Math.ceil(playLeft() / 60); return `⏱ ${m} minute${m === 1 ? '' : 's'} of break time left`; })(); ['sEnd', 'sShop'].forEach((id) => ($(id).hidden = true)); $('sStart').hidden = false; $('sTot').textContent = SAVE.stars; $('sBest').textContent = SAVE.best; };
 $('bPlay').onclick = startFlight; $('bAgain').onclick = startFlight; $('bLand').onclick = () => finish(false);
 $('bShop').onclick = openShop; $('bShop2').onclick = openShop; $('bShopBack').onclick = home; $('bHome').onclick = home; document.querySelectorAll('.toApp').forEach((b) => (b.onclick = () => { persist(); location.href = '../index.html'; }));
 addEventListener('pagehide', persist);
@@ -698,8 +698,7 @@ function lockCheck() {
   const r = readToday(), L = $('sLock');
   const hideAll = () => ['sStart', 'sEnd', 'sShop'].forEach((id) => ($(id).hidden = true));
   if (!TEACHER && !CLS.cid) { hideAll(); L.hidden = false; $('lkIcon').textContent = '🍓'; $('lkHead').textContent = 'Fruity Flight is for pupils in a class'; $('lkText').textContent = 'Join your class in SchoolTilaawah first – your teacher gives you the class code.'; return true; }
-  if (!TEACHER && r < NEED) { hideAll(); L.hidden = false; $('lkIcon').textContent = '🔒'; $('lkHead').textContent = 'Read for 1 hour to fly!'; $('lkText').textContent = `Read the Qaaidah, the Bridge or the Qur'an for 1 hour today to open Fruity Flight. You have read ${Math.floor(r / 60)} minutes – ${Math.ceil((NEED - r) / 60)} to go.`; return true; }
-  if (playLeft() <= 0) { ['sStart', 'sEnd', 'sShop'].forEach((id) => ($(id).hidden = true)); L.hidden = false; $('lkIcon').textContent = '🌙'; $('lkHead').textContent = "That's your 15 minutes of Fruity Flight today"; $('lkText').textContent = 'Well done! Your best score is in the class league. Come back tomorrow after your reading.'; return true; }
+  if (playLeft() <= 0) { ['sStart', 'sEnd', 'sShop', 'sPause'].forEach((id) => $(id) && ($(id).hidden = true)); L.hidden = false; $('lkIcon').textContent = BREAK.next() ? '⏳' : '🌙'; $('lkHead').textContent = BREAK.next() ? 'Break time is over – back to reading!' : "That's all your break time today"; $('lkText').textContent = BREAK.lockText(); return true; }
   return false;
 }
 home(); lockCheck();

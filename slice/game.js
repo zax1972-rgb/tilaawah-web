@@ -6,7 +6,7 @@ let W = 0, H = 0, DPR = 1, R = 40, board = null;
 function resize() { DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); R = clamp(Math.max(Math.min(W, H) * 0.11, Math.max(W, H) * 0.045), 34, 80); board = null; }
 addEventListener('resize', resize); resize();
 
-/* ---------- SchoolTilaawah: opens after 15 minutes of reading today, then 15 minutes of play a day ---------- */
+/* ---------- SchoolTilaawah: Break time! – shared play time for all the games, earned by reading (breaktime.js) ---------- */
 const J = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
 const NEED = 15 * 60, LIMIT = 15 * 60;
 const p2 = (n) => String(n).padStart(2, '0'), today = () => { const d = new Date(); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; };
@@ -20,7 +20,7 @@ SAVE.nm = Object.assign({ sel: 'shuffle', vol: 0.5 }, SAVE.nm || {}); SAVE.score
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (e) {} };
 SAVE.fruit = CLS.fruit || SAVE.fruit || 'apple';   // the pupil's own fruit is the crowned one
 if (!SAVE.day || SAVE.day.d !== today()) SAVE.day = { d: today(), s: 0 };
-const playLeft = () => FREE ? Infinity : Math.max(0, LIMIT - SAVE.day.s);
+const playLeft = () => BREAK.left();
 let saveT = 0;
 
 const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -172,7 +172,7 @@ function update(dtReal) {
   if (state === 'menu') { if (Math.random() < dtReal * 0.9 && objs.length < 4) toss(); }
   if (state === 'paused') return;
   const dt = dtReal * (slow > 0 ? 0.4 : 1);
-  if (state === 'play' && !FREE) { if (document.visibilityState === 'visible') SAVE.day.s += dtReal; saveT += dtReal; if (saveT > 3) { saveT = 0; persist(); } const l = playLeft(); $('hClock').textContent = `⏱ ${Math.floor(l / 60)}:${p2(Math.floor(l % 60))}`; $('hClock').classList.toggle('low', l < 60); if (l <= 0) { endGame("Time's up for today!"); return; } }
+  if (state === 'play' && !FREE) { if (document.visibilityState === 'visible') BREAK.add(dtReal); saveT += dtReal; if (saveT > 3) { saveT = 0; persist(); } const l = playLeft(); $('hClock').textContent = `⏱ ${Math.floor(l / 60)}:${p2(Math.floor(l % 60))}`; $('hClock').classList.toggle('low', l < 60); if (l <= 0) { endGame("Time's up for today!"); return; } }
   if (state === 'play') {
     gameT += dtReal; slow = Math.max(0, slow - dtReal); dbl = Math.max(0, dbl - dtReal); frenzy = Math.max(0, frenzy - dtReal);
     if (mode === 'a') { timeLeft -= dtReal; if (timeLeft <= 0) { timeLeft = 0; hud(); state = 'ending'; objs.forEach((o) => (o.dead = o.dead || 0)); setTimeout(() => endGame("Time's up!"), 900); } else if (Math.floor(timeLeft * 4) !== Math.floor((timeLeft + dtReal) * 4)) hud(); }
@@ -285,7 +285,7 @@ document.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { tab 
 
 /* ---------- buttons ---------- */
 let lastMode = 'c';
-const home = () => { $('sTime').textContent = FREE ? 'No time limit for you' : (() => { const m = Math.ceil(playLeft() / 60); return `⏱ ${m} minute${m === 1 ? '' : 's'} of play left today`; })(); ['sEnd', 'sShop', 'sPause'].forEach((id) => ($(id).hidden = true)); $('sStart').hidden = false; $('sTot').textContent = SAVE.stars; $('sBestC').textContent = SAVE.bestC; $('sBestA').textContent = SAVE.bestA; };
+const home = () => { $('sTime').textContent = FREE ? 'No time limit for you' : (() => { const m = Math.ceil(playLeft() / 60); return `⏱ ${m} minute${m === 1 ? '' : 's'} of break time left`; })(); ['sEnd', 'sShop', 'sPause'].forEach((id) => ($(id).hidden = true)); $('sStart').hidden = false; $('sTot').textContent = SAVE.stars; $('sBestC').textContent = SAVE.bestC; $('sBestA').textContent = SAVE.bestA; };
 $('bClassic').onclick = () => startGame((lastMode = 'c')); $('bArcade').onclick = () => startGame((lastMode = 'a')); $('bAgain').onclick = () => startGame(lastMode);
 $('bShop').onclick = openShop; $('bShop2').onclick = openShop; $('bShopBack').onclick = home; $('bHome').onclick = home;
 $('bPause').onclick = pause; $('bResume').onclick = resume; $('bQuit').onclick = () => { state = 'play'; endGame('Game ended'); };
@@ -294,8 +294,7 @@ $('bSound').textContent = soundOn ? '🔊' : '🔈';
 function lockCheck() {
   const r = readToday(), L = $('sLock'), show = (ic, h, txt) => { ['sStart', 'sEnd', 'sShop', 'sPause'].forEach((id) => ($(id).hidden = true)); L.hidden = false; $('lkIcon').textContent = ic; $('lkHead').textContent = h; $('lkText').textContent = txt; return true; };
   if (!FREE && !CLS.cid) return show('🍉', 'Fruity Slice is for pupils in a class', 'Join your class in SchoolTilaawah first – your teacher gives you the class code.');
-  if (!FREE && r < NEED) { const m = Math.ceil((NEED - r) / 60); return show('🔒', 'Read for 15 minutes to slice!', `Read the Qaaidah, the Bridge or the Qur'an for 15 minutes today to open Fruity Slice. You have read ${Math.floor(r / 60)} minutes – ${m} to go.`); }
-  if (playLeft() <= 0) return show('🌙', "That's your 15 minutes of Fruity Slice today", 'Well done! Your best scores are in the class league. Come back tomorrow after your reading.');
+  if (playLeft() <= 0) { ['sStart', 'sEnd', 'sShop', 'sPause'].forEach((id) => $(id) && ($(id).hidden = true)); L.hidden = false; $('lkIcon').textContent = BREAK.next() ? '⏳' : '🌙'; $('lkHead').textContent = BREAK.next() ? 'Break time is over – back to reading!' : "That's all your break time today"; $('lkText').textContent = BREAK.lockText(); return true; }
   return false;
 }
 document.querySelectorAll('.toApp').forEach((b) => (b.onclick = () => { persist(); location.href = '../index.html'; }));

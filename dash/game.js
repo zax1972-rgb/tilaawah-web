@@ -5,7 +5,7 @@ let W = 0, H = 0, DPR = 1, LW = 100, HZ = 0, YB = 0;
 function resize() { DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); LW = Math.min(W * 0.27, H * 0.42); HZ = H * 0.34; YB = H * 0.93; }
 addEventListener('resize', resize); resize();
 
-/* ---------- SchoolTilaawah: opens after 2 hours of reading today, then 15 minutes of play a day ---------- */
+/* ---------- SchoolTilaawah: Break time! – shared play time for all the games, earned by reading (breaktime.js) ---------- */
 const J = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
 const NEED = 2 * 60 * 60, LIMIT = 15 * 60;
 const p2 = (n) => String(n).padStart(2, '0'), today = () => { const d = new Date(); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; };
@@ -19,7 +19,7 @@ SAVE.pup = SAVE.pup || {}; SAVE.nm = Object.assign({ sel: 'shuffle', vol: 0.5 },
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (e) {} };
 SAVE.fruit = CLS.fruit || SAVE.fruit || 'apple';   // the pupil's own Fruitful Deeds fruit
 if (!SAVE.day || SAVE.day.d !== today()) SAVE.day = { d: today(), s: 0 };
-const playLeft = () => FREE ? Infinity : Math.max(0, LIMIT - SAVE.day.s);
+const playLeft = () => BREAK.left();
 
 /* ---------- helpers ---------- */
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
@@ -158,7 +158,7 @@ function update(dt) {
   if (state === 'menu') { dist += 4 * dt; return; }
   if (state === 'over') { inv += dt; if (inv > 1.2) endRun(true); return; }
   if (state !== 'run') return;
-  if (!FREE) { if (document.visibilityState === 'visible') SAVE.day.s += dt; saveT += dt; if (saveT > 3) { saveT = 0; persist(); } const l = playLeft(); $('hClock').textContent = `⏱ ${Math.floor(l / 60)}:${p2(Math.floor(l % 60))}`; $('hClock').classList.toggle('low', l < 60); if (l <= 0) { endRun(false, true); return; } }
+  if (!FREE) { if (document.visibilityState === 'visible') BREAK.add(dt); saveT += dt; if (saveT > 3) { saveT = 0; persist(); } const l = playLeft(); $('hClock').textContent = `⏱ ${Math.floor(l / 60)}:${p2(Math.floor(l % 60))}`; $('hClock').classList.toggle('low', l < 60); if (l <= 0) { endRun(false, true); return; } }
   runT += dt; speed = Math.min(30, 12 + runT * 0.09);   // gets faster the longer you run
   for (const k in act) { act[k] -= dt; if (act[k] <= 0) delete act[k]; } drawPups();
   const v = speed * dt; dist += v; $('hDist').textContent = Math.floor(dist);
@@ -359,7 +359,7 @@ $('grid').addEventListener('click', (e) => {
 document.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; renderShop(); }));
 
 /* ---------- buttons ---------- */
-const home = () => { $('sTime').textContent = FREE ? 'No time limit for you' : (() => { const m = Math.ceil(playLeft() / 60); return `⏱ ${m} minute${m === 1 ? '' : 's'} of play left today`; })(); ['sEnd', 'sShop', 'sPause'].forEach((id) => ($(id).hidden = true)); $('sStart').hidden = false; $('sTot').textContent = SAVE.stars; $('sBest').textContent = SAVE.best.toLocaleString('en-GB'); };
+const home = () => { $('sTime').textContent = FREE ? 'No time limit for you' : (() => { const m = Math.ceil(playLeft() / 60); return `⏱ ${m} minute${m === 1 ? '' : 's'} of break time left`; })(); ['sEnd', 'sShop', 'sPause'].forEach((id) => ($(id).hidden = true)); $('sStart').hidden = false; $('sTot').textContent = SAVE.stars; $('sBest').textContent = SAVE.best.toLocaleString('en-GB'); };
 $('bPlay').onclick = startRun; $('bAgain').onclick = startRun; $('bShop').onclick = openShop; $('bShop2').onclick = openShop; $('bShopBack').onclick = home; $('bHome').onclick = home;
 $('bPause').onclick = pause; $('bResume').onclick = resume; $('bQuit').onclick = () => { state = 'run'; endRun(false); };
 if (FREE) $('hClock').textContent = '⭐ no limit';
@@ -368,8 +368,7 @@ $('bSound').textContent = soundOn ? '🔊' : '🔈';
 function lockCheck() {
   const r = readToday(), L = $('sLock'), hideAll = () => ['sStart', 'sEnd', 'sShop', 'sPause'].forEach((id) => ($(id).hidden = true)), show = (ic, h, txt) => { hideAll(); L.hidden = false; $('lkIcon').textContent = ic; $('lkHead').textContent = h; $('lkText').textContent = txt; return true; };
   if (!FREE && !CLS.cid) return show('🏃', 'Fruity Dash is for pupils in a class', 'Join your class in SchoolTilaawah first – your teacher gives you the class code.');
-  if (!FREE && r < NEED) { const m = Math.ceil((NEED - r) / 60); return show('🔒', 'Read for 2 hours to run!', `Read the Qaaidah, the Bridge or the Qur'an for 2 hours today to open Fruity Dash. You have read ${Math.floor(r / 60)} minutes – ${m} to go.`); }
-  if (playLeft() <= 0) return show('🌙', "That's your 15 minutes of Fruity Dash today", 'Well done! Your best score is in the class league. Come back tomorrow after your reading.');
+  if (playLeft() <= 0) { ['sStart', 'sEnd', 'sShop', 'sPause'].forEach((id) => $(id) && ($(id).hidden = true)); L.hidden = false; $('lkIcon').textContent = BREAK.next() ? '⏳' : '🌙'; $('lkHead').textContent = BREAK.next() ? 'Break time is over – back to reading!' : "That's all your break time today"; $('lkText').textContent = BREAK.lockText(); return true; }
   return false;
 }
 document.querySelectorAll('.toApp').forEach((b) => (b.onclick = () => { persist(); location.href = '../index.html'; }));

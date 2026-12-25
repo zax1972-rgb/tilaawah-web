@@ -1448,6 +1448,20 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
 #hub .hGames small{display:block;font:700 13px/1.3 Nunito,system-ui,sans-serif;opacity:.95;margin-top:3px}
 #hub .hGames em{flex:none;font-style:normal;font:800 14px/1 Nunito,system-ui,sans-serif;background:#fff;color:#c2410c;border-radius:999px;padding:6px 11px;white-space:nowrap}#hub .hGames em:empty{display:none}
 #hub .hGames.locked{filter:saturate(.55)}
+#hub .hBreak{position:relative;overflow:hidden;width:calc(100% - 28px);max-width:760px;margin:12px auto 4px;padding:14px 16px 16px;border:3px solid #ffd75e;border-radius:22px;color:#fff;background:linear-gradient(120deg,#7048e8,#e64980 45%,#f76707);box-shadow:0 8px 24px rgba(230,73,128,.35)}
+#hub .hBreak[hidden]{display:none}
+#hub .hBreak::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 12% 20%,#fff6 0 3px,transparent 4px),radial-gradient(circle at 78% 30%,#fff5 0 2px,transparent 3px),radial-gradient(circle at 40% 80%,#fff4 0 3px,transparent 4px),radial-gradient(circle at 90% 85%,#fff6 0 2px,transparent 3px);pointer-events:none}
+#hub .hBreak.pop{animation:hbIn .9s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes hbIn{0%{transform:translateY(-30px) scale(.6);opacity:0}60%{transform:translateY(4px) scale(1.04);opacity:1}100%{transform:none}}
+#hub .hbHead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#hub .hbT{flex:1;font:800 26px/1.1 'Baloo 2',Nunito,system-ui,sans-serif;text-shadow:0 2px 0 rgba(0,0,0,.18)}
+#hub .hbClock{font:800 15px/1 Nunito,system-ui,sans-serif;background:#fff;color:#c2410c;border-radius:999px;padding:7px 12px;white-space:nowrap}
+#hub .hbSub{margin:6px 0 12px;font:700 14px/1.35 Nunito,system-ui,sans-serif;opacity:.95}
+#hub .hbGames{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:560px){#hub .hbGames{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#hub .hbG{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;border-radius:16px;background:#fff2;border:2px solid #fff6;color:#fff;text-decoration:none;font:800 16px/1.15 'Baloo 2',Nunito,system-ui,sans-serif;text-align:center}
+#hub .hbG b{font-size:36px;line-height:1}
+#hub .hbG:active{transform:scale(.96)}
 #hub .hFS{background:linear-gradient(120deg,#2b8a3e,#f76707 50%,#e03131);margin-top:8px}
 #hub .hFD{background:linear-gradient(120deg,#1971c2,#7048e8 50%,#e64980);margin-top:8px}
 #hub .hFF{background:linear-gradient(120deg,#e8364d,#ff7a3d 45%,#2b9348);margin-top:8px}
@@ -1459,6 +1473,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
 #saOv .nameList{display:flex;flex-direction:column;gap:8px;margin:10px 0}#saOv .nameList .nm{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:10px 14px;border-radius:12px;background:#fff;border:1px solid #e3e3e3}
 @media (max-width:700px){#saOv .saT{font-size:12.5px}#saOv .saT th:nth-child(n+5),#saOv .saT td:nth-child(n+5){white-space:nowrap}#saOv{overflow-x:auto}}
 </style>
+<script src="breaktime.js"></script>
 <script src="wakelock.js"></script>
 </head>
 <body class="school">
@@ -1475,10 +1490,17 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
     <button class="hLearn" id="hubIs" data-learn="is" hidden style="right:1.6%"><b class="hlI">🕌</b><span>Islamic Studies<small>الدراسات الإسلامية</small><i class="hlTag">🎈 Quizzes ⭐</i></span><em></em><i class="hlS s1">✨</i><i class="hlS s2">⭐</i><i class="hlS s3">✨</i><span class="hlCnt" aria-live="polite"><b></b><small>min to go</small></span><span class="hlRing"></span></button>
   </div>
   <p class="hLearnMsg" id="hubLearnMsg" hidden></p>
+  <section class="hBreak" id="hubBreak" hidden>
+    <div class="hbHead"><span class="hbT">🎉 Break time!</span><span class="hbClock" id="hubBrkLeft"></span></div>
+    <p class="hbSub" id="hubBrkSub">Well done for reading! Pick any game – your break time is shared between them all.</p>
+    <div class="hbGames">
+      <a class="hbG g1" href="crush/index.html"><b>🍇</b>Fruit Crush</a>
+      <a class="hbG g2" href="slice/index.html"><b>🍉</b>Fruity Slice</a>
+      <a class="hbG g3" href="fruity/index.html"><b>🍓</b>Fruity Flight</a>
+      <a class="hbG g4" href="dash/index.html"><b>🏃</b>Fruity Dash</a>
+    </div>
+  </section>
   <button class="hGames" id="hubGm" type="button" hidden><span>Quraan Quizzes <span class="ar">اختبارات القرآن</span><small id="hubGmSub">Next Āyah Race · Which Surah? · Missing Word</small></span><em id="hubGmTag"></em></button>
-  <button class="hGames hFS" id="hubFS" type="button" hidden><b>🍉</b><span>Fruity Slice<small id="hubFSSub">Slice the fruit · after 15 minutes of reading</small></span><em id="hubFSTag"></em></button>
-  <button class="hGames hFF" id="hubFF" type="button" hidden><b>🍓</b><span>Fruity Flight<small id="hubFFSub">Fly your fruit · 15 minutes a day after 1 hour of reading</small></span><em id="hubFFTag"></em></button>
-  <button class="hGames hFD" id="hubFD" type="button" hidden><b>🏃</b><span>Fruity Dash<small id="hubFDSub">Run, jump and slide · after 2 hours of reading</small></span><em id="hubFDTag"></em></button>
   <div class="hOrd" id="hubOrd" hidden>
     <h2><img src="img/icon-192.png" alt="" onerror="this.remove()">SchoolTilaawah</h2>
     <p>Learn to read with the Audio Qaaidah, then the Bridge to Quraan.</p>
@@ -1535,21 +1557,10 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
       gb.hidden = !show; gb.classList.toggle('locked', !gOpen || !gLeft);
       window.hubGmLeft = Math.max(0, 1800 - rd);
       document.getElementById('hubGmTag').textContent = '⭐ Bonus · play any time';
-      (function () { var fb = document.getElementById('hubFF'); if (!fb) return; var ff = {}; try { ff = JSON.parse(localStorage.getItem('qr.ff')) || {}; } catch (e) {}
-        var fu = ff.day && ff.day.d === dk ? ff.day.s || 0 : 0, fOpen = tch || ex || rd >= 3600, fLeft = tch || ex ? 900 : Math.max(0, 900 - fu);
-        fb.hidden = !show; fb.classList.toggle('locked', !fOpen || !fLeft); window.hubFFLeft = Math.max(0, 3600 - rd);
-        document.getElementById('hubFFTag').textContent = !fOpen ? '🔒 ' + Math.ceil((3600 - rd) / 60) + ' min to read' : tch || ex ? '▶ Play' : fLeft ? '▶ ' + Math.ceil(fLeft / 60) + ' min to play' : '🌙 Done today';
-        document.getElementById('hubFFSub').textContent = !fOpen ? 'Read for 1 hour today to fly · 15 minutes a day' : 'Fly your fruit, collect stars and dodge the obstacles!'; })();
-      (function () { var fb = document.getElementById('hubFS'); if (!fb) return; var fs = {}; try { fs = JSON.parse(localStorage.getItem('qr.fs')) || {}; } catch (e) {}
-        var fu = fs.day && fs.day.d === dk ? fs.day.s || 0 : 0, fOpen = tch || ex || rd >= 900, fLeft = tch || ex ? 900 : Math.max(0, 900 - fu);
-        fb.hidden = !show; fb.classList.toggle('locked', !fOpen || !fLeft); window.hubFSLeft = Math.max(0, 900 - rd);
-        document.getElementById('hubFSTag').textContent = !fOpen ? '🔒 ' + Math.ceil((900 - rd) / 60) + ' min to read' : tch || ex ? '▶ Play' : fLeft ? '▶ ' + Math.ceil(fLeft / 60) + ' min to play' : '🌙 Done today';
-        document.getElementById('hubFSSub').textContent = !fOpen ? 'Read for 15 minutes today to slice · 15 minutes a day' : 'Slice the fruit, dodge the devils!'; })();
-      (function () { var fb = document.getElementById('hubFD'); if (!fb) return; var fd = {}; try { fd = JSON.parse(localStorage.getItem('qr.fd')) || {}; } catch (e) {}
-        var fu = fd.day && fd.day.d === dk ? fd.day.s || 0 : 0, fOpen = tch || ex || rd >= 7200, fLeft = tch || ex ? 900 : Math.max(0, 900 - fu);
-        fb.hidden = !show; fb.classList.toggle('locked', !fOpen || !fLeft); window.hubFDLeft = Math.max(0, 7200 - rd);
-        document.getElementById('hubFDTag').textContent = !fOpen ? '🔒 ' + Math.ceil((7200 - rd) / 60) + ' min to read' : tch || ex ? '▶ Play' : fLeft ? '▶ ' + Math.ceil(fLeft / 60) + ' min to play' : '🌙 Done today';
-        document.getElementById('hubFDSub').textContent = !fOpen ? 'Read for 2 hours today to run · 15 minutes a day' : 'Run, jump and slide through the streets!'; })();
+      // Break time! (breaktime.js): appears once enough reading earns play time, shared between all the fruit games; gone again when it is used up
+      (function () { var bb = document.getElementById('hubBreak'); if (!bb || !window.BREAK) return; var fr = tch || ex, lf = BREAK.left(), on = show && (fr || lf > 0), was = !bb.hidden;
+        bb.hidden = !on; if (on && !was) { bb.classList.remove('pop'); void bb.offsetWidth; bb.classList.add('pop'); }
+        document.getElementById('hubBrkLeft').textContent = fr ? '⭐ No time limit' : '⏱ ' + (lf >= 60 ? Math.ceil(lf / 60) + ' min' : Math.ceil(lf) + ' s') + ' to play'; })();
       document.getElementById('hubGmSub').textContent = !gOpen ? 'Read for 30 minutes today to play · 10 minutes of games a day' : 'Next Āyah Race · Which Surah? · Missing Word'; })();
     // until they unlock: what to do, in place of "Bismillah — let's begin"
     if (show && !open) document.getElementById('hubToday').innerHTML = (all ? 'Reading time today: <b>' + fmt(all) + '</b><br>' : '') + 'Read Qaaidah, Bridge or Quraan for ' + lm + ' minutes to unlock the Arabic and Islamic Studies sections.';
@@ -1649,12 +1660,8 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
   hub.addEventListener('click', function (e) {
     var lb = e.target.closest('[data-learn]');
     if (lb) { var m2 = document.getElementById('hubLearnMsg'); if (lb.classList.contains('locked')) { var left = Math.ceil((window.hubLearnLeft || 900) / 60); m2.hidden = false; m2.innerHTML = '🔒 Read the Qaaidah, the Bridge or the Qur’an for <b>' + left + ' more minute' + (left === 1 ? '' : 's') + '</b> today to open Arabic and Islamic Studies.'; m2.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } location.href = 'learn/index.html?s=' + lb.dataset.learn; return; }
-    var fsb = e.target.closest('#hubFS');
-    if (fsb) { if (fsb.classList.contains('locked') && (window.hubFSLeft || 0) > 0) { var m6 = document.getElementById('hubLearnMsg'), l6 = Math.ceil(window.hubFSLeft / 60); m6.hidden = false; m6.innerHTML = '🔒 Read the Qaaidah, the Bridge or the Qur’an for <b>' + l6 + ' more minute' + (l6 === 1 ? '' : 's') + '</b> today to open Fruity Slice.'; m6.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } location.href = 'slice/index.html'; return; }
     var fdb = e.target.closest('#hubFD');
     if (fdb) { if (fdb.classList.contains('locked') && (window.hubFDLeft || 0) > 0) { var m5 = document.getElementById('hubLearnMsg'), l5 = Math.ceil(window.hubFDLeft / 60); m5.hidden = false; m5.innerHTML = '🔒 Read the Qaaidah, the Bridge or the Qur’an for <b>' + l5 + ' more minute' + (l5 === 1 ? '' : 's') + '</b> today to open Fruity Dash.'; m5.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } location.href = 'dash/index.html'; return; }
-    var ffb = e.target.closest('#hubFF');
-    if (ffb) { if (ffb.classList.contains('locked') && (window.hubFFLeft || 0) > 0) { var m4 = document.getElementById('hubLearnMsg'), l4 = Math.ceil(window.hubFFLeft / 60); m4.hidden = false; m4.innerHTML = '🔒 Read the Qaaidah, the Bridge or the Qur’an for <b>' + l4 + ' more minute' + (l4 === 1 ? '' : 's') + '</b> today to open Fruity Flight.'; m4.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } location.href = 'fruity/index.html'; return; }
     var gmb = e.target.closest('#hubGm');
     if (gmb) { if (gmb.classList.contains('locked') && (window.hubGmLeft || 0) > 0) { var m3 = document.getElementById('hubLearnMsg'), l3 = Math.ceil(window.hubGmLeft / 60); m3.hidden = false; m3.innerHTML = '🔒 Read the Qaaidah, the Bridge or the Qur’an for <b>' + l3 + ' more minute' + (l3 === 1 ? '' : 's') + '</b> today to open the Qur’an games.'; m3.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } location.href = 'games/index.html'; return; }
     if (e.target.closest('#hubMicGo')) { var m = document.getElementById('hubMic'); m.open = true; m.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
