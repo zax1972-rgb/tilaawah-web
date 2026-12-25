@@ -1567,6 +1567,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
     el.hidden = false; sp.style.fontSize = ''; 
     for (var i = 0; i < 12 && sp.scrollWidth > el.clientWidth * .94; i++) sp.style.fontSize = (parseFloat(getComputedStyle(sp).fontSize) * .92) + 'px';   // a long name: smaller text
   }
+  setInterval(function () { if (!hub.hidden) welcome(); }, 3000);   // signing in or out while the menu is open
   function fill() {
     welcome();
     var d = {}; try { var L = JSON.parse(localStorage.getItem('qr.log')) || {}, n = new Date(), k = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0'); d = L[k] || {}; } catch (e) {}

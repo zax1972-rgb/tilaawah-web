@@ -5138,6 +5138,8 @@ async function tchRender() {
     const s = await fbTok('tch'), q = (col) => fsReq('tch', 'POST', ':runQuery', { structuredQuery: { from: [{ collectionId: col }], where: { fieldFilter: { field: { fieldPath: 'owner' }, op: 'EQUAL', value: { stringValue: s.uid } } } } });
     const [rc, rs] = await Promise.all([q('classes'), q('schools')]), docs = (r) => (Array.isArray(r) ? r : []).filter((x) => x.document).map((x) => fsO(x.document));
     TC.cls = docs(rc).sort((a, b) => a.name.localeCompare(b.name)); TC.schools = docs(rs);
+    // no "name for students" on this device yet: take it from their classes (it was set on another device), so the menu can welcome them
+    if (!store.get('tchName', '')) { const c = TC.cls.find((x) => x.teacher); if (c) store.set('tchName', String(c.teacher).slice(0, 40)); else if (saIsOwnerMail(saMail())) store.set('tchName', 'Ustaadth Ishaaq'); }
     for (const id of [...new Set(TC.cls.map((c) => c.school).filter(Boolean))]) if (!TC.schools.some((x) => x.id === id)) { try { TC.schools.push(fsO(await fsReq('tch', 'GET', `/schools/${id}`))); } catch (e) {} }   // schools of other teachers that your classes are in
     if (TC.sid && !TC.schools.some((x) => x.id === TC.sid)) { try { TC.schools.push(fsO(await fsReq('tch', 'GET', `/schools/${TC.sid}`))); } catch (e) {} }   // a madrasah just joined with its code
     TC.schools.sort((a, b) => a.name.localeCompare(b.name)); TC.uid = s.uid;
@@ -6743,3 +6745,6 @@ if (window.QRApp && QRApp.exitApp) window.__exitAsk = () => {
   }
   setTimeout(sync, 1500); setInterval(sync, 4000); addEventListener('focus', () => { fdAt = 0; sync(); });
 })();
+
+// the menu's welcome for the owner on a device where no "name for students" was ever typed
+setTimeout(() => { try { if (FBS.tch && FBS.tch.rt && !store.get('tchName', '') && saIsOwnerMail(saMail())) store.set('tchName', 'Ustaadth Ishaaq'); } catch (e) {} }, 1500);
