@@ -1374,6 +1374,9 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
 @media (max-width:440px){body.school .schLogo{display:none}header .ib{min-width:33px!important;width:33px!important}header .seg button{padding:0 6px!important}}@media (max-width:400px){header .ib{min-width:30px!important;width:30px!important}header .ib svg{width:21px;height:21px}header .seg button{padding:0 4px!important;font-size:12px!important}}@media (max-width:370px){#bView{display:none!important}}
 @media (max-width:380px){#hub .hIco{width:54px;height:54px;font-size:26px}#hub .hTxt b{font-size:17px}}
 
+#hubWel{position:absolute;left:27.35%;top:90.98%;width:45.3%;height:7.18%;background:url(img/menu-band.jpg) 0 0/100% 100%;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:2}
+#hubWel[hidden]{display:none}
+#hubWel span{color:#fff;font:italic 700 4.1cqw/1 Georgia,'Times New Roman',serif;letter-spacing:.02em;white-space:nowrap;text-shadow:0 .25cqw .4cqw rgba(0,0,0,.6),0 0 .1cqw rgba(0,0,0,.8);margin-top:.3cqw}
 /* the madrasah's top 5s (pupils and teachers): glossy balloons in the Arabic (pink) and Islamic Studies (green) colours; a plane towing a banner with the Qur'an's top 5 */
 #hubTop{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:18px;z-index:3}
 #hubTop[hidden]{display:none}
@@ -1550,7 +1553,19 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
   window.hubFirst = first;
   window.hubWait = new Promise(function (r) { go = r; });
   function fmt(s) { if (s > 0 && s < 60) return 'under 1 min'; var m = Math.round(s / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; }
+  // a pupil signed in to their class: "Welcome back <name>!" in place of "Learn • Memorise • Revise" on the banner
+  function welcome() {
+    var c = {}; try { c = JSON.parse(localStorage.getItem('qr.cls')) || {}; } catch (e) {}
+    var nm = c.cid && c.name ? String(c.name).trim().split(/\s+/)[0] : '', el = document.getElementById('hubWel');
+    if (!nm) { if (el) el.hidden = true; return; }
+    if (!el) { el = document.createElement('div'); el.id = 'hubWel'; el.innerHTML = '<span></span>'; var po = hub.querySelector('.hPoster'); if (!po) return; po.appendChild(el); }
+    var sp = el.firstChild, t = 'Welcome back ' + nm + '!';
+    if (sp.textContent !== t) sp.textContent = t;
+    el.hidden = false; sp.style.fontSize = ''; 
+    for (var i = 0; i < 12 && sp.scrollWidth > el.clientWidth * .94; i++) sp.style.fontSize = (parseFloat(getComputedStyle(sp).fontSize) * .92) + 'px';   // a long name: smaller text
+  }
   function fill() {
+    welcome();
     var d = {}; try { var L = JSON.parse(localStorage.getItem('qr.log')) || {}, n = new Date(), k = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0'); d = L[k] || {}; } catch (e) {}
     var qd = d.qd || 0, br = d.br || 0, all = d.t || 0, qn = Math.max(0, all - qd - br), v = { qd: qd, br: br, qn: qn };
     var sm = (hub.querySelector('.hPoster') || hub).clientWidth < 620;   // a small menu (phone on its side): the short form
