@@ -48,6 +48,7 @@ main{max-width:900px;margin:0 auto;padding:16px 14px 60px}
 .tqw{margin:10px 0 4px}.tql{display:flex;align-items:center;justify-content:space-between;margin:6px 0 2px;font-size:14px;color:var(--mut)}.tqm{color:#1f8a4c;font-weight:800}
 .tqp{min-height:36px;padding:2px 14px;border-radius:99px;background:var(--or);color:#fff;font-weight:800;font-size:15px}
 .tqw canvas{display:block;width:100%;height:64px;border-radius:12px;background:#fff8f1}
+.tqy{background:#1f8a4c}.tqdg{margin:4px 0 0;text-align:center;font-size:13px;color:var(--mut)}
 .tqs{margin:10px 0 0;text-align:center;font-weight:800;font-size:18px}.tqs.bad{color:#b3261e}.tqs.good{color:#1f8a4c}.tqsub{margin:2px 0 10px;text-align:center;color:var(--mut);font-size:14px}
 .tqb{display:flex;gap:10px;align-items:center}.tqb .nv{width:52px;height:52px;border-radius:14px;background:#ffe2c8;color:#7a3306;font-size:24px;font-weight:800}.tqb .nv:disabled{opacity:.35}
 .mic{flex:1;min-height:56px;border-radius:16px;background:#1f8a4c;color:#fff;font-weight:800;font-size:19px}.mic.live{background:#b3261e;animation:pu 1s infinite}.mic:disabled{opacity:.6}@keyframes pu{50%{box-shadow:0 0 0 8px #b3261e33}}
@@ -178,11 +179,19 @@ main{max-width:900px;margin:0 auto;padding:16px 14px 60px}
     const err = dev / Math.max(1, steps), part = (x0, x1) => (at[x1] - at[x0]) / (x1 - x0);   // how long the pupil held each third compared with him
     return { err, thirds: [part(0, 19), part(20, 39), part(40, 59)] };
   }
+  function wavUrl(x, sr) {   // the recording as a WAV file the page can play back
+    const n = x.length, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+    let pk = 0; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(x[i])); const g = pk > 0 ? Math.min(8, 0.9 / pk) : 1;   // made louder if it was quiet
+    for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i] * g)) * 32767, true);
+    return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+  }
   const textOf = (e) => e.w.map((x) => x[0]).join(' ');
   const T = {
     L: null, k: 0, w: null, ready: false, pc: 0, rec: false, my: null, au: null,
-    start(L) { stop(); this.L = L; const i = L.e.findIndex((e) => !okEx(L, e)); this.k = i < 0 ? 0 : i; this.my = null; this.load(); this.show(); },
-    close() { this.stopMic(); this.stopHim(); const o = $('#tq'); if (o) o.remove(); this.L = null; if (location.hash.slice(1)) route(); },
+    start(L) { stop(); this.L = L; const i = L.e.findIndex((e) => !okEx(L, e)); this.k = i < 0 ? 0 : i; this.my = null; this.myUrl = null; this.diag = ''; this.load(); this.show(); },
+    close() { this.stopMic(); this.stopHim(); this.stopMine(); const o = $('#tq'); if (o) o.remove(); this.L = null; if (location.hash.slice(1)) route(); },
     show(say, sub, cls) {
       const L = this.L; if (!L) return; const e = L.e[this.k], n = L.e.length, kind = L.kind === 'f' ? 'f' : 'r';
       let o = $('#tq'); if (!o) { o = document.createElement('div'); o.id = 'tq'; document.body.appendChild(o); }
@@ -191,8 +200,8 @@ main{max-width:900px;margin:0 auto;padding:16px 14px 60px}
         <div class="tqd">${L.e.map((x, i) => `<i class="${okEx(L, x) ? 'ok' : ''}${i === this.k ? ' at' : ''}">${okEx(L, x) ? '✓' : i + 1}</i>`).join('')}</div>
         <div class="e tqe${okEx(L, e) ? ' ok' : ''}"><span class="q" lang="ar" dir="rtl">${exHtml(e, kind)}</span><small>Example ${this.k + 1} of ${n} · ${esc(NAMES[e.s - 1])} ${e.s}:${e.a}</small></div>
         <div class="tqw"><div class="tql"><span>Al-Husary</span><button class="tqp" id="tqp">▶ Listen</button></div><canvas id="wH"></canvas>
-          <div class="tql"><span>You</span><span class="tqm" id="tqm"></span></div><canvas id="wM"></canvas></div>
-        <p class="tqs${cls ? ' ' + cls : ''}">${say || 'Listen to al-Husary, then tap the microphone and read it just like him.'}</p><p class="tqsub">${sub || 'Your sound wave should match his in proportion: faster or slower is fine, but each sound held for the same share of the time.'}</p>
+          <div class="tql"><span>You <span class="tqm" id="tqm"></span></span>${this.myUrl && !this.rec ? `<button class="tqp tqy" id="tqy">${this.myAu ? "■ Stop" : "▶ My recording"}</button>` : ""}</div><canvas id="wM"></canvas></div>
+        <p class="tqs${cls ? ' ' + cls : ''}">${say || 'Listen to al-Husary, then tap the microphone and read it just like him.'}</p>${this.diag && !this.rec ? `<p class="tqdg">${this.diag}</p>` : ''}<p class="tqsub">${sub || 'Your sound wave should match his in proportion: faster or slower is fine, but each sound held for the same share of the time.'}</p>
         <div class="tqb"><button class="nv" id="tqv" ${this.k <= 0 ? 'disabled' : ''} aria-label="Previous example">‹</button>
           <button class="mic${this.rec ? ' live' : ''}" id="tqmic" ${!this.ready && !this.rec ? 'disabled' : ''}>${this.rec ? '■ Stop' : this.ready ? '🎙 Read it' : `⏳ Getting ready${this.pc ? ' ' + this.pc + '%' : '…'}`}</button>
           <button class="nv" id="tqn" ${this.k >= n - 1 ? 'disabled' : ''} aria-label="Next example">›</button></div></div>`;
@@ -201,9 +210,10 @@ main{max-width:900px;margin:0 auto;padding:16px 14px 60px}
       $('#tqv').onclick = () => this.go(this.k - 1); $('#tqn').onclick = () => this.go(this.k + 1);
       $('#tqmic').onclick = () => (this.rec ? this.finish() : this.ready && this.listen());
       $('#tqp').onclick = () => (this.au ? this.stopHim() : this.hear());
+      const y = $('#tqy'); if (y) y.onclick = () => this.mine();
       this.draw();
     },
-    go(k) { if (!this.L || k < 0 || k >= this.L.e.length || this.rec) return; this.stopHim(); this.k = k; this.my = null; this.show(); },
+    go(k) { if (!this.L || k < 0 || k >= this.L.e.length || this.rec) return; this.stopHim(); this.stopMine(); this.k = k; this.my = null; this.myUrl = null; this.diag = ''; this.show(); },
     async draw(at) {
       const e = this.L && this.L.e[this.k]; if (!e) return; let H = null; try { H = await husary(e); } catch (x) {}
       if (!this.L || this.L.e[this.k] !== e) return;
@@ -218,6 +228,10 @@ main{max-width:900px;margin:0 auto;padding:16px 14px 60px}
       a.onplay = () => requestAnimationFrame(tick); a.onended = () => this.stopHim();
       a.play().catch(() => { if (this.au === a) { this.stopHim(); const s = $('.tqs'); if (s) s.textContent = 'Al-Husary could not be played – check the sound and the internet.'; } });
     },
+    mine() {   // the pupil hears their own recording, to compare it with al-Husary's
+      if (this.myAu) return this.stopMine(); this.stopHim(); const a = this.myAu = new Audio(this.myUrl), y = $('#tqy'); if (y) y.textContent = '■ Stop';
+      a.onended = () => this.stopMine(); a.play().catch(() => this.stopMine()); },
+    stopMine() { if (this.myAu) { this.myAu.onended = null; this.myAu.pause(); this.myAu = null; } const y = $('#tqy'); if (y) y.textContent = '▶ My recording'; },
     stopHim() { if (this.au) { this.au.onended = null; this.au.pause(); this.au = null; } const b = $('#tqp'); if (b) b.textContent = '▶ Listen'; if (this.H) this.draw(); },
     load() { if (this.w) return;   // the same Qur'an voice model as the Bridge and the duaas (downloaded once, then kept)
       try { this.w = new Worker(new URL('../verify-worker.js', location.href), { type: 'module' }); } catch (x) { this.w = null; return; }
@@ -230,7 +244,7 @@ main{max-width:900px;margin:0 auto;padding:16px 14px 60px}
       let q = 'accurate'; try { q = (JSON.parse(localStorage.getItem('qr.vr')) || {}).q === 'fast' ? 'fast' : 'accurate'; } catch (x) {}
       this.w.postMessage({ type: 'load', device: 'wasm', quality: q, threads: /iPhone|iPad|iPod/.test(navigator.userAgent) ? 1 : 0 }); },
     async listen() {
-      this.stopHim();
+      this.stopHim(); this.stopMine(); this.diag = '';
       try { this.st = this.st && this.st.active ? this.st : await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
       catch (x) { return this.show('The microphone is not allowed.', 'Allow the microphone for this app, then try again.', 'bad'); }
       const ac = this.ac = new (window.AudioContext || window.webkitAudioContext)(); await ac.resume().catch(() => {});
@@ -252,7 +266,7 @@ main{max-width:900px;margin:0 auto;padding:16px 14px 60px}
       if (!this.rec) return; const L = this.L, e = L.e[this.k], sr = this.ac.sampleRate, chunks = this.pcm, spoke = this.spoke; this.stopMic();
       if (!spoke) return this.show('Nothing was heard.', 'Hold the device closer and read a little louder.', 'bad');
       const n = chunks.reduce((a, c) => a + c.length, 0), all = new Float32Array(n); let o = 0; for (const c of chunks) { all.set(c, o); o += c.length; }
-      this.my = envOf(all, sr); this.show('Checking…', ' ');
+      this.my = envOf(all, sr); this.myUrl = wavUrl(all, sr); this.diag = ''; this.show('Checking…', ' ');
       const oc = new OfflineAudioContext(1, Math.ceil(n * 16000 / sr), 16000), ab = oc.createBuffer(1, n, sr); ab.copyToChannel(all, 0); const bs = oc.createBufferSource(); bs.buffer = ab; bs.connect(oc.destination); bs.start();
       const a16 = (await oc.startRendering()).getChannelData(0).slice(0, 16000 * 30);
       // the words: scored against this āyah and two other examples of a similar length – it must be the best fit, and a close one
@@ -266,6 +280,8 @@ main{max-width:900px;margin:0 auto;padding:16px 14px 60px}
       const ratio = H ? this.my.length / H.env.length : 1, shape = H ? sameShape(H.env, this.my) : 1, pr = H ? proportions(H.env, this.my) : { err: 0, thirds: [1, 1, 1] }, tol = 0.09 - (st - 1) * 0.005, band = 0.62 - (st - 1) * 0.03;
       const sane = ratio > 0.3 && ratio < 3.5, propOK = pr.err <= tol && pr.thirds.every((v) => v >= 1 - band && v <= 1 + band * 1.2), shapeOK = shape >= 0.12 + (st - 5) * 0.02;
       const pct = Math.round(100 * Math.max(0, Math.min(1, (1 - Math.min(1, pr.err / (tol * 2.5))) * 0.6 + shape * 0.4)));
+      const okS = (b) => b ? '✓' : '✗', propPct = Math.round(100 * Math.max(0, 1 - pr.err / (tol * 2)));
+      this.diag = `Words ${okS(words)} · Proportions ${propPct}% ${okS(sane && propOK)} · Rise and fall ${Math.round(shape * 100)}% ${okS(shapeOK)}`;
       const m = $('#tqm'); if (m) m.textContent = `Sound-wave match ${pct}%`;
       if (!words) return this.showKeep('Not quite – the words didn\'t match.', 'Listen to al-Husary again and read exactly what he reads.', pct);
       if (!sane) return this.showKeep(ratio < 1 ? 'That was far too quick.' : 'That was far too slow.', 'Read at a steady pace, holding each sound in proportion, like al-Husary.', pct);
