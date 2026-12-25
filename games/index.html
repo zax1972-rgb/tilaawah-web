@@ -58,11 +58,12 @@ main{max-width:760px;margin:0 auto;padding:16px 14px 80px}
   <span class="clock" id="clock" hidden></span>
 </header>
 <main id="main"><p class="note">Loading…</p></main>
+<script src="../breaktime.js"></script>
 <script>
 /* Qur'an games for SchoolTilaawah pupils: Next Āyah Race, Which Surah? and Missing Word.
    - They open after 30 minutes of reading today (Qaaidah, Bridge and Qur'an together; Qaaidah games don't count) and can be played for 10 minutes a day.
    - Questions use only what the child knows: āyāt they have recited from memory in the app, and the surahs / juz marked as known in their Hifdth plan.
-   - Each game's best score this month goes to the class league (Quraan Quizzes tab), (no Fruitful Deeds points – the scores stay in the league)
+   - Each game's best score ever goes to the class league (Quraan Quizzes tab), (no Fruitful Deeds points – the scores stay in the league)
      (1 point for every 5 right answers, given when the teacher approves SchoolTilaawah points). All kept in localStorage "qr.gm"; the app sends it. */
 (function () {
   const NEED = 30 * 60, LIMIT = 10 * 60, PER = 10;   // reading needed, play allowed per day, questions per round
@@ -88,7 +89,7 @@ main{max-width:760px;margin:0 auto;padding:16px 14px 80px}
   const teacher = opt.role === 'teacher' || !!fbs.tch || /ex[\s-]*students?/i.test(cls.cname || '');   // teachers and Ex-Students: always open, no time limit
   const readToday = () => { const d = (J('qr.log', {})[today()]) || {}; return Math.max(0, (d.t || 0) - (d.qg || 0)); };
   // the game record: { p: right answers ever (for Fruitful Deeds), m: month, b: best score per game this month, n: rounds this month, day: { d: date, s: seconds played } }
-  const GM = J('qr.gm', {}); GM.p = GM.p || 0; if (GM.m !== mon()) { GM.m = mon(); GM.b = {}; GM.n = 0; } GM.b = GM.b || {};
+  const GM = J('qr.gm', {}); GM.p = GM.p || 0; if (GM.m !== mon()) { GM.m = mon(); GM.n = 0; } GM.b = GM.b || {};   // best scores are kept for good
   if (!GM.day || GM.day.d !== today()) GM.day = { d: today(), s: 0 };
   const save = () => S('qr.gm', GM);
   const left = () => Infinity;   // a bonus game now: no daily time limit
@@ -133,8 +134,8 @@ main{max-width:760px;margin:0 auto;padding:16px 14px 80px}
   }
   function menu(K) {
     const sur = [...new Set([...K].map((g) => SOF[g]))].sort((a, b) => a - b);
-    main.innerHTML = `<p class="note">Questions come only from the surahs you know. Each game's best score this month goes in your class league.</p>
-      <div class="games">${Object.entries(GAMES).map(([k, g]) => `<button class="gm ${g.cls}" data-g="${k}"><span class="ic">${g.ic}</span><span><b>${g.name}</b><span>${g.info}</span><i>🏆 Best this month: ${GM.b[k] || 0}</i></span></button>`).join('')}</div>
+    main.innerHTML = `<p class="note">Questions come only from the surahs you know. Your best score in each game stays in the class league for good.</p>
+      <div class="games">${Object.entries(GAMES).map(([k, g]) => `<button class="gm ${g.cls}" data-g="${k}"><span class="ic">${g.ic}</span><span><b>${g.name}</b><span>${g.info}</span><i>⭐ Your best: ${GM.b[k] || 0}</i></span></button>${window.BREAK ? BREAK.top3Html(k, GM.b[k] || 0, g.name) : ''}`).join('')}</div>
       <div class="card known"><b>Surahs in your games (${sur.length}):</b><br>${sur.map((s) => `<span class="ar">${SN[s - 1]}</span>`).join(' · ')}</div>
       <p class="note">⭐ Right answers so far: <b>${GM.p}</b></p>`;
     main.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => play(b.dataset.g, K, sur)));
@@ -179,7 +180,7 @@ main{max-width:760px;margin:0 auto;padding:16px 14px 80px}
       if (done) return; done = true; clearInterval(timer); stopClock();
       const best = GM.b[game] || 0, isBest = score > best; if (isBest) GM.b[game] = score; GM.n = (GM.n || 0) + 1; save();
       main.innerHTML = `<div class="card end"><div class="hi">${isBest ? '🏆' : '⭐'}</div><h2>${isBest ? 'New high score!' : 'Well done!'}</h2><div class="sc">${score}</div>
-        <p>${right} out of ${n} right · best this month: <b>${GM.b[game]}</b></p>
+        <p>${right} out of ${n} right · your best ever: <b>${GM.b[game]}</b></p>
         <div class="row">${left() > 0 ? '<button class="btn" id="again">Play again</button>' : ''}<button class="btn alt" id="toMenu">Other games</button></div></div>`;
       $('#toMenu').onclick = () => menu(K); const a = $('#again'); if (a) a.onclick = () => play(game, K, sur);
       if (left() <= 0) setTimeout(lockedTime, 2500);

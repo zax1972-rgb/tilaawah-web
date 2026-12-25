@@ -1462,6 +1462,15 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
 @media (max-width:560px){#hub .hbGames{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #hub .hbG{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;border-radius:16px;background:#fff2;border:2px solid #fff6;color:#fff;text-decoration:none;font:800 16px/1.15 'Baloo 2',Nunito,system-ui,sans-serif;text-align:center}
 #hub .hbG b{font-size:36px;line-height:1}
+#hub .hBreak.lk{background:linear-gradient(120deg,#495057,#5f3dc4 60%,#862e9c);border-color:#adb5bd;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+#hub .hBreak.lk .hbG{opacity:.45;filter:grayscale(.6);pointer-events:none}
+#hub .hBreak.lk .hbClock{color:#5f3dc4}
+#hub .hbLad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 12px}
+#hub .hbLad span{display:block;text-align:center;border-radius:12px;padding:6px 4px;background:#fff2;border:1.5px dashed #fff8;font:800 13px/1.2 Nunito,system-ui,sans-serif}
+#hub .hbLad span small{display:block;font-weight:700;font-size:11.5px;opacity:.9}
+#hub .hbLad span.ok{background:#fff;color:#2b8a3e;border:1.5px solid #fff}
+#hub .hbLad span.nx{border-style:solid;background:#ffd75e;color:#5f3dc4;border-color:#ffd75e}
+#hub .hBreak:not(.lk) .hbLad{display:none}
 #hub .hbG:active{transform:scale(.96)}
 #hub .hFS{background:linear-gradient(120deg,#2b8a3e,#f76707 50%,#e03131);margin-top:8px}
 #hub .hFD{background:linear-gradient(120deg,#1971c2,#7048e8 50%,#e64980);margin-top:8px}
@@ -1494,6 +1503,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
   <section class="hBreak" id="hubBreak" hidden>
     <div class="hbHead"><span class="hbT">🎉 Break time!</span><span class="hbClock" id="hubBrkLeft"></span></div>
     <p class="hbSub" id="hubBrkSub">Well done for reading! Pick any game – your break time is shared between them all.</p>
+    <div class="hbLad" id="hubBrkLad"></div>
     <div class="hbGames">
       <a class="hbG g1" href="crush/index.html"><b>🍇</b>Fruit Crush</a>
       <a class="hbG g2" href="slice/index.html"><b>🍉</b>Fruity Slice</a>
@@ -1559,9 +1569,13 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
       window.hubGmLeft = Math.max(0, 1800 - rd);
       document.getElementById('hubGmTag').textContent = '⭐ Bonus · play any time';
       // Break time! (breaktime.js): appears once enough reading earns play time, shared between all the fruit games; gone again when it is used up
-      (function () { var bb = document.getElementById('hubBreak'); if (!bb || !window.BREAK) return; var fr = tch || ex, lf = BREAK.left(), on = show && (fr || lf > 0), was = !bb.hidden;
-        bb.hidden = !on; if (on && !was) { bb.classList.remove('pop'); void bb.offsetWidth; bb.classList.add('pop'); }
-        document.getElementById('hubBrkLeft').textContent = fr ? '⭐ No time limit' : '⏱ ' + (lf >= 60 ? Math.ceil(lf / 60) + ' min' : Math.ceil(lf) + ' s') + ' to play'; })();
+      (function () { var bb = document.getElementById('hubBreak'); if (!bb || !window.BREAK) return; var fr = tch || ex, lf = BREAK.left(), open = fr || lf > 0, was = !bb.hidden, wasOpen = !bb.classList.contains('lk');
+        bb.hidden = !show; bb.classList.toggle('lk', !open); if (show && open && (!was || !wasOpen)) { bb.classList.remove('pop'); void bb.offsetWidth; bb.classList.add('pop'); }
+        var nx = BREAK.next(), rd = BREAK.read();
+        bb.querySelector('.hbT').textContent = open ? '🎉 Break time!' : '🔒 Games';
+        document.getElementById('hubBrkLeft').textContent = fr ? '⭐ No time limit' : open ? '⏱ ' + (lf >= 60 ? Math.ceil(lf / 60) + ' min' : Math.ceil(lf) + ' s') + ' to play' : nx ? '📖 ' + Math.ceil(nx.need / 60) + ' min to go' : '🌙 See you tomorrow';
+        document.getElementById('hubBrkSub').textContent = open ? 'Well done for reading! Pick any game – your break time is shared between them all.' : nx ? 'Read the Qaaidah, the Bridge or the Qur\'an to unlock break time. Read ' + Math.ceil(nx.need / 60) + ' more minute' + (Math.ceil(nx.need / 60) === 1 ? '' : 's') + ' for ' + nx.mins + ' minutes of play.' : 'You have used all of today\'s break time – well done for all your reading!';
+        document.getElementById('hubBrkLad').innerHTML = BREAK.STEPS.map(function (s, i) { var n = s[0], g = s[1] / 60, ok = rd >= n, isN = nx && nx.at === n; return '<span class="' + (ok ? 'ok' : isN ? 'nx' : '') + '">' + (ok ? '✓ ' : '') + (n >= 3600 ? n / 3600 + (n === 3600 ? ' hour' : ' hours') : n / 60 + ' min') + '<small>reading → ' + g + ' min play</small></span>'; }).join(''); })();
       document.getElementById('hubGmSub').textContent = !gOpen ? 'Read for 30 minutes today to play · 10 minutes of games a day' : 'Next Āyah Race · Which Surah? · Missing Word'; })();
     // until they unlock: what to do, in place of "Bismillah — let's begin"
     if (show && !open) document.getElementById('hubToday').innerHTML = (all ? 'Reading time today: <b>' + fmt(all) + '</b><br>' : '') + 'Read Qaaidah, Bridge or Quraan for ' + lm + ' minutes to unlock the Arabic and Islamic Studies sections.';

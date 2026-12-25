@@ -14,5 +14,18 @@
   const add = (sec) => { if (free() || !(sec > 0)) return; const b = day(); b.s += sec; try { localStorage.setItem('qr.brk', JSON.stringify(b)); } catch (e) { } };
   const nice = (s) => { if (s >= 3600) { const h = s / 3600; return (h === 1 ? '1 hour' : h + ' hours'); } return Math.round(s / 60) + ' minutes'; };
   const lockText = () => { const n = next(); return n ? `Break time is over for now. Read the Qaaidah, the Bridge or the Qur'an until you reach ${nice(n.at)} today (${Math.ceil(n.need / 60)} minutes to go) for ${n.mins} more minutes of play.` : "That's all your break time for today – well done! Your best scores stay in the class league. Come back tomorrow after your reading."; };
-  window.BREAK = { STEPS, get FREE() { return free(); }, get inClass() { return !!J('qr.cls', {}).cid; }, read, earned, left, next, add, lockText, nice };
+
+  /* the top 3 pupils of each game (kept for good), saved by the app from the league as qr.rec; your own best joins straight away */
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function top3(g, mine) {
+    let L = ((J('qr.rec', {}).g || {})[g] || []).slice(); const c = J('qr.cls', {});
+    if (c.name && mine > 0 && !free()) { const id = c.name.trim().toLowerCase() + '|' + (c.cname || ''); L = L.filter((x) => (x.n.trim().toLowerCase() + '|' + (x.y || '')) !== id || x.s > mine); if (!L.some((x) => (x.n.trim().toLowerCase() + '|' + (x.y || '')) === id)) L.push({ s: mine, n: c.name, y: c.cname || '', me: 1 }); }
+    return L.sort((a, b) => b.s - a.s).slice(0, 3).map((x) => ({ ...x, me: x.me || (c.name && x.n.trim().toLowerCase() === c.name.trim().toLowerCase() && (x.y || '') === (c.cname || '')) }));
+  }
+  function top3Html(g, mine, title) {
+    if (!document.getElementById('t3css')) { const st = document.createElement('style'); st.id = 't3css'; st.textContent = '.t3{margin:10px auto 4px;max-width:360px;width:100%;background:rgba(25,15,55,.62);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:8px 12px;text-align:left;font-family:Nunito,system-ui,sans-serif;color:#fff}.t3 h4{margin:0 0 4px;font-size:14px;color:#ffe08a}.t3 ol{list-style:none;margin:0;padding:0}.t3 li{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:14.5px}.t3 li .m{width:22px;text-align:center}.t3 li .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}.t3 li .y{opacity:.75;font-size:12.5px;white-space:nowrap}.t3 li b{min-width:44px;text-align:right;color:#ffe08a}.t3 li.me .n:after{content:" (you)";font-weight:600;opacity:.8}.t3 .e{opacity:.75;font-size:13px}'; document.head.appendChild(st); }
+    const L = top3(g, mine);
+    return `<div class="t3"><h4>🏆 Top 3${title ? ' · ' + esc(title) : ''}</h4>${L.length ? `<ol>${L.map((x, i) => `<li class="${x.me ? 'me' : ''}"><span class="m">${['🥇', '🥈', '🥉'][i]}</span><span class="n">${esc(x.n)}</span><span class="y">${esc(x.y || '')}</span><b>${x.s}</b></li>`).join('')}</ol>` : '<p class="e">No scores yet – be the first!</p>'}</div>`;
+  }
+  window.BREAK = { top3, top3Html, STEPS, get FREE() { return free(); }, get inClass() { return !!J('qr.cls', {}).cid; }, read, earned, left, next, add, lockText, nice };
 })();

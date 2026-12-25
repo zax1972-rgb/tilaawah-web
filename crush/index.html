@@ -67,6 +67,7 @@ select{font:inherit;font-size:16px;min-height:40px;border-radius:12px;padding:4p
     <div class="row" id="rowRestart"><button class="ghost" id="bFrom1" style="min-height:40px;font-size:15px">Start again from level 1</button></div>
     <div class="row"><button class="ghost" id="bShop">✨ Star shop</button></div>
     <div class="how"><div><b>👆</b>Swipe a fruit to swap it with its neighbour</div><div><b>💥</b>Line up 3 or more of the same fruit to pop them</div><div><b>🎯</b>Reach the target before your moves run out</div></div>
+    <div id="top3"></div>
     <p class="small" id="sTime"></p>
     <p class="tot">🏆 High score <b id="sBest">0</b> · ★ <b id="sTot">0</b> to spend</p>
     <div class="nash"><label>🎙️ Nasheed <select id="nashSel"></select></label><label>Volume <input type="range" id="nashVol" min="0" max="100"></label><small id="nowPlaying"></small></div>
@@ -125,5 +126,10 @@ select{font:inherit;font-size:16px;min-height:40px;border-radius:12px;padding:4p
 <script src="../breaktime.js"></script>
 <script src="fruitart.js"></script>
 <script src="game.js"></script>
+<script>(function () {   // the top 3 pupils, kept for good
+  const J = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } };
+  const draw = () => { const el = document.getElementById('top3'); if (!el || !window.BREAK) return; el.innerHTML = [['crush', J('qr.fc').best || 0, '']].map(([g, m, t]) => BREAK.top3Html(g, m, t)).join(''); };
+  draw(); setInterval(() => { const s = document.getElementById('sStart'); if (s && !s.hidden) draw(); }, 1500);
+})();</script>
 </body>
 </html>

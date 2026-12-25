@@ -82,6 +82,7 @@ select{font:inherit;font-size:16px;min-height:40px;border-radius:12px;padding:4p
     <div class="row"><button class="ghost" id="bShop">✨ Star shop</button></div>
     <p class="tot">🏆 High score <b id="sBest">0</b> · ★ <b id="sTot">0</b> to spend</p>
     <div class="nash"><label>🎙️ Nasheed <select id="nashSel"></select></label><label>Volume <input type="range" id="nashVol" min="0" max="100"></label><small id="nowPlaying"></small></div>
+    <div id="top3"></div>
     <p class="small" id="sTime"></p>
     <p class="small">Hold anywhere (or the space bar) to rise · let go to drift down · 💣 button (or B) drops bombs on the little devils for bonus stars</p>
   </div>
@@ -126,5 +127,10 @@ select{font:inherit;font-size:16px;min-height:40px;border-radius:12px;padding:4p
 <script src="../breaktime.js"></script>
 <script src="fruitart.js"></script>
 <script src="game.js"></script>
+<script>(function () {   // the top 3 pupils, kept for good
+  const J = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } };
+  const draw = () => { const el = document.getElementById('top3'); if (!el || !window.BREAK) return; el.innerHTML = [['fly', J('qr.ff').best || 0, '']].map(([g, m, t]) => BREAK.top3Html(g, m, t)).join(''); };
+  draw(); setInterval(() => { const s = document.getElementById('sStart'); if (s && !s.hidden) draw(); }, 1500);
+})();</script>
 </body>
 </html>

@@ -4225,8 +4225,30 @@ function learnOwn() {   // this device's Arabic / Islamic Studies points and its
 }
 // the Qur'an games (games/): right answers ever (no Fruitful Deeds points) and each game's best score this month (the league's Quraan Quizzes tab)
 function gmOwn() { let G = {}; try { G = JSON.parse(localStorage.getItem('qr.gm') || '{}') || {}; } catch (e) {}
-  const m = monKey(); return { p: G.p || 0, m, b: G.m === m ? (G.b || {}) : {} }; }
-// Fruit Crush (crush/): the best score ever, for the league's 🍇 tab
+  const m = monKey(); return { p: G.p || 0, m, b: G.b || {} }; }   // best scores are kept for good
+// every game in the league's 🎮 Games tab: best score ever, kept for good
+const LGG = [
+  { k: 'nar', n: '🏁 Next Āyah Race', v: (l) => ((l.g || {}).b || {}).nar || 0 }, { k: 'wsr', n: '🧭 Which Surah?', v: (l) => ((l.g || {}).b || {}).wsr || 0 }, { k: 'mis', n: '🧩 Missing Word', v: (l) => ((l.g || {}).b || {}).mis || 0 },
+  { k: 'crush', n: '🍇 Fruit Crush', v: (l) => (l.x || {}).b || 0 }, { k: 'slc', n: '🍉 Fruity Slice · Classic', v: (l) => (l.z || {}).c || 0 }, { k: 'sla', n: '🍉 Fruity Slice · Arcade', v: (l) => (l.z || {}).a || 0 },
+  { k: 'fly', n: '🍓 Fruity Flight', v: (l) => (l.f || {}).b || 0 }, { k: 'dash', n: '🏃 Fruity Dash', v: (l) => (l.r || {}).b || 0 }];
+const lqParse = (k) => { let l = k && k.lq; try { if (typeof l === 'string') l = JSON.parse(l); } catch (e) { l = null; } return l || {}; };
+// the top 3 pupils of each game, kept for good (qr.rec), shown on each game's menu: from every class this device has seen, and the school's list a teacher's device saves
+function recMerge(lists) {
+  const R = store.get('rec', {}); R.g = R.g || {};
+  for (const [g, add] of Object.entries(lists)) {
+    const all = [...(R.g[g] || []), ...add].filter((x) => x && x.s > 0 && x.n), by = new Map();
+    for (const x of all) { const id = x.n.trim().toLowerCase() + '|' + (x.y || ''); if (!by.has(id) || by.get(id).s < x.s) by.set(id, x); }
+    R.g[g] = [...by.values()].sort((a, b) => b.s - a.s).slice(0, 3);
+  }
+  R.at = Date.now(); store.set('rec', R); return R;
+}
+function recFrom(classes) {   // classes: [{ name, kids }] → each game's best pupils (not teachers, not hidden groups)
+  const out = {}; for (const G of LGG) out[G.k] = [];
+  for (const c of classes) { if (!c || !c.kids || lgEx(c) || lgSaf(c) || c.hid) continue;
+    for (const k of c.kids) { if (k.teacher || !k.name) continue; const l = lqParse(k); for (const G of LGG) { const v = G.v(l); if (v > 0) out[G.k].push({ s: v, n: k.name, y: c.name || '', f: k.fruit || '' }); } } }
+  return recMerge(out);
+}
+// Fruit Crush (crush/): the best score ever, for the league's 🎮 Games tab
 function fcOwn() { let F = {}; try { F = JSON.parse(localStorage.getItem('qr.fc') || '{}') || {}; } catch (e) {} return { b: F.best || 0 }; }
 // Fruity Slice (slice/): the best Classic and Arcade scores ever, for the league's 🍉 tab (field z: s holds the Arabic and Islamic Studies points)
 function fsOwn() { let F = {}; try { F = JSON.parse(localStorage.getItem('qr.fs') || '{}') || {}; } catch (e) {} return { c: F.bestC || 0, a: F.bestA || 0 }; }
@@ -4260,7 +4282,7 @@ function dvSum(dv) {
     if (e.fm === m) { F.f30 += e.f30 || 0; F.f60 += e.f60 || 0; F.f120 += e.f120 || 0; }
     const l = e.lq || {}; lq.p += l.p || 0; (l.ps || []).forEach((x) => lq.ps.add(x)); for (const [id, v] of Object.entries(l.bs || {})) lq.bs[id] = Math.max(lq.bs[id] || 0, v || 0);
     { const f = l.f || {}; lq.f.b = Math.max(lq.f.b, f.b || 0); const r = l.r || {}; lq.r.b = Math.max(lq.r.b, r.b || 0); const z = l.z || {}; lq.z.c = Math.max(lq.z.c, z.c || 0); lq.z.a = Math.max(lq.z.a, z.a || 0); const x = l.x || {}; lq.x.b = Math.max(lq.x.b, x.b || 0); }   // Fruity Flight: the best on any device, never reset
-    { const g = l.g || {}; lq.g.p += g.p || 0; if (g.m === m) for (const [k, v] of Object.entries(g.b || {})) lq.g.b[k] = Math.max(lq.g.b[k] || 0, v || 0); }   // games: right answers add up, best scores are the best on any device
+    { const g = l.g || {}; lq.g.p += g.p || 0; for (const [k, v] of Object.entries(g.b || {})) lq.g.b[k] = Math.max(lq.g.b[k] || 0, v || 0); }   // games: right answers add up, best scores are the best on any device
     for (const [id, v] of Object.entries(l.d || {})) lq.d[id] = lq.d[id] ? Math.min(lq.d[id], v) : v;   // a duaa passed on any of the pupil's devices, first day it was passed
     for (const k of ['ar', 'is']) { const a = (l.s || {})[k] || {}; lq.s[k].p += a.p || 0; lq.s[k].t += a.t || 0; bw[k] += (a.b || 0) * (a.t || 0); }
     const t = e.tm || {}; for (const k in tm.all) { tm.all[k] += (t.all || {})[k] || 0; if (t.m === m) tm.mo[k] += (t.mo || {})[k] || 0; }
@@ -4504,13 +4526,10 @@ const lgMeEx = () => !lgTch() && !!CLS.cid && lgEx({ name: CLS.cname });   // an
 function lgTop(rows, n = 10) { if (lgTch() || rows.length <= n) return rows; const top = rows.slice(0, n), mi = rows.findIndex((r) => r.me); if (mi >= n) top.push({ ...rows[mi], gap: 1, pos: mi + 1 }); return top; }
 function lgView(c, kids, me, at) {
   const m = monKey(), key = LG.tab === 'm' ? 'mem' : 'rd', joined = kids.filter((k) => k.dev);
-  const ed = LG.ed && c.id && LG.ed.own.has(c.id), GQ = LG.tab === 'g', FQ = LG.tab === 'f', RQ = LG.tab === 'r', SQ = LG.tab === 's', CQ = LG.tab === 'c', LQ = LG.tab === 'a' || LG.tab === 'i' || GQ || FQ || RQ || SQ || CQ;
+  if ('frsc'.includes(LG.tab) && LG.tab) LG.tab = 'g'; const GG = LGG.find((x) => x.k === LG.gm) || LGG[0];
+  const ed = LG.ed && c.id && LG.ed.own.has(c.id), GQ = LG.tab === 'g', LQ = LG.tab === 'a' || LG.tab === 'i' || GQ;
   const lqV = (k) => { let l = k.lq; try { if (typeof l === 'string') l = JSON.parse(l); } catch (e) { l = null; }
-    if (SQ) { const z = l && l.z; return z ? (z.c || 0) + (z.a || 0) : 0; }
-    if (CQ) { const x = l && l.x; return x ? x.b || 0 : 0; }   // Fruit Crush: best score ever (kept for good)   // Fruity Slice: best Classic + best Arcade, kept for good
-    if (RQ) { const r = l && l.r; return r ? r.b || 0 : 0; }   // Fruity Dash: best score ever (kept for good)
-    if (FQ) { const f = l && l.f; return f ? f.b || 0 : 0; }   // Fruity Flight: best score ever (kept for good)
-    if (GQ) { const g = l && l.g; return g && g.m === m ? Object.values(g.b || {}).reduce((a, b) => a + (b || 0), 0) : 0; }   // games: the best scores this month in the three games, added together
+    if (GQ) return GG.v(l || {});   // games: this game's best score ever, kept for good
     const a = l && l.s ? l.s[LG.tab === 'a' ? 'ar' : 'is'] : null; return a ? a.p || 0 : 0; };
   const fw = (k) => k.fm === m ? [k.f30 || 0, k.f60 || 0, k.f120 || 0] : [0, 0, 0];
   const rows = kids.map((k) => ({ fw: fw(k), n: k.name, v: LQ ? lqV(k) : k.m === m ? (k[key] || 0) : 0, me: k.id === me, on: !!k.dev || !!ed, t: !!k.teacher, f: k.fruit, kid: k.id })).filter((r) => r.on || r.v).sort((a, b) => b.v - a.v || a.n.localeCompare(b.n));
@@ -4520,8 +4539,8 @@ function lgView(c, kids, me, at) {
     <div class="lgTitle"><h2>${(schLook() || {}).logo ? `<img class="lgLogo" src="${clsEsc(schLook().logo)}" alt="">` : ''}${clsEsc(c.name)}</h2><span class="cnt"><svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="3"/><circle cx="5" cy="18" r="3"/><circle cx="19" cy="18" r="3"/><path d="M12 9v4M12 13l-6 4M12 13l6 4" stroke="currentColor" stroke-width="2" fill="none"/></svg>${joined.length}</span></div>
     <p class="lgUpd"><b>Last updated:</b> ${clsEsc(when)} <span>(local time)</span> · ${monName(m)}, starts again on ${nextMon(m)}</p>
     <div class="lgTot"><span>Class total this month</span><b>${fmtRd(kids.reduce((a, k) => a + (k.m === m ? k.rd || 0 : 0), 0))}</b><b>${kids.reduce((a, k) => a + (k.m === m ? k.mem || 0 : 0), 0)} <small>āyāt memorised</small></b></div>
-    <div class="lgTabs"><button data-lt="t" class="${LG.tab === 't' ? 'on' : ''}">Reading time</button><button data-lt="m" class="${LG.tab === 'm' ? 'on' : ''}">Memorised</button><button data-lt="a" class="${LG.tab === 'a' ? 'on' : ''}">🔤 Arabic</button><button data-lt="i" class="${LG.tab === 'i' ? 'on' : ''}">🕌 Islamic Studies</button><button data-lt="g" class="${LG.tab === 'g' ? 'on' : ''}">Quraan Quizzes</button><button data-lt="f" class="${LG.tab === 'f' ? 'on' : ''}">🍓 Fruity Flight</button><button data-lt="r" class="${LG.tab === 'r' ? 'on' : ''}">🏃 Fruity Dash</button><button data-lt="s" class="${LG.tab === 's' ? 'on' : ''}">🍉 Fruity Slice</button><button data-lt="c" class="${LG.tab === 'c' ? 'on' : ''}">🍇 Fruit Crush</button><button data-lt="p" class="${LG.tab === 'p' ? 'on' : ''}">🌱 Progress</button></div>
-    ${CQ ? `<p class="note">Fruit Crush: each pupil's best score ever (one game, all the levels they reached). High scores are kept for good.</p>` : ''}${SQ ? `<p class="note">Fruity Slice: each pupil's best Classic score plus best Arcade score, ever. High scores are kept for good.</p>` : ''}${RQ ? `<p class="note">Fruity Dash: each pupil's best score ever (metres run + 5 for every star). High scores are kept for good.</p>` : ''}${FQ ? `<p class="note">Fruity Flight: each pupil's best score ever (stars collected in one flight). High scores are kept for good.</p>` : ''}${GQ ? `<p class="note">Quraan Quizzes: each pupil's high scores this month in Next Āyah Race, Which Surah? and Missing Word, added together. Starts again on ${nextMon(m)}.</p>` : LQ ? `<p class="note">${LG.tab === 'a' ? 'Arabic' : 'Islamic Studies'} points: one for each right answer in the topics, since they started.</p>` : ''}
+    <div class="lgTabs"><button data-lt="t" class="${LG.tab === 't' ? 'on' : ''}">Reading time</button><button data-lt="m" class="${LG.tab === 'm' ? 'on' : ''}">Memorised</button><button data-lt="a" class="${LG.tab === 'a' ? 'on' : ''}">🔤 Arabic</button><button data-lt="i" class="${LG.tab === 'i' ? 'on' : ''}">🕌 Islamic Studies</button><button data-lt="g" class="${LG.tab === 'g' ? 'on' : ''}">🎮 Games</button><button data-lt="p" class="${LG.tab === 'p' ? 'on' : ''}">🌱 Progress</button></div>
+    ${GQ ? `<div class="lgTabs sm lgGm">${LGG.map((x) => `<button data-gm="${x.k}" class="${x.k === GG.k ? 'on' : ''}">${x.n}</button>`).join('')}</div><p class="note">${GG.n}: each pupil's best score ever. High scores are kept for good.</p>` : LQ ? `<p class="note">${LG.tab === 'a' ? 'Arabic' : 'Islamic Studies'} points: one for each right answer in the topics, since they started.</p>` : ''}
     ${window.dayGoalToday && window.dayGoalToday() ? `<button class="btn fwAgain" data-fwre="1">🎆 Watch today's fireworks again <small>(${clsEsc(window.dayGoalToday())} of reading)</small></button>` : ''}
     ${LG.tab === 'p' ? lgProgress(kids, me, ed, ini, col) : `<table class="lgT fwT"><colgroup><col class="cP"><col><col class="cF"><col class="cF"><col class="cF"><col class="cV"></colgroup><thead><tr><th>Pos</th><th>Name</th><th class="fwH" title="Fireworks for 30 minutes of reading in a day, this month"><i>🎆</i>30m</th><th class="fwH" title="Fireworks for 1 hour of reading in a day, this month"><i>🎆</i>1h</th><th class="fwH" title="Fireworks for 2 hours of reading in a day, this month"><i>🦸</i>2h</th><th>${LG.tab === 't' ? 'Time' : LQ ? 'Points' : 'Āyāt'}</th></tr></thead><tbody>
     ${(() => {   // teachers in the league sit at the top with their time, as an example; 1st, 2nd and 3rd always go to pupils
@@ -4554,7 +4573,7 @@ function lgProgress(kids, me, ed, ini, col) {
     <table class="lgT lgPT"><thead><tr><th></th><th>Name</th><th>Last week</th><th>This week</th><th>Change</th></tr></thead><tbody>${body || '<tr><td colspan="5" class="note">No reading yet this week or last.</td></tr>'}</tbody></table>`;
 }
 function lgWire(el, again) { LG.again = again;
-  el.querySelectorAll('[data-dk],[data-dc]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); const ED = LG.edW; if (!ED) return; if (b.dataset.dk) { const [cid, kid, ...n] = b.dataset.dk.split('|'); lgDelKid(ED, cid, kid, n.join('|')); } else { const [cid, ...n] = b.dataset.dc.split('|'); lgDelCls(ED, cid, n.join('|')); } }); el.querySelectorAll('[data-lt],[data-sv],[data-sc],[data-cl],[data-clx]').forEach((b) => b.onclick = () => { if (b.dataset.lt) LG.tab = b.dataset.lt; if (b.dataset.sv) { LG.sv = b.dataset.sv; LG.cl = ''; } if (b.dataset.sc) { LG.sc = b.dataset.sc; LG.cl = ''; } if (b.dataset.cl) LG.cl = b.dataset.cl; if (b.dataset.clx) LG.cl = ''; again(); if (b.dataset.cl || b.dataset.clx) { const t = el.closest('#lgOv') || el; t.scrollTop = 0; } }); }
+  el.querySelectorAll('[data-dk],[data-dc]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); const ED = LG.edW; if (!ED) return; if (b.dataset.dk) { const [cid, kid, ...n] = b.dataset.dk.split('|'); lgDelKid(ED, cid, kid, n.join('|')); } else { const [cid, ...n] = b.dataset.dc.split('|'); lgDelCls(ED, cid, n.join('|')); } }); el.querySelectorAll('[data-lt],[data-gm],[data-sv],[data-sc],[data-cl],[data-clx]').forEach((b) => b.onclick = () => { if (b.dataset.lt) LG.tab = b.dataset.lt; if (b.dataset.gm) LG.gm = b.dataset.gm; if (b.dataset.sv) { LG.sv = b.dataset.sv; LG.cl = ''; } if (b.dataset.sc) { LG.sc = b.dataset.sc; LG.cl = ''; } if (b.dataset.cl) LG.cl = b.dataset.cl; if (b.dataset.clx) LG.cl = ''; again(); if (b.dataset.cl || b.dataset.clx) { const t = el.closest('#lgOv') || el; t.scrollTop = 0; } }); }
 // (teacher) delete a pupil or a whole class from the league, after confirming
 function lgSure(title, msg, yes, go) {
   clsDlg(`<h3>${clsEsc(title)}</h3><p class="note">${msg}</p><p class="note err" id="lgSErr"></p><div class="row"><button class="btn danger" id="lgSYes">${clsEsc(yes)}</button><button class="btn alt" data-dlgx>Cancel</button></div>`, (d) => {
@@ -4611,6 +4630,8 @@ async function schFetch(k, sid, want = {}) {
   if (want.kids && (!S.kat || now - S.kat > LG_KIDS_TTL || want.force || S.cls.some((c) => !c.kids))) {
     await Promise.all(S.cls.map(async (c) => { try { c.kids = await fsList(k, `/classes/${c.id}/students`); } catch (e) { c.kids = c.kids || []; } }));
     S.kat = now;
+    try { const R = recFrom(S.cls), js = JSON.stringify({ g: R.g });
+      if (k === 'tch' && lgTch() && S.sch && S.sch.rec !== js) { await fsPatch('tch', `/schools/${sid}`, { rec: js }).then(() => { S.sch.rec = js; }).catch(() => {}); } } catch (e) {}
   }
   return S;
 }
@@ -4634,7 +4655,7 @@ function schView(S, myCid, mySid) {
     if (c) return `<div class="lgTabs"><button data-clx="1">← ${clsEsc(S.sch.name || 'All classes')}</button></div>` + lgView({ ...c, msg: c.id === myCid ? (store.get('lgCache', {}).c || {}).msg : '' }, c.kids, c.id === myCid ? mySid : '', S.at);
     LG.cl = '';
   }
-  if (LG.tab === 'a' || LG.tab === 'i' || LG.tab === 'g' || LG.tab === 'f' || LG.tab === 'r' || LG.tab === 's' || LG.tab === 'c') LG.tab = 't';
+  if (LG.tab === 'a' || LG.tab === 'i' || LG.tab === 'g') LG.tab = 't';
   const m = monKey(), key = LG.tab === 'm' ? 'mem' : 'rd', val = (k) => (k.m === m ? (k[key] || 0) : 0), byC = LG.sv === 'c';
   S = { ...S, cls: S.cls.filter((c) => (!c.hid || lgTch() || c.id === myCid) && (lgSaf(c) ? c.id === myCid : !lgMeSaf())) };   // classes a teacher has hidden; Safar Academy (seen only by its own members, who see only it)
   const rows = byC
@@ -4664,11 +4685,11 @@ async function lgFetch(force) {
   if (!force && C0 && C0.c && C0.cid === CLS.cid && Date.now() - (C0.at || 0) < 120000) return C0;   // just looked: no need to read again
   await clsPush(true);
   const c = fsO(await fsReq('kid', 'GET', `/classes/${CLS.cid}`)), kids = await fsList('kid', `/classes/${CLS.cid}/students`);
-  const L = { cid: CLS.cid, c, kids, at: Date.now() };
+  const L = { cid: CLS.cid, c, kids, at: Date.now() }; try { recFrom([{ ...c, kids }]); } catch (e) {}
   if (c.school) {
     const S = C0 && C0.S && C0.S.sid === c.school ? C0.S : { k: 'kid', sid: c.school };
     if (force) { S.at = 0; S.kat = 0; }
-    try { if (!S.sch || Date.now() - (S.lat || 0) > 864e5) { S.sch = fsO(await fsReq('kid', 'GET', `/schools/${c.school}`)); S.lat = Date.now(); } setLook(S.sch, c.teacher); } catch (e) {}   // name and logo: once a day; the madrasah league loads when it is opened
+    try { if (!S.sch || Date.now() - (S.lat || 0) > 864e5) { S.sch = fsO(await fsReq('kid', 'GET', `/schools/${c.school}`)); S.lat = Date.now(); } setLook(S.sch, c.teacher); if (S.sch && S.sch.rec) { try { recMerge(JSON.parse(S.sch.rec).g || {}); } catch (e) {} } } catch (e) {}   // name and logo: once a day; the madrasah league loads when it is opened
     L.S = S;
   }
   store.set('lgCache', L); if (c.name && c.name !== CLS.cname) { CLS.cname = c.name; store.set('cls', CLS); } return L;
