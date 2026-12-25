@@ -41,16 +41,11 @@
   L.forEach(([x, len, c1, c2, g], i) => { h += `<div class="rmLan" style="left:${x}%;--len:${len}cqw;animation-delay:${-i * 0.7}s;animation-duration:${3.2 + (i % 3) * 0.6}s"><b></b>${lantern(c1, c2, g)}</div>`; });
   // RAMADHAAN KAREEM in golden foil letter balloons, tied to the roof, wavering and shimmering
   const word = 'RAMADHAAN KAREEM'.split(''), n = word.length, x0 = 9.5, x1 = 90.5, step = (x1 - x0) / (n - 1);
-  word.forEach((ch, i) => { if (ch === ' ') return; const x = x0 + i * step, top = 3.2 + Math.sin(i / (n - 1) * Math.PI) * -1.4 + (i % 2) * 1.1, len = 15.2 - top - 7.2;
-    h += `<div class="rmBal" style="left:${x.toFixed(2)}%;top:${top.toFixed(2)}%;--len:${len.toFixed(2)}%;animation-delay:${(-i * 0.43).toFixed(2)}s;animation-duration:${(2.8 + (i % 4) * 0.45).toFixed(2)}s">
-      <svg viewBox="0 0 60 80" aria-hidden="true"><defs>
-        <linearGradient id="bg${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6c0"/><stop offset=".3" stop-color="#ffd84a"/><stop offset=".62" stop-color="#d9a21a"/><stop offset="1" stop-color="#8a5c08"/></linearGradient>
-        <linearGradient id="bs${i}" x1="-1" y1="0" x2="0" y2="0" gradientUnits="objectBoundingBox"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
-          <animateTransform attributeName="gradientTransform" type="translate" from="-1 0" to="2.5 0" dur="${(2.6 + (i % 5) * 0.4).toFixed(1)}s" begin="${((i * 0.37) % 2.4).toFixed(2)}s" repeatCount="indefinite"/></linearGradient></defs>
-        <text x="30" y="66" text-anchor="middle" font-size="74" font-weight="900" fill="url(#bg${i})" stroke="#8a5c08" stroke-width="2.2" paint-order="stroke" stroke-linejoin="round">${ch}</text>
-        <text x="30" y="66" text-anchor="middle" font-size="74" font-weight="900" fill="url(#bs${i})">${ch}</text>
-        <text x="28.5" y="63" text-anchor="middle" font-size="74" font-weight="900" fill="none" stroke="#fff8d8" stroke-opacity=".55" stroke-width="1.4">${ch}</text>
-      </svg><b></b></div>`; });
+  // real foil letter balloons (pictures in img/ram/), each on its own string down to the roof
+  const SRC = document.currentScript && document.currentScript.src ? new URL('img/ram/', document.currentScript.src).href : 'img/ram/';
+  word.forEach((ch, i) => { if (ch === ' ') return; const x = x0 + i * step, top = 1.6 + (i % 3) * 0.45 + Math.sin(i * 1.7) * 0.3, len = 14.2 - top - 9.6;
+    h += `<div class="rmBal" style="left:${x.toFixed(2)}%;top:${top.toFixed(2)}%;--len:${len.toFixed(2)};animation-delay:${(-i * 0.61).toFixed(2)}s;animation-duration:${(3.4 + (i % 5) * 0.55).toFixed(2)}s">
+      <span class="rmL" style="--src:url('${SRC}${ch}.webp');animation-delay:${(-i * 0.37).toFixed(2)}s"><img src="${SRC}${ch}.webp" alt=""><i></i></span><b></b></div>`; });
 
   const css = `
 #hubRam{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden;border-radius:18px}
@@ -72,10 +67,16 @@
 @keyframes rmFl{from{opacity:.55;r:5}to{opacity:1;r:7}}
 #hubRam .rmTag{position:absolute;right:31%;top:2.6%;display:flex;flex-direction:column;align-items:center;gap:.2cqw;padding:.7cqw 2.2cqw .8cqw;border-radius:1.6cqw;background:linear-gradient(180deg,rgba(20,24,70,.85),rgba(40,30,90,.8));border:.22cqw solid #d4af37;box-shadow:0 .4cqw 1.4cqw rgba(0,0,0,.45),inset 0 0 1cqw rgba(212,175,55,.35);color:#fff3c4;text-shadow:0 .2cqw .6cqw rgba(0,0,0,.6);font:700 1.7cqw/1.1 Georgia,serif;font-style:italic}
 #hubRam .rmTag .ar{font:700 3cqw/1.1 'Amiri','Scheherazade New','Traditional Arabic',serif;font-style:normal;color:#ffe680}
-#hubRam .rmBal{position:absolute;width:5.2cqw;margin-left:-2.6cqw;transform-origin:50% calc(100% + 0px);animation:rmWav 3s ease-in-out infinite alternate}
-#hubRam .rmBal svg{display:block;width:100%;height:auto;overflow:visible;font-family:'Baloo 2','Arial Rounded MT Bold','Arial Black',system-ui,sans-serif;filter:drop-shadow(0 .35cqw .5cqw rgba(0,0,0,.35)) drop-shadow(0 0 .6cqw rgba(255,214,90,.45))}
-#hubRam .rmBal b{position:absolute;left:50%;top:92%;width:1px;height:calc(var(--len) * 6.2);background:linear-gradient(rgba(255,240,200,.9),rgba(255,240,200,.55));transform-origin:top}
-@keyframes rmWav{0%{transform:rotate(-4deg) translateY(0)}50%{transform:rotate(1deg) translateY(-.35cqw)}100%{transform:rotate(4deg) translateY(.15cqw)}}
+#hubRam .rmBal{position:absolute;width:4.7cqw;margin-left:-2.35cqw;transform-origin:50% calc(100% + var(--len) * 1cqw * .78);animation:rmWind 3.6s ease-in-out infinite alternate}
+#hubRam .rmL{position:relative;display:block;animation:rmBob 2.6s ease-in-out infinite alternate}
+#hubRam .rmL img{display:block;width:100%;height:auto;filter:drop-shadow(0 .4cqw .45cqw rgba(0,0,0,.35)) drop-shadow(0 0 .5cqw rgba(255,214,90,.35))}
+/* a light glint sweeping across the foil, only where the balloon is */
+#hubRam .rmL i{position:absolute;inset:0;-webkit-mask:var(--src) center/100% 100% no-repeat;mask:var(--src) center/100% 100% no-repeat;background:linear-gradient(105deg,rgba(255,255,255,0) 35%,rgba(255,255,240,.75) 50%,rgba(255,255,255,0) 65%) -150% 0/250% 100% no-repeat;mix-blend-mode:screen;animation:rmGlint 4.2s ease-in-out infinite}
+#hubRam .rmBal b{position:absolute;left:50%;top:97%;width:1px;height:calc(var(--len) * .78cqw);background:linear-gradient(rgba(255,245,215,.95),rgba(255,245,215,.6));box-shadow:0 0 1px rgba(0,0,0,.4)}
+/* pushed by the wind: mostly leaning one way, gusting a little; tied at the roof so it swings from the string's end */
+@keyframes rmWind{0%{transform:rotate(-1.5deg)}35%{transform:rotate(3.5deg)}60%{transform:rotate(1.5deg)}100%{transform:rotate(5deg)}}
+@keyframes rmBob{0%{transform:translateY(0) rotate(-2deg)}100%{transform:translateY(-.4cqw) rotate(3deg)}}
+@keyframes rmGlint{0%,55%{background-position:-150% 0}100%{background-position:250% 0}}
 @media (prefers-reduced-motion:reduce){#hubRam *{animation:none!important}}`;
   function put() {
     const po = document.querySelector('#hub .hPoster'); if (!po) return setTimeout(put, 300);
