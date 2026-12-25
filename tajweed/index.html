@@ -20,15 +20,18 @@ main{max-width:900px;margin:0 auto;padding:16px 14px 60px}
 .ls.mine::after{content:"⭐";position:absolute;right:10px;top:8px;font-size:15px}
 .card{background:#fff;border-radius:22px;padding:20px 18px}
 .card h2{margin:0;font-size:24px;line-height:1.25;text-align:center}.card .arn{display:block;margin:4px 0 2px;text-align:center;font:400 30px/1.6 Hafs,serif;color:var(--dk)}
-.key{display:flex;gap:8px;align-items:center;justify-content:center;color:var(--mut);font-size:15px;text-align:center}.key i{flex:none;width:18px;height:18px;border-radius:5px}.key i.f{background:color-mix(in srgb,var(--c) 70%,transparent)}.key i.r{border:2.5px solid var(--c);border-radius:50%}
+.key{display:flex;gap:8px;align-items:center;justify-content:center;color:var(--mut);font-size:15px;text-align:center}.key i{flex:none;width:18px;height:18px;border-radius:5px}.key i.f{background:var(--c);opacity:.75}.key i.r{border:2.4px solid var(--c);border-radius:50%}
 .x{max-width:66ch;margin:12px auto}.x p{margin:0 0 10px}.x [lang=ar]{font:400 24px/1.6 Hafs,serif}
 .eh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 0 8px;flex-wrap:wrap}.eh b{color:var(--dk)}
 .pall{min-height:44px;padding:6px 18px;border-radius:99px;background:var(--or);color:#fff;font-weight:800}.pall.on{background:#1f8a4c}
 .ex{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:8px}
 .e{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:86px;padding:8px 10px;border-radius:14px;background:#fff8f1;border:2px solid #f6dcc4}
-.e .q{font:400 30px/1.7 Hafs,serif;direction:rtl;color:#1d140c}.e .q b{font-weight:400;border-radius:.2em;transition:background .15s,outline-color .15s,transform .15s}
-.e .q b.f{background:color-mix(in srgb,var(--c) 45%,transparent)}.e .q b.r{outline:2px solid var(--c);outline-offset:1px;border-radius:40%}
-.e.go .q b:not(.lit){background:none;outline-color:transparent}.e .q b.lit{animation:lit .35s ease-out}@keyframes lit{0%{transform:scale(1.25)}100%{transform:none}}.e small{color:var(--mut);font-size:13px}
+.e .q{font:400 30px/1.7 Hafs,serif;direction:rtl;color:#1d140c}.e .q b{position:relative;font-weight:400}
+/* the same marks as on the Tilaawah app's mushaf (its tajweed key): a shaded patch behind the letters, or a circle round them */
+.e .q b::after{content:"";position:absolute;pointer-events:none;transition:opacity .12s}
+.e .q b.f::after{inset:.12em -.04em .08em;border-radius:6px;background:var(--c);opacity:.5;mix-blend-mode:multiply}
+.e .q b.r::after{inset:.06em -.2em .02em;border:2.4px solid var(--c);border-radius:50%;opacity:.85}
+.e.go .q b:not(.lit)::after{opacity:0}.e .q b.lit::after{animation:lit .4s ease-out}@keyframes lit{0%{transform:scale(1.35);opacity:0}60%{opacity:1}100%{transform:none}}.e small{color:var(--mut);font-size:13px}
 .e.on{background:#fff0c2;border-color:var(--gold);box-shadow:0 0 0 3px #f2b63255}
 .nav{display:flex;gap:10px;margin-top:16px}.nav button{flex:1;min-height:50px;border-radius:14px;background:#ffe2c8;color:#7a3306;font-weight:800}.nav button:disabled{opacity:.4;cursor:default}
 .msg{background:#fff;border-radius:18px;padding:22px;text-align:center;font-size:18px}.msg p{margin:0 0 6px}.msg small{color:var(--mut);font-size:15px}
