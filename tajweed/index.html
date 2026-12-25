@@ -36,6 +36,22 @@ main{max-width:900px;margin:0 auto;padding:16px 14px 60px}
 .nav{display:flex;gap:10px;margin-top:16px}.nav button{flex:1;min-height:50px;border-radius:14px;background:#ffe2c8;color:#7a3306;font-weight:800}.nav button:disabled{opacity:.4;cursor:default}
 .msg{background:#fff;border-radius:18px;padding:22px;text-align:center;font-size:18px}.msg p{margin:0 0 6px}.msg small{color:var(--mut);font-size:15px}
 .src{margin:14px 0 0;text-align:center;color:var(--mut);font-size:13px}
+.ebs{display:flex;gap:8px;flex-wrap:wrap}.pall.tst{background:#1f8a4c}
+.e.ok{background:#e3f7e6;border-color:#8fd39c;position:relative}.e.ok::before{content:"✓";position:absolute;top:4px;right:6px;width:22px;height:22px;border-radius:50%;background:#1f8a4c;color:#fff;font:800 14px/22px Baloo,sans-serif;text-align:center}
+.card{position:relative}.card.passed .big{position:absolute;top:8px;right:10px;width:84px;transform:rotate(-14deg);pointer-events:none;filter:drop-shadow(0 2px 2px #0003)}
+.ls.won::before{content:"";position:absolute;right:8px;bottom:6px;width:34px;height:34px;background:url(../img/stamp.png) center/contain no-repeat;transform:rotate(-12deg)}
+#tq{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:12px;background:#2a1a0e99}
+.tqc{width:min(560px,100%);max-height:100%;overflow:auto;background:#fff;border-radius:22px;padding:14px 16px 16px}
+.tqh{display:flex;align-items:center;gap:10px}.tqh b{flex:1;color:var(--dk)}.tqx{width:40px;height:40px;border-radius:12px;background:#ffe2c8;font-size:18px}
+.tqd{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 10px}.tqd i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#f3e6da;color:var(--mut);font:800 12px Baloo,sans-serif;font-style:normal}.tqd i.ok{background:#1f8a4c;color:#fff}.tqd i.at{box-shadow:0 0 0 3px var(--gold)}
+.tqe{min-height:96px}.tqe .q{font-size:34px}
+.tqw{margin:10px 0 4px}.tql{display:flex;align-items:center;justify-content:space-between;margin:6px 0 2px;font-size:14px;color:var(--mut)}.tqm{color:#1f8a4c;font-weight:800}
+.tqp{min-height:36px;padding:2px 14px;border-radius:99px;background:var(--or);color:#fff;font-weight:800;font-size:15px}
+.tqw canvas{display:block;width:100%;height:64px;border-radius:12px;background:#fff8f1}
+.tqs{margin:10px 0 0;text-align:center;font-weight:800;font-size:18px}.tqs.bad{color:#b3261e}.tqs.good{color:#1f8a4c}.tqsub{margin:2px 0 10px;text-align:center;color:var(--mut);font-size:14px}
+.tqb{display:flex;gap:10px;align-items:center}.tqb .nv{width:52px;height:52px;border-radius:14px;background:#ffe2c8;color:#7a3306;font-size:24px;font-weight:800}.tqb .nv:disabled{opacity:.35}
+.mic{flex:1;min-height:56px;border-radius:16px;background:#1f8a4c;color:#fff;font-weight:800;font-size:19px}.mic.live{background:#b3261e;animation:pu 1s infinite}.mic:disabled{opacity:.6}@keyframes pu{50%{box-shadow:0 0 0 8px #b3261e33}}
+.tqwin{text-align:center;padding:10px 4px}.tqwin img{width:150px;transform:rotate(-12deg)}.tqwin img.thump{animation:th .6s cubic-bezier(.2,1.6,.4,1)}@keyframes th{0%{transform:scale(2.4) rotate(-12deg);opacity:0}100%{transform:rotate(-12deg)}}.tqwin h3{margin:8px 0 4px}.tqwin p{color:var(--mut);margin:0 0 14px}
 @media(max-width:480px){.e .q{font-size:27px}}
 </style></head><body>
 <header><button class="hb" id="back" aria-label="Back">‹</button><h1 id="ttl">Tajweed<small>The basic rules, with al-Husary</small></h1></header>
@@ -63,19 +79,20 @@ main{max-width:900px;margin:0 auto;padding:16px 14px 60px}
     else if (PUPIL && yr !== 5 && yr !== 6 && !MINE.size) note = 'Tajweed lessons open for Years 5 and 6. Your teacher can also give you rules to practise – they will open here with a ⭐.';
     else if (PUPIL && !D.some(open)) note = 'Your teacher hasn\'t opened any tajweed lessons for your class yet. They will appear here when they do.';
     else if (PUPIL) note = 'Tap a lesson to learn the rule and hear al-Husary recite its examples.' + (MINE.size ? ' ⭐ = a rule your teacher gave you to practise.' : '');
-    $('#main').innerHTML = (note ? `<p class="note">${esc(note)}</p>` : '') + '<div class="list">' + D.map((L, i) => `<button class="ls${open(L) ? '' : ' lock'}${PUPIL && MINE.has(L.id) ? ' mine' : ''}" style="--c:${L.c}" data-i="${i}"><span class="no">${i + 1}</span><span><b>${esc(L.t)}</b><small lang="ar">${esc(L.ar)}</small></span></button>`).join('') + '</div>';
+    $('#main').innerHTML = (note ? `<p class="note">${esc(note)}</p>` : '') + '<div class="list">' + D.map((L, i) => `<button class="ls${open(L) ? '' : ' lock'}${PUPIL && MINE.has(L.id) ? ' mine' : ''}${passedL(L) ? ' won' : ''}" style="--c:${L.c}" data-i="${i}"><span class="no">${i + 1}</span><span><b>${esc(L.t)}</b><small lang="ar">${esc(L.ar)}</small></span></button>`).join('') + '</div>';
     $('#main').querySelectorAll('.ls').forEach((b) => (b.onclick = () => { const L = D[+b.dataset.i]; if (!open(L)) { b.animate([{ transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }], 300); return; } location.hash = L.id; }));
   }
   // each marked part knows its word and how far along the word it is, so it can light up when al-Husary says it
   const exHtml = (e, kind) => e.w.map(([w, sp], wi) => { let h = '', p = 0; for (const [a, b] of sp) { if (a < p) continue; h += esc(w.slice(p, a)) + `<b class="${kind}" data-w="${wi}" data-p="${(((a + b) / 2) / Math.max(1, w.length)).toFixed(3)}">` + esc(w.slice(a, b)) + '</b>'; p = b; } return h + esc(w.slice(p)); }).join(' ');
   function lesson(L) {
     const i = D.indexOf(L); head('Tajweed · Lesson ' + (i + 1), L.t); scrollTo(0, 0);
-    $('#main').innerHTML = `<div class="card" style="--c:${L.c}"><span class="arn" lang="ar">${esc(L.ar)}</span><h2>${esc(L.t)}</h2>
+    $('#main').innerHTML = `<div class="card${passedL(L) ? ' passed' : ''}" style="--c:${L.c}">${passedL(L) ? '<img class="big" src="../img/stamp.png" alt="Passed">' : ''}<span class="arn" lang="ar">${esc(L.ar)}</span><h2>${esc(L.t)}</h2>
       <p class="key"><i class="${L.kind === 'f' ? 'f' : 'r'}"></i>${esc(L.name)} – marked like this in the tajweed key; it lights up as al-Husary says it</p>
       <div class="x">${L.x.map((p) => `<p>${p}</p>`).join('')}</div>
-      ${L.e.length ? `<div class="eh"><b>Practise with al-Husary – tap an example to hear it</b><button class="pall" id="pall">▶ Play all</button></div><div class="ex">${L.e.map((e, k) => `<button class="e" data-k="${k}"><span class="q" lang="ar" dir="rtl">${exHtml(e, L.kind === 'f' ? 'f' : 'r')}</span><small>${esc(NAMES[e.s - 1])} ${e.s}:${e.a}</small></button>`).join('')}</div>` : ''}
+      ${L.e.length ? `<div class="eh"><b>Practise with al-Husary – tap an example to hear it</b><span class="ebs"><button class="pall tst" id="tst">🎯 Test me</button><button class="pall" id="pall">▶ Play all</button></span></div><div class="ex">${L.e.map((e, k) => `<button class="e${okEx(L, e) ? ' ok' : ''}" data-k="${k}"><span class="q" lang="ar" dir="rtl">${exHtml(e, L.kind === 'f' ? 'f' : 'r')}</span><small>${esc(NAMES[e.s - 1])} ${e.s}:${e.a}</small></button>`).join('')}</div>` : ''}
       <p class="src">From “Tajweed Practice — The Basic Rules of Tajweed”. Recitation: Shaykh Mahmūd Khalīl al-Husary.</p>
       <div class="nav"><button id="prev" ${i <= 0 ? 'disabled' : ''}>‹ Previous</button><button id="next" ${i >= D.length - 1 ? 'disabled' : ''}>Next ›</button></div></div>`;
+    const tb = $('#tst'); if (tb) tb.onclick = () => T.start(L);
     $('#main').querySelectorAll('.e').forEach((b) => (b.onclick = () => { all = false; $('#pall') && $('#pall').classList.remove('on'); play(L, +b.dataset.k); }));
     const pa = $('#pall'); if (pa) pa.onclick = () => { if (all) { stop(); return; } all = true; pa.classList.add('on'); pa.textContent = '■ Stop'; play(L, 0); };
     const go = (j) => { let k = j; while (D[k] && !open(D[k])) k += j > i ? 1 : -1; if (D[k]) location.hash = D[k].id; };
@@ -115,7 +132,148 @@ main{max-width:900px;margin:0 auto;padding:16px 14px 60px}
       au.onended = next; au.onerror = () => { if (id === tok) { el.classList.remove('on'); alert('Al-Husary could not be played – it needs the internet.'); stop(); } }; au.play().catch(() => {});
     }
   }
-  function route() { stop(); const L = D.find((x) => x.id === location.hash.slice(1)); if (L && open(L)) lesson(L); else list(); }
+  // ---------- Test mode: each example in turn; the pupil reads it, and passes it when the words are right and the sound wave
+  // follows al-Husary's (his length and shape). A passed example turns light green with a tick; all of them = the lesson's stamp.
+  // qr.tjt = { ok: { lesson: { 's:a': time } }, pass: { lesson: time } } — the app sends the passes to Fruitful Deeds for the report.
+  const TJT = () => { const t = J('qr.tjt', {}); t.ok = t.ok || {}; t.pass = t.pass || {}; return t; };
+  const kOf = (e) => e.s + ':' + e.a, okEx = (L, e) => !!((TJT().ok[L.id] || {})[kOf(e)]), passedL = (L) => !!TJT().pass[L.id];
+  const AUDIO = {};
+  async function husary(e) {   // his recording of the whole āyah, and its sound wave (100 a second, the quiet at each end left off)
+    const k = kOf(e); if (AUDIO[k]) return AUDIO[k];
+    const p3 = (n) => String(n).padStart(3, '0'), url = `https://everyayah.com/data/Husary_128kbps/${p3(e.s)}${p3(e.a)}.mp3`;
+    const buf = await (await fetch(url)).arrayBuffer(), ac = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 2, 16000);
+    const ab = await new Promise((ok, no) => { const p = ac.decodeAudioData(buf, ok, no); if (p && p.then) p.then(ok, no); });
+    return (AUDIO[k] = { url: URL.createObjectURL(new Blob([buf], { type: 'audio/mpeg' })), env: envOf(ab.getChannelData(0), ab.sampleRate) });
+  }
+  function envOf(x, sr) {   // loudness every 10 ms, trimmed to where the voice starts and ends
+    const F = Math.max(1, Math.round(sr / 100)), n = Math.floor(x.length / F), e = new Float32Array(n); let pk = 0;
+    for (let i = 0; i < n; i++) { let s = 0; for (let j = i * F; j < (i + 1) * F; j++) s += x[j] * x[j]; e[i] = Math.sqrt(s / F); if (e[i] > pk) pk = e[i]; }
+    const th = pk * 0.07; let a = 0, b = n - 1; while (a < n && e[a] < th) a++; while (b > a && e[b] < th) b--;
+    const out = e.slice(Math.max(0, a - 3), Math.min(n, b + 4)); for (let i = 0; i < out.length; i++) out[i] = pk ? out[i] / pk : 0; return out;
+  }
+  function wave(cv, env, span, col, at) {   // the sound wave as mirrored bars; both waves share one time scale, so lengths can be compared
+    if (!cv) return; const dpr = devicePixelRatio || 1, W = cv.clientWidth || 300, H = cv.clientHeight || 70; cv.width = W * dpr; cv.height = H * dpr;
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); g.fillStyle = '#00000010'; g.fillRect(0, H / 2 - 0.5, W, 1);
+    if (!env || !env.length) return; const bw = 3, n = Math.floor(W / bw), per = span / n;
+    for (let i = 0; i < n; i++) { const a = Math.floor(i * per), b = Math.min(env.length, Math.floor((i + 1) * per)); if (a >= env.length) break; let m = 0; for (let j = a; j < Math.max(b, a + 1); j++) m = Math.max(m, env[j] || 0);
+      const h = Math.max(1.5, Math.sqrt(m) * (H - 6)); g.fillStyle = at != null && i * per > at ? col + '66' : col; g.fillRect(i * bw, (H - h) / 2, bw - 1, h); }
+    if (at != null) { g.fillStyle = '#2a1a0e'; g.fillRect(Math.min(W - 2, at / per * bw), 0, 2, H); }
+  }
+  function sameShape(a, b) {   // how closely the two waves rise and fall together, both stretched to the same length (0 to 1)
+    const N = 80, rs = (e) => { const o = new Float32Array(N); for (let i = 0; i < N; i++) { const x0 = Math.floor(i * e.length / N), x1 = Math.max(x0 + 1, Math.floor((i + 1) * e.length / N)); let s = 0; for (let j = x0; j < x1; j++) s += Math.sqrt(e[j] || 0); o[i] = s / (x1 - x0); } return o; };
+    const A = rs(a), B = rs(b), ma = A.reduce((x, y) => x + y, 0) / N, mb = B.reduce((x, y) => x + y, 0) / N; let sab = 0, saa = 0, sbb = 0;
+    for (let i = 0; i < N; i++) { sab += (A[i] - ma) * (B[i] - mb); saa += (A[i] - ma) ** 2; sbb += (B[i] - mb) ** 2; }
+    return saa && sbb ? Math.max(0, sab / Math.sqrt(saa * sbb)) : 0;
+  }
+  const textOf = (e) => e.w.map((x) => x[0]).join(' ');
+  const T = {
+    L: null, k: 0, w: null, ready: false, pc: 0, rec: false, my: null, au: null,
+    start(L) { stop(); this.L = L; const i = L.e.findIndex((e) => !okEx(L, e)); this.k = i < 0 ? 0 : i; this.my = null; this.load(); this.show(); },
+    close() { this.stopMic(); this.stopHim(); const o = $('#tq'); if (o) o.remove(); this.L = null; if (location.hash.slice(1)) route(); },
+    show(say, sub, cls) {
+      const L = this.L; if (!L) return; const e = L.e[this.k], n = L.e.length, kind = L.kind === 'f' ? 'f' : 'r';
+      let o = $('#tq'); if (!o) { o = document.createElement('div'); o.id = 'tq'; document.body.appendChild(o); }
+      o.innerHTML = `<div class="tqc" style="--c:${L.c}" role="dialog" aria-label="Tajweed test">
+        <div class="tqh"><b>🎯 Test · ${esc(L.t)}</b><button class="tqx" id="tqx" aria-label="Close">✕</button></div>
+        <div class="tqd">${L.e.map((x, i) => `<i class="${okEx(L, x) ? 'ok' : ''}${i === this.k ? ' at' : ''}">${okEx(L, x) ? '✓' : i + 1}</i>`).join('')}</div>
+        <div class="e tqe${okEx(L, e) ? ' ok' : ''}"><span class="q" lang="ar" dir="rtl">${exHtml(e, kind)}</span><small>Example ${this.k + 1} of ${n} · ${esc(NAMES[e.s - 1])} ${e.s}:${e.a}</small></div>
+        <div class="tqw"><div class="tql"><span>Al-Husary</span><button class="tqp" id="tqp">▶ Listen</button></div><canvas id="wH"></canvas>
+          <div class="tql"><span>You</span><span class="tqm" id="tqm"></span></div><canvas id="wM"></canvas></div>
+        <p class="tqs${cls ? ' ' + cls : ''}">${say || 'Listen to al-Husary, then tap the microphone and read it just like him.'}</p><p class="tqsub">${sub || 'Your sound wave should match his: the same words, held for the same time.'}</p>
+        <div class="tqb"><button class="nv" id="tqv" ${this.k <= 0 ? 'disabled' : ''} aria-label="Previous example">‹</button>
+          <button class="mic${this.rec ? ' live' : ''}" id="tqmic" ${!this.ready && !this.rec ? 'disabled' : ''}>${this.rec ? '■ Stop' : this.ready ? '🎙 Read it' : `⏳ Getting ready${this.pc ? ' ' + this.pc + '%' : '…'}`}</button>
+          <button class="nv" id="tqn" ${this.k >= n - 1 ? 'disabled' : ''} aria-label="Next example">›</button></div></div>`;
+      o.querySelectorAll('.q b').forEach((b) => b.classList.add('lit'));
+      $('#tqx').onclick = () => this.close(); o.onclick = (ev) => { if (ev.target === o) this.close(); };
+      $('#tqv').onclick = () => this.go(this.k - 1); $('#tqn').onclick = () => this.go(this.k + 1);
+      $('#tqmic').onclick = () => (this.rec ? this.finish() : this.ready && this.listen());
+      $('#tqp').onclick = () => (this.au ? this.stopHim() : this.hear());
+      this.draw();
+    },
+    go(k) { if (!this.L || k < 0 || k >= this.L.e.length || this.rec) return; this.stopHim(); this.k = k; this.my = null; this.show(); },
+    async draw(at) {
+      const e = this.L && this.L.e[this.k]; if (!e) return; let H = null; try { H = await husary(e); } catch (x) {}
+      if (!this.L || this.L.e[this.k] !== e) return;
+      if (!H) { const s = $('.tqs'); if (s && !this.my) s.textContent = 'Al-Husary could not be loaded – it needs the internet.'; return; }
+      this.H = H; const my = this.my, span = Math.max(H.env.length, my ? my.length : 0) * 1.04;
+      wave($('#wH'), H.env, span, '#d9661c', at); wave($('#wM'), my, span, '#1f8a4c');
+    },
+    async hear() {
+      const e = this.L.e[this.k]; let H; try { H = await husary(e); } catch (x) { return; } if (this.rec) return;
+      this.stopHim(); const a = this.au = new Audio(H.url), b = $('#tqp'); if (b) b.textContent = '■ Stop';
+      // where the voice starts in the file: the wave is trimmed, so line the playhead up with it
+      const lead = await this.leadIn(H); const tick = () => { if (this.au !== a) return; this.draw(Math.max(0, a.currentTime * 100 - lead)); if (!a.paused) requestAnimationFrame(tick); };
+      a.onplay = () => requestAnimationFrame(tick); a.onended = () => this.stopHim(); a.play().catch(() => this.stopHim());
+    },
+    async leadIn(H) { if (H.lead != null) return H.lead; try { const buf = await (await fetch(H.url)).arrayBuffer(), ac = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 2, 16000);
+        const ab = await new Promise((ok, no) => { const p = ac.decodeAudioData(buf, ok, no); if (p && p.then) p.then(ok, no); }), x = ab.getChannelData(0), F = Math.round(ab.sampleRate / 100); let pk = 0; const e = [];
+        for (let i = 0; i * F < x.length; i++) { let s = 0; for (let j = i * F; j < Math.min(x.length, (i + 1) * F); j++) s += x[j] * x[j]; e.push(Math.sqrt(s / F)); pk = Math.max(pk, e[i]); }
+        let a = 0; while (a < e.length && e[a] < pk * 0.07) a++; H.lead = Math.max(0, a - 3); } catch (x) { H.lead = 0; } return H.lead; },
+    stopHim() { if (this.au) { this.au.onended = null; this.au.pause(); this.au = null; } const b = $('#tqp'); if (b) b.textContent = '▶ Listen'; if (this.H) this.draw(); },
+    load() { if (this.w) return;   // the same Qur'an voice model as the Bridge and the duaas (downloaded once, then kept)
+      try { this.w = new Worker(new URL('../verify-worker.js', location.href), { type: 'module' }); } catch (x) { this.w = null; return; }
+      const dl = {}; this.cb = {}; this.id = 0;
+      this.w.onmessage = (ev) => { const m = ev.data;
+        if (m.type === 'progress') { dl[m.file] = [m.loaded, m.total]; let a = 0, b = 0; for (const f in dl) { a += dl[f][0]; b += dl[f][1]; } const pc = b ? Math.round(a / b * 100) : 0; if (pc !== this.pc) { this.pc = pc; const mb = $('#tqmic'); if (mb && !this.ready) mb.textContent = `⏳ Getting ready ${pc}%`; } }
+        else if (m.type === 'ready') { this.ready = true; const mb = $('#tqmic'); if (mb && !this.rec) { mb.disabled = false; mb.textContent = '🎙 Read it'; } }
+        else if (m.type === 'error') { if (this.L) this.show('Voice checking could not start.', 'It needs the internet the first time (it downloads once). Try again later.', 'bad'); }
+        else if (m.type === 'checked' && this.cb[m.id]) { this.cb[m.id](m); delete this.cb[m.id]; } };
+      let q = 'accurate'; try { q = (JSON.parse(localStorage.getItem('qr.vr')) || {}).q === 'fast' ? 'fast' : 'accurate'; } catch (x) {}
+      this.w.postMessage({ type: 'load', device: 'wasm', quality: q, threads: /iPhone|iPad|iPod/.test(navigator.userAgent) ? 1 : 0 }); },
+    async listen() {
+      this.stopHim();
+      try { this.st = this.st && this.st.active ? this.st : await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+      catch (x) { return this.show('The microphone is not allowed.', 'Allow the microphone for this app, then try again.', 'bad'); }
+      const ac = this.ac = new (window.AudioContext || window.webkitAudioContext)(); await ac.resume().catch(() => {});
+      const src = ac.createMediaStreamSource(this.st), pr = ac.createScriptProcessor(2048, 1, 1); src.connect(pr); pr.connect(ac.destination);
+      this.pcm = []; this.live = []; this.rec = true; this.spoke = false; this.quiet = 0; this.floor = 0; this.n = 0; const t0 = performance.now(), F = Math.round(ac.sampleRate / 100);
+      this.my = null; this.show('Read it now…', 'Stop when you have finished – it stops by itself.');
+      let lastDraw = 0;
+      pr.onaudioprocess = (ev) => { if (!this.rec) return; const x = ev.inputBuffer.getChannelData(0); this.pcm.push(new Float32Array(x)); let s = 0;
+        for (let i = 0; i + F <= x.length; i += F) { let q = 0; for (let j = i; j < i + F; j++) q += x[j] * x[j]; this.live.push(Math.sqrt(q / F)); }
+        for (const v of x) s += v * v; const r = Math.sqrt(s / x.length);
+        if (this.n++ < 6) { this.floor += r / 6; return; } const th = Math.max(0.01, this.floor * 3);
+        if (r > th) { this.spoke = true; this.quiet = 0; } else if (this.spoke && (this.quiet += x.length / ac.sampleRate) > 1.3) return this.finish();
+        if (performance.now() - lastDraw > 60 && this.H) { lastDraw = performance.now(); const pk = Math.max(0.02, ...this.live); const env = this.live.map((v) => v / pk), span = Math.max(this.H.env.length, env.length) * 1.04;
+          wave($('#wH'), this.H.env, span, '#d9661c'); wave($('#wM'), env, span, '#1f8a4c'); }
+        if (performance.now() - t0 > 25000) this.finish(); };
+      this.pr = pr; },
+    stopMic() { this.rec = false; try { this.pr && this.pr.disconnect(); } catch (x) {} try { if (this.ac && this.ac.state !== 'closed') this.ac.close().catch(() => {}); } catch (x) {} },
+    async finish() {
+      if (!this.rec) return; const L = this.L, e = L.e[this.k], sr = this.ac.sampleRate, chunks = this.pcm, spoke = this.spoke; this.stopMic();
+      if (!spoke) return this.show('Nothing was heard.', 'Hold the device closer and read a little louder.', 'bad');
+      const n = chunks.reduce((a, c) => a + c.length, 0), all = new Float32Array(n); let o = 0; for (const c of chunks) { all.set(c, o); o += c.length; }
+      this.my = envOf(all, sr); this.show('Checking…', ' ');
+      const oc = new OfflineAudioContext(1, Math.ceil(n * 16000 / sr), 16000), ab = oc.createBuffer(1, n, sr); ab.copyToChannel(all, 0); const bs = oc.createBufferSource(); bs.buffer = ab; bs.connect(oc.destination); bs.start();
+      const a16 = (await oc.startRendering()).getChannelData(0).slice(0, 16000 * 30);
+      // the words: scored against this āyah and two other examples of a similar length – it must be the best fit, and a close one
+      const me = textOf(e), cands = [me, ...L.e.filter((x) => x !== e).map(textOf).filter((t) => t !== me).sort((x, y) => Math.abs(x.length - me.length) - Math.abs(y.length - me.length)).slice(0, 2)];
+      const res = await new Promise((ok) => { const id = ++this.id; this.cb[id] = ok; this.w.postMessage({ type: 'check', id, audio: a16, cands }, [a16.buffer]); });
+      if (this.L !== L || L.e[this.k] !== e) return;
+      let st = 5; try { st = Math.min(10, Math.max(1, +((JSON.parse(localStorage.getItem('qr.vr')) || {}).st || 5))); } catch (x) {}
+      const margin = 1.8 - (st - 1) * 0.18, s0 = res.scores[0], words = !res.error && res.scores.every((v, i) => i === 0 || s0 >= v + 0.05) && s0 >= res.free - margin && s0 >= -(0.6 + margin);
+      // the sound wave: as long as his (madds and ghunnahs held for their time), and rising and falling with his
+      let H = this.H; try { H = await husary(e); } catch (x) {}
+      const tol = 0.42 - (st - 1) * 0.025, ratio = H ? this.my.length / H.env.length : 1, shape = H ? sameShape(H.env, this.my) : 1;
+      const longOK = ratio >= 1 - tol && ratio <= 1 + tol * 1.2, shapeOK = shape >= 0.3 - (5 - st) * 0.02;
+      const pct = Math.round(100 * Math.max(0, Math.min(1, (1 - Math.min(1, Math.abs(1 - ratio) / (tol * 2))) * 0.5 + shape * 0.5)));
+      const m = $('#tqm'); if (m) m.textContent = `Sound-wave match ${pct}%`;
+      if (!words) return this.showKeep('Not quite – the words didn\'t match.', 'Listen to al-Husary again and read exactly what he reads.', pct);
+      if (!longOK) return this.showKeep(ratio < 1 ? 'Too quick – your wave is shorter than al-Husary\'s.' : 'A little too slow – your wave is longer than al-Husary\'s.', ratio < 1 ? 'Hold each madd and ghunnah for its full count, just like him.' : 'Keep to al-Husary\'s pace.', pct);
+      if (!shapeOK) return this.showKeep('Close – but your wave doesn\'t follow his.', 'Watch where his wave rises and dips, and hold the same sounds for the same time.', pct);
+      const t = TJT(); t.ok[L.id] = t.ok[L.id] || {}; t.ok[L.id][kOf(e)] = Date.now(); localStorage.setItem('qr.tjt', JSON.stringify(t));
+      const box = document.querySelector(`.ex .e[data-k="${this.k}"]`); if (box) box.classList.add('ok');
+      if (L.e.every((x) => okEx(L, x))) return this.win(pct);
+      this.show('✓ MashaAllah – you matched al-Husary!', `Sound-wave match ${pct}%. On to the next one…`, 'good'); const m2 = $('#tqm'); if (m2) m2.textContent = `Sound-wave match ${pct}%`;
+      const k0 = this.k; setTimeout(() => { if (this.L !== L || this.k !== k0 || this.rec) return; let j = L.e.findIndex((x, i) => i > k0 && !okEx(L, x)); if (j < 0) j = L.e.findIndex((x) => !okEx(L, x)); if (j >= 0) this.go(j); }, 1600);
+    },
+    showKeep(say, sub, pct) { const my = this.my; this.show(say, sub, 'bad'); this.my = my; this.draw(); const m = $('#tqm'); if (m) m.textContent = `Sound-wave match ${pct}%`; },
+    win(pct) { const L = this.L, t = TJT(), first = !t.pass[L.id]; if (first) { t.pass[L.id] = Date.now(); localStorage.setItem('qr.tjt', JSON.stringify(t)); }
+      const o = $('#tq'); if (o) o.querySelector('.tqc').innerHTML = `<div class="tqwin"><img src="../img/stamp.png" alt="Passed" class="thump"><h3>MashaAllah! You passed ${esc(L.t)}.</h3>
+        <p>You matched al-Husary in every example (last one ${pct}%).${first && PUPIL ? ' Your teacher will see your stamp in Fruitful Deeds and in your report.' : ''}</p><button class="mic" id="tqok">Done</button></div>`;
+      const ok = $('#tqok'); if (ok) ok.onclick = () => this.close(); }
+  };
+  function route() { stop(); if (T.L) { T.stopMic(); T.stopHim(); const o = $('#tq'); if (o) o.remove(); T.L = null; } const L = D.find((x) => x.id === location.hash.slice(1)); if (L && open(L)) lesson(L); else list(); }
   addEventListener('hashchange', route);
   fetch('lessons.json').then((r) => r.json()).then((j) => { D = j; route(); }).catch(() => { $('#main').innerHTML = '<div class="msg"><p>The lessons could not be loaded.</p><small>Check the internet and try again.</small></div>'; });
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
