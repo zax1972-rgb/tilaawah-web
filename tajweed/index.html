@@ -81,13 +81,13 @@ main{max-width:900px;margin:0 auto;padding:16px 14px 60px}
     const go = (j) => { let k = j; while (D[k] && !open(D[k])) k += j > i ? 1 : -1; if (D[k]) location.hash = D[k].id; };
     $('#prev').onclick = () => go(i - 1); $('#next').onclick = () => go(i + 1);
   }
-  // al-Husary's recitation, cut to just the words of the example (word times from Quran.com)
+  // al-Husary's recitation of the whole āyah, never cut (word times from Quran.com light the marks)
   const SURAH = {}; let au = null, tm = 0, tok = 0, all = false;
   async function info(s) {
     if (SURAH[s]) return SURAH[s];
     const r = await fetch(`https://api.qurancdn.com/api/qdc/audio/reciters/6/audio_files?chapter=${s}&segments=true`); const j = await r.json(), f = j.audio_files[0], seg = {};
-    for (const v of f.verse_timings || []) seg[+v.verse_key.split(':')[1]] = v.segments || [];
-    return (SURAH[s] = { url: f.audio_url, seg });
+    const vt = {}; for (const v of f.verse_timings || []) { const a = +v.verse_key.split(':')[1]; seg[a] = v.segments || []; vt[a] = [v.timestamp_from, v.timestamp_to]; }
+    return (SURAH[s] = { url: f.audio_url, seg, vt });
   }
   function stop() { tok++; clearInterval(tm); if (au) { au.onended = au.onerror = null; au.pause(); au = null; } document.querySelectorAll('.e.on').forEach((x) => x.classList.remove('on')); document.querySelectorAll('.e.go').forEach((x) => x.classList.remove('go'));
     all = false; const pa = $('#pall'); if (pa) { pa.classList.remove('on'); pa.textContent = '▶ Play all'; } }
@@ -98,9 +98,10 @@ main{max-width:900px;margin:0 auto;padding:16px 14px 60px}
     const marks = [...el.querySelectorAll('.q b')], light = (ms) => { for (const m of marks) if (!m.classList.contains('lit') && ms >= m._t) m.classList.add('lit'); };
     const next = () => { if (id !== tok) return; marks.forEach((m) => m.classList.add('lit')); el.classList.remove('on'); if (all && k + 1 < L.e.length) setTimeout(() => { if (id === tok) play(L, k + 1); }, 450); else stop(); };
     let I; try { I = await info(e.s); } catch (x) { I = null; } if (id !== tok) return;
-    const sg = I && I.seg[e.a], a0 = sg && sg.find((x) => x[0] === e.w0 + 1), a1 = sg && sg.find((x) => x[0] === e.w1 + 1);
-    if (I && a0 && a1) {
-      const from = Math.max(0, a0[1] - 80) / 1000, to = (a1[2] + 180) / 1000; au = new Audio(I.url); au.preload = 'auto';
+    const sg = I && I.seg[e.a], v0 = I && I.vt[e.a], v1 = I && I.vt[e.a + 1];
+    if (I && sg && v0) {
+      // from the very start of the āyah to the start of the next one (or the end of the surah), so nothing he says is cut
+      const from = Math.max(0, v0[0] - 120) / 1000, to = v1 ? (v1[0] - 30) / 1000 : 1e9; au = new Audio(I.url); au.preload = 'auto';
       // the moment each marked part is said: its word's start and end (Quran.com's word times), part-way along by where it sits in the word
       for (const m of marks) { const sgw = sg.find((x) => x[0] === e.w0 + 1 + +m.dataset.w); m._t = sgw ? sgw[1] + (sgw[2] - sgw[1]) * +m.dataset.p - 60 : 0; }
       au.onloadedmetadata = () => { if (id !== tok) return; try { au.currentTime = from; } catch (x) {} au.play().catch(() => {}); };

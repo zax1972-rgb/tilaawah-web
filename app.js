@@ -1835,7 +1835,7 @@ async function tbPlay(ex, el) {
   const id = TB.id, [g, i0, i1] = ex, w = W[firstK(g)];
   TB.el = el; el.classList.add('on');
   const done = () => { if (id === TB.id) tbStop(); };
-  const info = await tbInfo(w.s); if (id !== TB.id) return;
+  const info = null;                                 // examples are whole short āyahs: always the whole recording, never cut
   const sg = info && info.t.seg && info.t.seg[w.a - 1], a0 = sg && sg.find((x) => x[0] === i0 + 1), a1 = sg && sg.find((x) => x[0] === i1 + 1);
   if (info && info.url && a0 && a1) {                // just the words of the example
     const au = TB.a = new Audio(info.url), from = Math.max(0, a0[1] - 80) / 1000, to = (a1[2] + 180) / 1000;
