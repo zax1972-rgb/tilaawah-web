@@ -115,8 +115,8 @@ h2{margin:22px 0 8px;font-size:17px;font-weight:800;color:var(--pu)}h2:first-chi
       pr.onaudioprocess = (ev) => { if (!this.rec) return; const x = ev.inputBuffer.getChannelData(0); this.pcm.push(new Float32Array(x)); let s = 0; for (const v of x) s += v * v; const r = Math.sqrt(s / x.length);
         const L = $('.tz .lvl b'); if (L) L.style.width = Math.min(100, Math.sqrt(r) * 260) + '%';
         if (this.n++ < 4) { this.floor += r / 4; return; } const th = Math.max(0.01, this.floor * 3);
-        if (r > th) { this.spoke = true; this.quiet = 0; } else if (this.spoke && (this.quiet += x.length / ac.sampleRate) > 1.4) this.finish();
-        if (performance.now() - t0 > 30000) this.finish(); };
+        if (r > th) { this.spoke = true; this.quiet = 0; } else if (this.spoke && (this.quiet += x.length / ac.sampleRate) > 2.4) this.finish();
+        if (performance.now() - t0 > 40000) this.finish(); };
       this.pr = pr; },
     stopMic() { this.rec = false; try { this.pr && this.pr.disconnect(); } catch (e) {} try { if (this.ac && this.ac.state !== 'closed') this.ac.close().catch(() => {}); } catch (e) {} },
     async finish() {
@@ -125,15 +125,17 @@ h2{margin:22px 0 8px;font-size:17px;font-weight:800;color:var(--pu)}h2:first-chi
       this.draw('Checking…', ' ');
       const n = chunks.reduce((a, c) => a + c.length, 0), all = new Float32Array(n); let o = 0; for (const c of chunks) { all.set(c, o); o += c.length; }
       const oc = new OfflineAudioContext(1, Math.ceil(n * 16000 / sr), 16000), ab = oc.createBuffer(1, n, sr); ab.copyToChannel(all, 0); const bs = oc.createBufferSource(); bs.buffer = ab; bs.connect(oc.destination); bs.start();
-      const a16 = (await oc.startRendering()).getChannelData(0).slice(0, 16000 * 30);
+      let a16 = (await oc.startRendering()).getChannelData(0); { let pk = 0; for (let i = 0; i < a16.length; i++) pk = Math.max(pk, Math.abs(a16[i]));
+        let a = 0, b = a16.length - 1; const th = pk * 0.06; while (a < b && Math.abs(a16[a]) < th) a++; while (b > a && Math.abs(a16[b]) < th) b--;
+        a16 = a16.slice(Math.max(0, a - 4800), Math.min(a16.length, b + 6400)).slice(0, 16000 * 30); }
       // the duaa is scored against itself and two other duaas of a similar length: it passes only if it is the best fit, and a close one
       const me = duaaText(this.d), others = D.filter((x) => x.id !== this.d.id).map(duaaText).filter((t) => t && t !== me)
         .sort((x, y) => Math.abs(x.length - me.length) - Math.abs(y.length - me.length)).slice(0, 2), cands = [me, ...others];
       const res = await new Promise((ok) => { const id = ++this.id; this.cb[id] = ok; this.w.postMessage({ type: 'check', id, audio: a16, cands }, [a16.buffer]); });
       if (!this.on) return;
       let st = 5; try { st = Math.min(10, Math.max(1, +((JSON.parse(localStorage.getItem('qr.vr')) || {}).st || 5))); } catch (e) {}
-      const margin = 1.8 - (st - 1) * 0.18, s0 = res.scores[0], best = res.scores.every((v, i) => i === 0 || s0 >= v + 0.05);
-      const ok = !res.error && best && s0 >= res.free - margin && s0 >= -(0.6 + margin);
+      const margin = 2.7 - (st - 1) * 0.2, s0 = res.scores[0], best = res.scores.every((v, i) => i === 0 || s0 > v);   // more forgiving: it only has to fit this duaa better than the others
+      const ok = !res.error && best && s0 >= res.free - margin && s0 >= -(1.2 + margin);
       if (!ok) { this.streak = 0; return this.draw('Not quite — start again from the beginning.', 'You need three right in a row. Listen to it again if you are not sure.', true); }
       this.streak++;
       if (this.streak < 3) return this.draw(`Well done! ✓ ${this.streak} of 3.`, 'Say it again from the beginning.');
