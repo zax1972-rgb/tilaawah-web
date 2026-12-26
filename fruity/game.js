@@ -98,7 +98,7 @@ const NASHEEDS = [
   { f: 'nasheeds/n2.mp3', n: 'Sharab al-Hub' },
   { f: 'nasheeds/n3.mp3', n: 'Enta Malaak' },
   { f: 'nasheeds/n4.mp3', n: 'al-Misk Faah' },
-  { f: 'nasheeds/n5.mp3', n: 'Nasheed 5' }
+  { f: 'nasheeds/n5.mp3', n: 'Nasheed 5' }, { f: 'nasheeds/n6.mp3', n: 'Emsah Dmo‘ak' }, { f: 'nasheeds/n7.mp3', n: 'Zalzil' }, { f: 'nasheeds/n8.mp3', n: 'Shahid' }, { f: 'nasheeds/n9.mp3', n: 'Sanookhoot' }, { f: 'nasheeds/n10.mp3', n: 'Matahat al-Hayah' }, { f: 'nasheeds/n11.mp3', n: 'Aneen' }, { f: 'nasheeds/n12.mp3', n: 'Ramadan Ahlan' }
 ];
 SAVE.nm = Object.assign({ sel: 'shuffle', vol: 0.5 }, SAVE.nm || {});
 const NA = new Audio(); NA.preload = 'none'; let naIdx = -1, naDuck = 1, naDuckT = null;
