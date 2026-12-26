@@ -416,7 +416,7 @@ async function psLoad(force) {   // this pupil's passes, copied onto their Schoo
   if (!force && Date.now() - store.get('psAt', 0) < 20 * 60000) return;
   store.set('psAt', Date.now());
   try { const k = fsO(await fsReq('kid', 'GET', `/classes/${CLS.cid}/students/${CLS.sid}`)); const v = k.ps ? JSON.parse(k.ps) : null;
-    if (JSON.stringify(v) !== JSON.stringify(PS)) { PS = v; store.set('passes', v); psBuild(); if (IMGM()) paint13(); if (rvLocked()) { rvSync(); if ($('#sPlan') && $('#sPlan').classList.contains('open')) showRv(); } } } catch (e) {}
+    if (JSON.stringify(v) !== JSON.stringify(PS)) { PS = v; store.set('passes', v); psBuild(); MKS = new Set((((v && v.mk) || {}).m || []).map(String)); if (!IMGM()) paint(); if (IMGM()) paint13(); if (rvLocked()) { rvSync(); if ($('#sPlan') && $('#sPlan').classList.contains('open')) showRv(); } } } catch (e) {}
 }
 function psPaint(p, a, b, front, box, mw, H) {
   if (!PSG) psBuild(); if (!PSG || (!PSG.m.size && !PSG.r.size && PSG.mt < 0 && PSG.rt < 0)) return '';
