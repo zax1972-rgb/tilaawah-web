@@ -96,14 +96,16 @@ document.getElementById('zi').onclick=()=>setZ(zoom+.15);
 document.getElementById('zo').onclick=()=>setZ(zoom-.15);
 document.getElementById('stop').onclick=stopAll;
 document.addEventListener('keydown',e=>{if(e.key==='Escape')stopAll()});
-</script><script src="../reading.js"></script><script src="qgames.js"></script><script src="../passes.js"></script><script src="../diary.js"></script>
+</script><script src="../mark.js"></script><script src="../reading.js"></script><script src="qgames.js"></script><script src="../passes.js"></script><script src="../diary.js"></script>
 <script>fetch("diary.json").then(r=>r.json()).then(spots=>Diary.init({book:"qd",spots,pages:()=>[...document.querySelectorAll(".page")].map(el=>({id:el.id,el}))})).catch(()=>{});</script>
-<script>Passes.init({ty:"q",absLabel:true,
+<script>/* a Qaaidah box: page and box number (in the page's order), as in Fruitful Deeds */
+const qBox=(pg,bx)=>{const sec=document.getElementById('p'+pg);return sec?sec.querySelectorAll('.hs')[Math.max(0,(bx||1)-1)]:null};
+Passes.init({ty:"q",absLabel:true,target:(ps)=>{const t=(ps.tg||{}).q;return t?qBox(t.pg,t.bx):null},
   items:()=>[...document.querySelectorAll('.page')].flatMap(sec=>[...sec.querySelectorAll('.hs')]),
   posOf:(t)=>{const pg=+t.a[0]||1,bx=+t.a[1]||0;let n=0;for(const sec of document.querySelectorAll('.page')){const hs=sec.querySelectorAll('.hs'),k=+sec.id.slice(1);if(k<pg){n+=hs.length;continue}if(k===pg)return n+(bx>0?Math.min(bx,hs.length):hs.length)-1;break}return n-1},
   labelAt:(t)=>document.getElementById('p'+(+t.a[0]||1))});</script>
 <script>/* the teacher's stamp in the "Pass Stamp" box of every page passed */
-(function(){let ps=null;try{ps=JSON.parse(localStorage.getItem('qr.passes'))}catch(e){}
+(function(){let ps=null;try{ps=window.psData()}catch(e){}
 const T=(ps&&Array.isArray(ps.t)?ps.t:[]).filter(x=>x[0]==='q').map(x=>({d:x[1],by:x[2],pg:+x[3]||0,bx:+x[4]||0,c:x[5]||''}));if(!T.length)return;
 const done=(t)=>{const sec=document.getElementById('p'+t.pg);const n=sec?sec.querySelectorAll('.hs').length:0;return !t.bx||t.bx>=n};
 let far=0;for(const t of T){const f=done(t)?t.pg:t.pg-1;if(f>far)far=f}
@@ -112,6 +114,11 @@ fetch('stamp.json').then(r=>r.json()).then(B=>{Passes.comments({units:()=>{const
   // only the boxes the recogniser can check are highlighted (not single letters and short sounds)
   seq:()=>[...document.querySelectorAll('.page')].flatMap(sec=>ordered(sec)).filter(b=>Reading.raw&&Reading.raw[b.dataset.k]),
   startAt:()=>{let best=null,bv=0;for(const sec of document.querySelectorAll('.page')){const r=sec.getBoundingClientRect(),v=Math.min(r.bottom,innerHeight)-Math.max(r.top,60);if(v>bv){bv=v;best=sec}}const s=(Reading.seq||[]).filter(b=>best&&best.contains(b));return s[0]||null}});document.getElementById("rdMount").replaceWith(...document.getElementById("rdMount").childNodes);</script>
+<script>/* mistakes marked by the teacher (red), and marking from Fruitful Deeds */
+Mark.init({book:'q',title:'Qaaidah',
+  hit:(e)=>{const b=e.target.closest&&e.target.closest('.page .hs');if(!b)return null;const sec=b.closest('.page'),pg=+sec.id.slice(1),hs=[...sec.querySelectorAll('.hs')],i=hs.indexOf(b)+1;
+    return{key:pg+'.'+i,el:b,label:'page '+pg+', box '+i,passLabel:'page '+pg+' (the whole page, stamped)',pass:{pg,bx:0},target:{pg,bx:i}}},
+  paint:(mk,tk)=>{for(const b of document.querySelectorAll('.page .hs')){const sec=b.closest('.page'),i=[...sec.querySelectorAll('.hs')].indexOf(b)+1,k=sec.id.slice(1)+'.'+i;b.classList.toggle('mkX',mk.has(k));b.classList.toggle('mkT',k===tk&&!!window.FDM)}}});</script>
 <script src="../celebrate.js"></script>
 <script src="../daygoal.js"></script>
 </body></html>

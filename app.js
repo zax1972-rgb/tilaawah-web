@@ -11,7 +11,7 @@ let plan = { days: 7, start: null, done: {}, marks: true, mzStart: 2, mzShow: tr
 const LW = 16, LH = 1.62;           // line width / height in em (measured from the QPC fonts)
 const store = {
   get(k, d) { try { const v = localStorage.getItem('qr.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('qr.' + k, JSON.stringify(v)); } catch (e) {} }
+  set(k, v) { if (window.FDM) return; try { localStorage.setItem('qr.' + k, JSON.stringify(v)); } catch (e) {} }   // marking a pupil's mushaf from Fruitful Deeds: nothing of this device's own is changed
 };
 
 // ---------- data ----------
@@ -26,9 +26,10 @@ const SCAN_FIRST = false;         // personal builds (phone and Windows): open o
 const opt = Object.assign({ wordTap: EDITION === 'school', vrec: 'Husary_128kbps', vloop: 1, engine: 'model', quality: 'accurate', device: 'auto', sens: 10, dots: true, turn: true, spread: true, full: true, theme: 'cream', custom: null, mushaf: 'print', trans: false, view: 'auto', locate: true, edges: true, shade: true, flip: true, paperK: 5, edgeC: null, shadeC: null, pray: { city: 'London', method: 'MWL', asr: 'std', high: 'angle' }, mode: 'hide' }, store.get('opt', {}));
 if (SCAN_FIRST && !store.get('scanFirst')) opt.mushaf = 'scan';   // the complete scan arrived: open on it (once it is really there)
 // the printed 15-line pages (print/) are their own mushaf style; "My mushaf" (scan/) is a personal scan
-if (PRINT15 && opt.mushaf === 'scan') opt.mushaf = 'print';           // printed-pages editions: the printed pages used to live in scan/
+if (PRINT15 && opt.mushaf === 'scan') opt.mushaf = 'print';
+if (window.FDM) { opt.mushaf = 'diary'; opt.mode = 'follow'; opt.trans = false; }   // marking a pupil's mushaf: the school's diary pages, all text showing           // printed-pages editions: the printed pages used to live in scan/
 if (!store.get('printFirst') && opt.mushaf === '15') opt.mushaf = 'print';   // open on the printed pages once; the font pages stay a choice
-let page = store.get('page', 1);          // page currently shown (right-hand page in a spread)
+let page = window.FDM ? (+sessionStorage.getItem('fd.markPage') || +window.FDM.page || 1) : store.get('page', 1);          // page currently shown (right-hand page in a spread)
 let ptr = 0;                              // index into E: next word to recite
 let wst;                                  // per-word state 0 none 1 heard 2 unclear 3 hint 4 skipped-by-tap
 let lastHeardW = -1;
@@ -336,7 +337,7 @@ function header() {
   $('#wInfo').textContent = `Juz ${juzOfPage(shown[0])} · Page ${shown.map(PN).join('–')}`;
 }
 // ---- passes from Fruitful Deeds: light green with the date and teacher, and a flashing marker for next time ----
-let PS = store.get('passes', null), PSG = null;
+let PS = window.FDM ? (window.FDM.ps || null) : store.get('passes', null), PSG = null;
 const psDate = (d) => { try { return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); } catch (e) { return d; } };
 function psBuild() {
   PSG = { m: new Map(), r: new Map(), mt: -1, rt: -1 };
@@ -346,6 +347,7 @@ function psBuild() {
     if (x[6]) { const k = firstK(info.g1); if (k >= 0 && W[k]) { PSG.cm = PSG.cm || {}; PSG.cm[W[k].p] = x[6]; } } }
   if (PS.mt && VOFF[PS.mt[0]]) PSG.mt = VOFF[PS.mt[0]] + Math.max(1, PS.mt[1]) - 1;
   if (PS.rt && VOFF[PS.rt[0]]) PSG.rt = VOFF[PS.rt[0]] + Math.max(1, PS.rt[1]) - 1;
+  const T = PS.tg && PS.tg.m; if (T && VOFF[T.s]) { PSG.mt = -1; PSG.rt = VOFF[T.s] + Math.max(1, T.a) - 1; }   // the teacher's own next target (Fruitful Deeds)
 }
 // a whole surah passed at school (memorised or recited, in one or more tests): the date it was completed, else ''
 function psSurah(s) {
@@ -410,7 +412,7 @@ function psPage(p) {   // the date the last āyah on page p was passed, if all o
   try { return new Date(last).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return last; }
 }
 async function psLoad(force) {   // this pupil's passes, copied onto their SchoolTilaawah record by Fruitful Deeds
-  if (!CLS.cid || !CLS.sid || !FBS.kid) return;
+  if (window.FDM) return; if (!CLS.cid || !CLS.sid || !FBS.kid) return;
   if (!force && Date.now() - store.get('psAt', 0) < 20 * 60000) return;
   store.set('psAt', Date.now());
   try { const k = fsO(await fsReq('kid', 'GET', `/classes/${CLS.cid}/students/${CLS.sid}`)); const v = k.ps ? JSON.parse(k.ps) : null;
@@ -437,6 +439,26 @@ function psPaint(p, a, b, front, box, mw, H) {
   }
   return h;
 }
+// mistakes marked by the teacher in Fruitful Deeds (word numbers), shown in red; in the marking frame the teacher marks them
+let MKS = new Set();
+setTimeout(function mkStart() {
+  if (!window.Mark || !W.length) return setTimeout(mkStart, 400);
+  MKS = window.Mark.marks('m');
+  const at = window.FDM && window.FDM.book === 'm' && !sessionStorage.getItem('fd.markPage') && window.FDM.at;   // open where the pupil has reached
+  if (at && VOFF[at.s]) { const k = firstK(VOFF[at.s] + Math.max(1, at.a) - 1); if (k >= 0 && W[k]) goPage(W[k].p); }
+  window.Mark.init({ book: 'm', title: "Qur'an",
+    hit: (e) => { if (!e.target.closest || e.clientX == null) return null; let k = -1;   // the page under the finger (layers for turning pages can sit on top)
+      const im = [...book.querySelectorAll('.img13')].find((pe) => { const r = pe.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; });
+      if (im && IMGM()) k = wordAt13(im, e); else { const w = (document.elementsFromPoint(e.clientX, e.clientY) || []).map((x) => x.closest && x.closest('#book .w')).find(Boolean); if (w) k = +w.dataset.k; }
+      if (k < 0 || !W[k] || !W[k].s) return null; const sN = W[k].s, a = W[k].v - VOFF[sN] + 1;
+      return { key: k, label: `${NAMES[sN - 1]} ${a}`, pass: { s: sN, b: a }, target: { s: sN, a } }; },
+    passForm: (h, ps) => { const sN = h.pass.s, last = (ty) => Math.max(0, ...((ps.t || []).filter((x) => x[0] === ty && +x[3] === sN).map((x) => +x[5] || 0))), from = (ty) => Math.min(h.pass.b, last(ty) + 1 || 1);
+      return `<label>Which test</label><select id="mkTy" onchange="var i=document.getElementById('mkA');i.value=this.value==='memo'?i.dataset.m:i.dataset.r"><option value="recit">Qur'an reading (recitation)</option><option value="memo">Memorisation</option></select>
+        <label>From āyah (${NAMES[sN - 1]})</label><input type="number" id="mkA" min="1" max="${h.pass.b}" value="${from('r')}" data-r="${from('r')}" data-m="${from('m')}">`; },
+    passRead: (sh, h) => { const ty = sh.querySelector('#mkTy').value, a = Math.max(1, Math.min(h.pass.b, +sh.querySelector('#mkA').value || 1)); return { ty, s: h.pass.s, a, b: h.pass.b }; },
+    paint: (mk) => { MKS = mk; if (book) paint(); } });
+}, 300);
+if (window.FDM) setInterval(() => { try { sessionStorage.setItem('fd.markPage', String(page)); } catch (e) {} }, 1500);   // a reload (after a pass) comes back to the same page
 function paint13() {
   const M = IMGM(), front = ptr < E.length ? E[ptr] : W.length, curV = lastHeardW >= 0 ? W[lastHeardW].v : -1, H = M.H, mw = M.w, NL = M.L || 13;
   for (const pe of book.querySelectorAll('.img13')) {
@@ -474,6 +496,7 @@ function paint13() {
       if (playK >= a && playK < b && mw[4 * playK + 1]) h += box(mw[4 * playK + 2], mw[4 * playK + 3], mw[4 * playK + 1], 'cur', 6);
       if (lastHeardW >= a && lastHeardW < b) h += box(mw[4 * lastHeardW + 2], mw[4 * lastHeardW + 3], mw[4 * lastHeardW + 1], 'cur', 6);
     }
+    if (MKS.size) for (let k = a; k < b; k++) if (MKS.has(String(k)) && mw[4 * k + 1]) h += box(mw[4 * k + 2] - 3, mw[4 * k + 3] + 3, mw[4 * k + 1], 'mkx', 2);   // mistakes the teacher marked
     h += psPaint(p, a, b, front, box, mw, H) + diaryHTML(p);
     pe.querySelector('.ov').innerHTML = h;
   }
@@ -508,6 +531,7 @@ function paint() {
     if (MM.on && MM.r) { if (W[k].v < MM.r[0] || W[k].v > MM.r[1]) { } else if (MM.blank && wst[k] !== 1) c += ' mmIn'; }   // blank until recited correctly
     if (playG >= 0 && W[k].v === playG) c += ' pl';
     if (TRM.on && W[k].v === TRM.g) c += ' trm';
+    if (MKS.has(String(k))) c += ' mkX';
     if (el.className !== c) el.className = c;
   }
   if (TRANS()) { trHide(); trFollow(); }
@@ -4832,7 +4856,7 @@ async function pictureData(file, max, ink) {
 }
 // --- first opening: who is using the app? ---
 function roleAsk(force) {
-  if (EDITION !== 'school' || (opt.role && !force)) return;
+  if (EDITION !== 'school' || (opt.role && !force) || window.FDM) return;   // (not while a teacher marks a pupil's mushaf)
   clsDlg(`<h3 style="text-align:center">Assalamu alaykum — who are you?</h3>
     <div class="roles"><button class="role" data-r="teacher"><span class="rLogo"><img src="img/school-logo.png" alt="Noor Ul Islam Primary School logo"><i>👳</i></span><b>Are you a teacher at Noor Ul Islam Primary School?</b><small>Sign in, then see the school menu</small></button>
     <button class="role" data-r="student"><span class="rLogo"><img src="img/school-logo.png" alt="Noor Ul Islam Primary School logo"><i><img class="bag" src="img/bag.png" alt=""></i></span><b>Are you a student at Noor Ul Islam Primary School?</b><small>Type your class code, then see the school menu</small></button>

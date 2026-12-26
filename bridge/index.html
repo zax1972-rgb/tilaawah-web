@@ -66,14 +66,15 @@ P.forEach(p=>{const first=!seen[p.words];seen[p.words]=1;
  s.append(g);main.append(s);
  if(first){const a=document.createElement("a");a.href="#p"+p.page;a.textContent=NAMES[p.words]+" words";nav.append(a)}});
 
-</script><script src="../reading.js"></script><script src="../passes.js"></script><script src="../diary.js"></script>
+</script><script src="../mark.js"></script><script src="../reading.js"></script><script src="../passes.js"></script><script src="../diary.js"></script>
 <script>Diary.init({book:"br",side:true,pages:()=>[...document.querySelectorAll("main section[id]")].map(el=>({id:el.id,el}))});</script>
-<script>Passes.init({ty:"b",
+<script>const bCell=(pg,i)=>{const sec=document.getElementById('p'+pg);return sec?sec.querySelectorAll('.cell')[Math.max(0,(i||1)-1)]:null};
+Passes.init({ty:"b",target:(ps)=>{const t=(ps.tg||{}).b;return t?bCell(t.pg,t.i):null},
   items:()=>[...document.querySelectorAll('.cell')],
   posOf:(t)=>{const n=parseInt(t.a[0])||0;const secs=[...document.querySelectorAll('section.w'+(n-1))];if(!secs.length)return -1;const last=secs[secs.length-1].querySelectorAll('.cell');return [...document.querySelectorAll('.cell')].indexOf(last[last.length-1])},
   labelAt:(t)=>{const n=parseInt(t.a[0])||0,sec=document.querySelector('section.w'+(n-1));return sec&&sec.querySelector('.top h2')}});</script>
 <script>/* the teacher's stamp on every section passed */
-(function(){let ps=null;try{ps=JSON.parse(localStorage.getItem('qr.passes'))}catch(e){}
+(function(){let ps=null;try{ps=window.psData()}catch(e){}
 const T=(ps&&Array.isArray(ps.t)?ps.t:[]).filter(x=>x[0]==='b').map(x=>({d:x[1],by:x[2],n:parseInt(x[3])||0,c:x[4]||''}));if(!T.length)return;
 Passes.comments({units:()=>{const last={};for(const t of T)if(t.c&&(!last[t.n]||String(t.d)>=String(last[t.n].d)))last[t.n]=t;return Object.values(last).map(t=>{const el=document.querySelector('section.w'+(t.n-1)+' .top');return el?{el,c:t.c,d:t.d,by:t.by}:null}).filter(Boolean)}});
 const far=Math.max(...T.map(t=>t.n));
@@ -81,6 +82,11 @@ Passes.stamps({units:()=>{const u=[];for(let n=1;n<=far;n++){const hit=T.filter(
 <script>Reading.init({book:"br",name:"Bridge",mount:document.getElementById("rdMount"),refs:"vref.json",raw:"vraw.json",
   seq:()=>[...document.querySelectorAll('.cell')],
   startAt:()=>{const cs=[...document.querySelectorAll('.cell')];return cs.find(c=>{const r=c.getBoundingClientRect();return r.top>110&&r.bottom<innerHeight})||cs[0]}});document.getElementById("rdMount").replaceWith(...document.getElementById("rdMount").childNodes);</script>
+<script>/* mistakes marked by the teacher (red), and marking from Fruitful Deeds */
+Mark.init({book:'b',title:'Bridge to Quraan',
+  hit:(e)=>{const c=e.target.closest&&e.target.closest('section .cell');if(!c)return null;const sec=c.closest('section'),pg=+sec.id.slice(1),i=[...sec.querySelectorAll('.cell')].indexOf(c)+1,n=(parseInt(sec.className.replace(/\D+/g,''))||1)+1;
+    return{key:pg+'.'+i,el:c,label:'Fluency in '+n+' words (page '+pg+')',passLabel:'Fluency in '+n+' words (the whole section, stamped)',pass:{lv:n+' words'},target:{pg,i}}},
+  paint:(mk,tk)=>{for(const c of document.querySelectorAll('section .cell')){const sec=c.closest('section'),i=[...sec.querySelectorAll('.cell')].indexOf(c)+1,k=sec.id.slice(1)+'.'+i;c.classList.toggle('mkX',mk.has(k));c.classList.toggle('mkT',k===tk&&!!window.FDM)}}});</script>
 <script src="../celebrate.js"></script>
 <script src="../daygoal.js"></script>
 </body></html>

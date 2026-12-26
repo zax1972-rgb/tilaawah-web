@@ -13,7 +13,7 @@
     const log = getLog(), k = today(), d = log[k] || (log[k] = { t: 0, v: [] });
     d.t = (d.t || 0) + n; d[book] = (d[book] || 0) + n;
     const nw = new Date(), mi = nw.getHours() * 60 + nw.getMinutes(); d.mn = d.mn || []; if (!d.mn.includes(mi)) d.mn.push(mi);   // the minutes read in, so two devices reading at once count once
-    try { localStorage.setItem('qr.log', JSON.stringify(log)); } catch (e) {}
+    if (window.FDM) return; try { localStorage.setItem('qr.log', JSON.stringify(log)); } catch (e) {}   // a teacher marking a pupil's book isn't reading time
   }
   const todayOf = (book) => { const d = getLog()[today()] || {}; return { book: d[book] || 0, all: d.t || 0 }; };
   const fmt = (s) => { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
@@ -277,7 +277,7 @@
         let L = {}; try { L = JSON.parse(localStorage.getItem('qr.pglog')) || {}; } catch (e) {}
         const b = L[this.book] || (L[this.book] = {}), k = today();
         for (const pg in this.pgPend) { const d = b[pg] || (b[pg] = {}); d[k] = (d[k] || 0) + this.pgPend[pg]; }
-        this.pgPend = {}; try { localStorage.setItem('qr.pglog', JSON.stringify(L)); } catch (e) {}
+        this.pgPend = {}; if (!window.FDM) try { localStorage.setItem('qr.pglog', JSON.stringify(L)); } catch (e) {}
         try { dispatchEvent(new Event('reading-diary')); } catch (e) {}
       }
     },

@@ -23,6 +23,7 @@
   const load = () => { try { return JSON.parse(localStorage.getItem('qr.pglog')) || {}; } catch (e) { return {}; } };
   window.Diary = {
     init(o) {
+      if (window.FDM) return;   // marking a pupil's book in Fruitful Deeds: this device's diary isn't theirs
       this.o = o; const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
       this.draw(); try { document.fonts.load('20px KidHand').then(() => this.draw()); } catch (e) {} addEventListener('reading-diary', () => this.draw()); addEventListener('resize', () => this.draw());
       document.addEventListener('visibilitychange', () => { if (!document.hidden) this.draw(); });

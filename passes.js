@@ -16,6 +16,8 @@
 .psCm.on::before{content:none}
 .psStampBg{position:absolute;z-index:3;background:rgba(255,255,255,.82);pointer-events:none}
 .psStamp{position:absolute;z-index:4;pointer-events:none;mix-blend-mode:multiply;opacity:.88;object-fit:contain;filter:saturate(1.1)}
+.psSD{position:absolute;z-index:5;display:flex;align-items:center;justify-content:center;font-family:KidHand,'Segoe Print','Comic Sans MS',cursive;color:#1f3c96;font-weight:700;pointer-events:none;line-height:1}
+.psSD.b{right:14px;top:196px;width:128px;height:22px;font-size:15px}
 .psStampB{position:absolute;right:14px;top:64px;width:128px;z-index:4;pointer-events:none;mix-blend-mode:multiply;opacity:.88}
 @keyframes psGo{0%,100%{box-shadow:0 0 0 0 rgba(255,138,0,.7)}50%{box-shadow:0 0 0 10px rgba(255,138,0,0)}}`;
   const date = (d) => { try { return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); } catch (e) { return d; } };
@@ -40,16 +42,17 @@
         if (getComputedStyle(u.el).position === 'static') u.el.style.position = 'relative';
         const im = document.createElement('img'); im.src = STAMP; im.alt = 'Passed'; im.title = 'Passed' + (u.d ? ' ' + date(u.d) : '');
         const rot = ((i * 37) % 13) - 6;
-        if (u.box) { const [l, t, w, h] = u.box, bg = document.createElement('div'); bg.className = 'psStampBg'; bg.style.cssText = `left:${l + 0.25}%;top:${t + 0.2}%;width:${w - 0.5}%;height:${h - 0.4}%`; u.el.appendChild(bg); im.className = 'psStamp'; im.style.cssText = `left:${l + w * 0.04}%;top:${t + h * 0.06}%;width:${w * 0.92}%;height:${h * 0.88}%;transform:rotate(${rot}deg)`; }
-        else { im.className = 'psStampB'; im.style.transform = `rotate(${rot}deg)`; }
+        if (u.box) { const [l, t, w, h] = u.box, bg = document.createElement('div'); bg.className = 'psStampBg'; bg.style.cssText = `left:${l + 0.25}%;top:${t + 0.2}%;width:${w - 0.5}%;height:${h - 0.4}%`; u.el.appendChild(bg); im.className = 'psStamp'; im.style.cssText = `left:${l + w * 0.04}%;top:${t + h * 0.04}%;width:${w * 0.92}%;height:${h * (u.d ? 0.72 : 0.88)}%;transform:rotate(${rot}deg)`;
+          if (u.d) { const dt = document.createElement('div'); dt.className = 'psSD'; dt.textContent = date(u.d); dt.style.cssText = `left:${l}%;top:${t + h * 0.76}%;width:${w}%;height:${h * 0.22}%;font-size:${Math.max(9, u.el.clientHeight * h / 100 * 0.17)}px`; u.el.appendChild(dt); } }
+        else { im.className = 'psStampB'; im.style.transform = `rotate(${rot}deg)`; if (u.d) { const dt = document.createElement('div'); dt.className = 'psSD b'; dt.textContent = date(u.d); u.el.appendChild(dt); } }
         u.el.appendChild(im);
       });
     },
     init(o) {
-      let ps = null; try { ps = JSON.parse(localStorage.getItem('qr.passes')); } catch (e) {}
+      let ps = null; try { ps = window.psData ? window.psData() : JSON.parse(localStorage.getItem('qr.passes')); } catch (e) {}
       const tests = (ps && Array.isArray(ps.t) ? ps.t : []).filter((x) => x[0] === o.ty).map((x) => ({ d: x[1], by: x[2], a: x.slice(3) }));
-      if (!tests.length) return;
       const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+      if (!tests.length) { const t = o.target && o.target(ps); if (t) { t.classList.add('psGo'); if (getComputedStyle(t).position === 'static') t.style.position = 'relative'; } return; }
       const items = o.items(); let far = -1; const pos = tests.map((t) => { const p = o.posOf(t); if (p > far) far = p; return p; });
       for (let i = 0; i <= far && i < items.length; i++) items[i].classList.add('psOk');
       tests.forEach((t) => { const at = o.labelAt(t); if (!at) return; const l = document.createElement('span'); l.className = 'psLbl' + (o.absLabel ? ' abs' : ''); l.textContent = `✓ Passed ${date(t.d)}${t.by ? ' · ' + t.by : ''}`; if (o.absLabel) { const old = at.querySelector(':scope > .psLbl'); if (old) old.remove(); at.appendChild(l); } else at.appendChild(l); });
@@ -60,7 +63,7 @@
       const base = before || (inWin.length > 1 ? inWin[0] : null);
       const from = base ? base.p : -1, t0 = base ? base.t : (inWin[0] || ord[ord.length - 1]).t - 7 * day;
       const per = Math.max(1, Math.round((lastP - from) / Math.max(1, (Date.now() - t0) / (7 * day))));
-      const go = items[Math.min(items.length - 1, lastP + per)];
+      let go = items[Math.min(items.length - 1, lastP + per)]; if (o.target) { const t = o.target(ps); if (t) go = t; }   // the teacher's own next target, set in Fruitful Deeds
       if (go && lastP + 1 < items.length) { go.classList.add('psGo'); if (getComputedStyle(go).position === 'static') go.style.position = 'relative'; }
     }
   };

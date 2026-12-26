@@ -165,6 +165,7 @@ body.full.rail #mic{width:60px;height:60px}
 [data-theme=dark] .img13 img{filter:invert(1) brightness(.92);mix-blend-mode:screen}
 .img13 .ov{position:absolute;inset:0;pointer-events:none}
 .img13 .ov i{position:absolute;display:block}
+.img13 .ov i.mkx{box-shadow:inset 0 0 0 2px #e0242c;background:rgba(224,36,44,.13);border-radius:6px}
 .img13 .ov i.pm{background:rgba(150,215,155,.14);mix-blend-mode:multiply;border-radius:4px}.img13 .ov i.pr{background:rgba(170,222,160,.12);mix-blend-mode:multiply;border-radius:4px}
 @font-face{font-family:KidHand;src:url(fonts/kidhand.woff2) format('woff2');font-display:swap}
 .page.img13{container-type:inline-size}
@@ -1913,6 +1914,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
 <div class="toast" id="toast"></div>
 <script src="celebrate.js"></script>
 <script src="daygoal.js"></script>
+<script src="mark.js"></script>
 <script src="sync.js"></script>
 <!-- GoatCounter: counts visits to the menu page (no cookies, nothing personal). Only on the website, not inside the Android app -->
 <script>if (/\.github\.io$/.test(location.hostname)) { window.goatcounter = { path: '/tilaawah-web/menu' }; fetch('https://zax1972.goatcounter.com/counter/' + encodeURIComponent('/tilaawah-web/menu') + '.json').then((r) => r.ok ? r.json() : null).then((j) => { const el = document.getElementById('hubCount'); if (j && j.count && el) { el.textContent = '👁️ ' + j.count + ' visits to this page'; el.hidden = false; } }).catch(() => {}); const g = document.createElement('script'); g.async = true; g.src = 'https://gc.zgo.at/count.js'; g.dataset.goatcounter = 'https://zax1972.goatcounter.com/count'; document.head.appendChild(g); }</script>
