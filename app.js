@@ -4229,11 +4229,21 @@ async function fbTok(k) {             // 'kid' = this phone's anonymous student 
 const fsV = (v) => typeof v === 'number' ? { integerValue: String(Math.round(v)) } : typeof v === 'boolean' ? { booleanValue: v } : { stringValue: String(v) };
 const fsF = (o) => { const f = {}; for (const k in o) f[k] = fsV(o[k]); return { fields: f }; };
 const fsO = (d) => { const o = { id: d.name.split('/').pop() }; for (const [k, v] of Object.entries(d.fields || {})) o[k] = 'integerValue' in v ? +v.integerValue : 'booleanValue' in v ? v.booleanValue : 'doubleValue' in v ? v.doubleValue : v.stringValue; return o; };
+// The free Firebase plan allows 50,000 reads a day for the whole madrasah (140 pupils). Each device keeps to its own share:
+// a pupil's device 250 reads a day, a teacher's sign-in 2,500. Past that, screens show what was saved and update the next day
+// (sending reading and marks – writes – still works).
+const RB = { kid: 250, tch: 2500 };
+function rbDay() { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }
+function rbGet() { let b = {}; try { b = JSON.parse(localStorage.getItem('qr.rb') || '{}') || {}; } catch (e) {} if (b.d !== rbDay()) b = { d: rbDay() }; return b; }
+function rbAdd(k, n) { const b = rbGet(); b[k] = (b[k] || 0) + n; try { localStorage.setItem('qr.rb', JSON.stringify(b)); } catch (e) {} }
 async function fsReq(k, method, path, body, q = '') {
+  const rd = method === 'GET' || /:run(Aggregation)?Query$/.test(path);
+  if (rd && (rbGet()[k] || 0) >= (RB[k] || 250)) { const e = new Error("Today's updates on this device are used up, so this shows what was saved. It will update again tomorrow."); e.code = 429; throw e; }
   const s = await fbTok(k); let r;
   try { r = await fetch(`${FB.fs}/projects/${FB.projectId}/databases/(default)/documents${path}${q}`, { method, headers: { Authorization: 'Bearer ' + s.id, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }); }
   catch (e) { throw new Error('Could not connect — check the internet.'); }
   const j = await r.json().catch(() => ({}));
+  if (rd) rbAdd(k, Math.max(1, Array.isArray(j) ? j.filter((x) => x && x.document).length : (j.documents || []).length));   // a list costs one read per pupil in it
   if (!r.ok) { const e = new Error(r.status === 403 ? 'Not allowed.' : r.status === 404 ? 'Not found.' : fbErr(j)); e.code = r.status; throw e; }
   return j;
 }
@@ -4671,7 +4681,7 @@ function lgDelCls(ED, cid, name) {
 // To stay inside Firestore's free daily reads, the whole-madrasah league is built from totals per class (Firestore
 // adds them up: one read per class, however many pupils) and kept for 30 minutes; every pupil's own line is only
 // read when someone opens the Pupils view or a class, and is then kept for 6 hours.
-const LG_CLS_TTL = 5 * 60000, LG_KIDS_TTL = 10 * 60000;   // the madrasah league: class totals every 5 minutes, every pupil's line (Top 10, Ex-Students, teachers' view) every 10
+const LG_CLS_TTL = 10 * 60000, LG_KIDS_TTL = 30 * 60000;   // the madrasah league: class totals every 5 minutes, every pupil's line (Top 10, Ex-Students, teachers' view) every 10
 async function fsAgg(k, cid, field, op, val, aggs) {
   const r = await fsReq(k, 'POST', `/classes/${cid}:runAggregationQuery`, { structuredAggregationQuery: { structuredQuery: { from: [{ collectionId: 'students' }],
     where: { fieldFilter: { field: { fieldPath: field }, op, value: { stringValue: val } } } }, aggregations: aggs } });
@@ -4747,7 +4757,7 @@ function lgAny(L, me) {
 }
 async function lgFetch(force) {
   const C0 = store.get('lgCache', null);
-  if (!force && C0 && C0.c && C0.cid === CLS.cid && Date.now() - (C0.at || 0) < 120000) return C0;   // just looked: no need to read again
+  if (C0 && C0.c && C0.cid === CLS.cid && Date.now() - (C0.at || 0) < (force ? 2 : 10) * 60000) return C0;   // Refresh: at most every 2 minutes   // looked in the last 10 minutes: no need to read the whole class again
   await clsPush(true);
   const c = fsO(await fsReq('kid', 'GET', `/classes/${CLS.cid}`)), kids = await fsList('kid', `/classes/${CLS.cid}/students`);
   const L = { cid: CLS.cid, c, kids, at: Date.now() }; try { recFrom([{ ...c, kids }]); } catch (e) {}
