@@ -468,10 +468,11 @@ setTimeout(function mkStart() {
       if (k < 0 || !W[k]) return null; const sN = SOF(W[k].v), a = W[k].v - VOFF[sN] + 1;   // a word or the āyah's number
       return { key: k, label: `${NAMES[sN - 1]} ${a}`, pass: { s: sN, b: a }, target: { s: sN, a, ty: (window.FDM && window.FDM.ty) || 'recit' } }; },
     quickTarget: true, tgKey: window.FDM && window.FDM.ty === 'memo' ? 'mm' : 'm',
-    passForm: (h, ps) => { const sN = h.pass.s, last = (ty) => Math.max(0, ...((ps.t || []).filter((x) => x[0] === ty && +x[3] === sN).map((x) => +x[5] || 0))), from = (ty) => Math.min(h.pass.b, last(ty) + 1 || 1);
-      return `<label>Which test</label><select id="mkTy" onchange="var i=document.getElementById('mkA');i.value=this.value==='memo'?i.dataset.m:i.dataset.r"><option value="recit">Qur'an reading (recitation)</option><option value="memo"${window.FDM && window.FDM.ty === 'memo' ? ' selected' : ''}>Memorisation</option></select>
-        <label>From āyah (${NAMES[sN - 1]})</label><input type="number" id="mkA" min="1" max="${h.pass.b}" value="${window.FDM && window.FDM.ty === 'memo' ? from('m') : from('r')}" data-r="${from('r')}" data-m="${from('m')}">`; },
-    passRead: (sh, h) => { const ty = sh.querySelector('#mkTy').value, a = Math.max(1, Math.min(h.pass.b, +sh.querySelector('#mkA').value || 1)); return { ty, s: h.pass.s, a, b: h.pass.b }; },
+    // the pass box only asks for the grade and a comment: the test is the one chosen when the book was opened (memorisation or
+    // reading), and it runs from the āyah after their last pass of that kind in this surah up to the āyah tapped
+    passRead: (sh, h) => { const ps = (window.FDM && window.FDM.ps) || {}, ty = window.FDM && window.FDM.ty === 'memo' ? 'memo' : 'recit', sN = h.pass.s;
+      const last = Math.max(0, ...((ps.t || []).filter((x) => x[0] === (ty === 'memo' ? 'm' : 'r') && +x[3] === sN && +x[5] < h.pass.b).map((x) => +x[5] || 0)));
+      return { ty, s: sN, a: Math.min(h.pass.b, last + 1), b: h.pass.b }; },
     title: window.FDM && window.FDM.ty === 'memo' ? "Qur'an · memorisation" : window.FDM && window.FDM.ty === 'recit' ? "Qur'an · recitation" : "Qur'an",
     paint: (mk) => { MKS = mk; psBuild(); if (book) paint(); } });
 }, 300);

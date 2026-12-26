@@ -33,6 +33,7 @@ html body .mkX::after{content:'✗';position:absolute;top:2px;left:4px;color:#e0
 #mkSh input,#mkSh select,#mkSh textarea{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #c9c9c9;border-radius:10px;font:500 15px system-ui,sans-serif}
 #mkSh .cc{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}#mkSh .cc button{border:1px solid #9fb6d1;background:#eef4fb;color:#18324d;border-radius:99px;padding:6px 10px;font:600 13px system-ui,sans-serif;cursor:pointer}
 #mkSh .row{display:flex;gap:8px;margin-top:12px}#mkSh .row button{flex:1;min-height:46px;border-radius:12px;border:0;font:800 16px system-ui,sans-serif;cursor:pointer}
+#mkSh .gr{display:flex;gap:8px}#mkSh .gr button{flex:1;min-height:48px;border-radius:12px;border:2px solid #c9c9c9;background:#fff;font:800 20px system-ui,sans-serif;color:#333;cursor:pointer}#mkSh .gr button.on{background:#1f8a4c;border-color:#1f8a4c;color:#fff}
 #mkSh .ok{background:#1f8a4c;color:#fff}#mkSh .no{background:#eee;color:#333}#mkSh .two{display:flex;gap:8px}#mkSh .two>div{flex:1}`;
   let styled = false; const style = () => { if (styled) return; styled = true; const s = document.createElement('style'); s.textContent = css + (M ? '#helpHint,#helpArrow{display:none!important}' : ''); document.head.appendChild(s); };
   const keep = () => { try { sessionStorage.setItem('fd.mark', JSON.stringify(M)); } catch (x) {} };
@@ -93,9 +94,9 @@ html body .mkX::after{content:'✗';position:absolute;top:2px;left:4px;color:#e0
         n.textContent = t; n.hidden = false; clearTimeout(note.t); note.t = setTimeout(() => { n.hidden = true; }, 2200); }
       function sheet(kind, h) {
         if (h.el) h.el.classList.add('mkSel');
-        const sh = document.createElement('div'); sh.id = 'mkSh'; const today = new Date().toISOString().slice(0, 10), gm = +M.gmax || 5;
+        const sh = document.createElement('div'); sh.id = 'mkSh'; const today = ((t) => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`)(new Date()), gm = +M.gmax || 5;
         sh.innerHTML = kind === 'p' ? `<div class="c"><h3>✓ Pass ${esc(h.passLabel || 'up to ' + h.label)}</h3>${o.passForm ? o.passForm(h, window.psData()) : ''}
-          <div class="two"><div><label>Date</label><input type="date" id="mkD" value="${today}"></div><div><label>Grade</label><select id="mkG">${Array.from({ length: gm }, (_, i) => gm - i).map((g) => `<option value="${g}">${g} / ${gm}</option>`).join('')}</select></div></div>
+          <label>Grade</label><div class="gr" id="mkG">${Array.from({ length: gm }, (_, i) => gm - i).map((g, i) => `<button type="button" data-g="${g}" class="${i ? '' : 'on'}">${g}</button>`).join('')}</div>
           <label>Comment (written in the box on the page)</label><div class="cc">${(M.comments || []).map((c, i) => `<button type="button" data-cc="${i}">${esc(c.length > 40 ? c.slice(0, 38) + '…' : c)}</button>`).join('')}</div>
           <textarea id="mkC" rows="3" maxlength="300" placeholder="Choose a comment above or write your own"></textarea>
           <div class="row"><button class="no" data-no="1">Cancel</button><button class="ok" data-ok="1">Save the pass</button></div></div>`
@@ -105,11 +106,12 @@ html body .mkX::after{content:'✗';position:absolute;top:2px;left:4px;color:#e0
         const close = () => { sh.remove(); if (h.el) h.el.classList.remove('mkSel'); };
         sh.onclick = (e) => { if (e.target === sh) return close(); const b = e.target.closest('button'); if (!b) return;
           if (b.dataset.cc != null) { const t = sh.querySelector('#mkC'); t.value = M.comments[+b.dataset.cc]; return; }
+          if (b.dataset.g) { sh.querySelectorAll('#mkG button').forEach((x) => x.classList.toggle('on', x === b)); return; }
           if (b.dataset.no) return close();
           if (b.dataset.clr) { tg = null; send({ type: 'tg', book: tk, tg: null }); close(); repaint(); return; }
           if (b.dataset.ok) {
             if (kind === 'p') { const d = (o.passRead ? o.passRead(sh, h) : h.pass); if (!d) return;
-              send({ type: 'pass', book, pass: d, d: sh.querySelector('#mkD').value || today, g: +sh.querySelector('#mkG').value, c: sh.querySelector('#mkC').value.trim() }); }
+              send({ type: 'pass', book, pass: d, d: today, g: +((sh.querySelector('#mkG .on') || {}).dataset || {}).g || gm, c: sh.querySelector('#mkC').value.trim() }); }
             else { tg = { ...h.target, k: h.key }; send({ type: 'tg', book: tk, tg }); }
             close(); repaint(); } };
       }
