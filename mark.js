@@ -95,7 +95,7 @@ html body .mkX::after{content:'✗';position:absolute;top:2px;left:4px;color:#e0
       function sheet(kind, h) {
         if (h.el) h.el.classList.add('mkSel');
         const sh = document.createElement('div'); sh.id = 'mkSh'; const today = ((t) => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`)(new Date()), gm = +M.gmax || 5;
-        sh.innerHTML = kind === 'p' ? `<div class="c"><h3>✓ Pass ${esc(h.passLabel || 'up to ' + h.label)}</h3>${o.passForm ? o.passForm(h, window.psData()) : ''}
+        sh.innerHTML = kind === 'p' ? `<div class="c"><h3>✓ Pass ${esc(o.passTitle ? o.passTitle(h) : h.passLabel || 'up to ' + h.label)}</h3>${o.passForm ? o.passForm(h, window.psData()) : ''}
           <label>Grade</label><div class="gr" id="mkG">${Array.from({ length: gm }, (_, i) => gm - i).map((g, i) => `<button type="button" data-g="${g}" class="${i ? '' : 'on'}">${g}</button>`).join('')}</div>
           <label>Comment (written in the box on the page)</label><div class="cc">${(M.comments || []).map((c, i) => `<button type="button" data-cc="${i}">${esc(c.length > 40 ? c.slice(0, 38) + '…' : c)}</button>`).join('')}</div>
           <textarea id="mkC" rows="3" maxlength="300" placeholder="Choose a comment above or write your own"></textarea>

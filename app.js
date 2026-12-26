@@ -448,6 +448,19 @@ function psPaint(p, a, b, front, box, mw, H) {
   if (notes.length) { const [x0, x1] = IMGM().pages[p - 1]; h += `<b class="psTop" style="left:${(x0 / 10 + 14).toFixed(2)}%;width:${((x1 - x0) / 10 - 28).toFixed(2)}%;top:0.25%;height:${Math.max(1.2, ys[0] / H * 100 - 0.5).toFixed(2)}%">${notes.join('')}</b>`; }
   return h;
 }
+// where a pass starts (the teacher only taps the āyah it reaches): inside next week's target, from its start (or straight on from a
+// pass already made inside it); otherwise straight on from their last pass of that kind if it ended on this page or the one before;
+// otherwise from the first āyah of this surah on the tapped page. So a page is only stamped when every āyah on it really was passed.
+function pFrom(h) {
+  const ps = (window.FDM && window.FDM.ps) || {}, ty = window.FDM && window.FDM.ty === 'memo' ? 'memo' : 'recit', sN = h.pass.s, b = h.pass.b;
+  const ends = (ps.t || []).filter((x) => x[0] === (ty === 'memo' ? 'm' : 'r') && +x[3] === sN && +x[5] < b).map((x) => +x[5] || 0), lastEnd = ends.length ? Math.max(...ends) : 0;
+  const pg = (a) => { const k = firstK(VOFF[sN] + a - 1); return k >= 0 && W[k] ? W[k].p : 0; };
+  const T = ps.tg && ps.tg[ty === 'memo' ? 'mm' : 'm']; let a;
+  if (T && +T.s === sN && (T.a0 || T.a) <= b && b <= T.a) { const a0 = T.a0 || T.a; a = lastEnd >= a0 && lastEnd < b ? lastEnd + 1 : a0; }
+  else if (lastEnd && pg(b) - pg(lastEnd) <= 1) a = lastEnd + 1;
+  else { const p0 = pg(b); a = b; while (a > 1 && pg(a - 1) === p0) a--; }
+  return { ty, s: sN, a: Math.max(1, Math.min(a, b)), b };
+}
 // mistakes marked by the teacher in Fruitful Deeds (word numbers), shown in red; in the marking frame the teacher marks them
 let MKS = new Set();
 setTimeout(function mkStart() {
@@ -473,9 +486,8 @@ setTimeout(function mkStart() {
     quickTarget: true, tgKey: window.FDM && window.FDM.ty === 'memo' ? 'mm' : 'm',
     // the pass box only asks for the grade and a comment: the test is the one chosen when the book was opened (memorisation or
     // reading), and it runs from the āyah after their last pass of that kind in this surah up to the āyah tapped
-    passRead: (sh, h) => { const ps = (window.FDM && window.FDM.ps) || {}, ty = window.FDM && window.FDM.ty === 'memo' ? 'memo' : 'recit', sN = h.pass.s;
-      const last = Math.max(0, ...((ps.t || []).filter((x) => x[0] === (ty === 'memo' ? 'm' : 'r') && +x[3] === sN && +x[5] < h.pass.b).map((x) => +x[5] || 0)));
-      return { ty, s: sN, a: Math.min(h.pass.b, last + 1), b: h.pass.b }; },
+    passRead: (sh, h) => pFrom(h),
+    passTitle: (h) => { const r = pFrom(h); return `${NAMES[r.s - 1]} ${r.a < r.b ? r.a + '–' : ''}${r.b}`; },
     title: window.FDM && window.FDM.ty === 'memo' ? "Qur'an · memorisation" : window.FDM && window.FDM.ty === 'recit' ? "Qur'an · recitation" : "Qur'an",
     paint: (mk) => { MKS = mk; psBuild(); if (book) paint(); } });
 }, 300);
