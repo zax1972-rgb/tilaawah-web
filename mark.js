@@ -88,7 +88,7 @@ html body .mkX::after{content:'✗';position:absolute;top:2px;left:4px;color:#e0
       document.addEventListener('click', (e) => { const h = block(e); if (!h) return;
         if (mode === 'x') { const k = String(h.key); mk.has(k) ? mk.delete(k) : mk.add(k); send({ type: 'mk', book, keys: [...mk] }); repaint(); draw(); }
         else if (mode === 'p') sheet('p', h);
-        else if (mode === 't' && o.quickTarget) { tg = { ...h.target, k: h.key }; send({ type: 'tg', book: tk, tg }); repaint(); draw(); note('🎯 Next week\'s target: ' + h.label); }
+        else if (mode === 't' && o.quickTarget) { tg = o.targetAdd ? o.targetAdd(tg, h) : { ...h.target, k: h.key }; send({ type: 'tg', book: tk, tg }); repaint(); draw(); note('🎯 Next week\'s target: ' + (tg.label || h.label) + (o.targetAdd ? ' – tap more āyah numbers to add them' : '')); }
         else if (mode === 't') sheet('t', h); }, true);
       function note(t) { let n = document.getElementById('mkNote'); if (!n) { n = document.createElement('div'); n.id = 'mkNote'; n.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:2147483002;background:#d0021b;color:#fff;font:700 15px system-ui,sans-serif;padding:8px 14px;border-radius:12px;box-shadow:0 4px 14px #0005'; document.body.appendChild(n); }
         n.textContent = t; n.hidden = false; clearTimeout(note.t); note.t = setTimeout(() => { n.hidden = true; }, 2200); }

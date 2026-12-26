@@ -348,7 +348,7 @@ function psBuild() {
   if (PS.mt && VOFF[PS.mt[0]]) PSG.mt = VOFF[PS.mt[0]] + Math.max(1, PS.mt[1]) - 1;
   if (PS.rt && VOFF[PS.rt[0]]) PSG.rt = VOFF[PS.rt[0]] + Math.max(1, PS.rt[1]) - 1;
   PSG.tgs = [];   // next week's targets, chosen by the teacher in Fruitful Deeds: reading (m) and memorisation (mm)
-  for (const [key, ty] of [['m', 'recit'], ['mm', 'memo']]) { const T = PS.tg && PS.tg[key]; if (!T || !VOFF[T.s]) continue; PSG.tgs.push({ g: VOFF[T.s] + Math.max(1, T.a) - 1, ty }); if (ty === 'memo') PSG.mt = -1; else PSG.rt = -1; }
+  for (const [key, ty] of [['m', 'recit'], ['mm', 'memo']]) { const T = PS.tg && PS.tg[key]; if (!T || !VOFF[T.s]) continue; const a1 = Math.max(1, T.a), a0 = Math.max(1, Math.min(a1, T.a0 || a1)); PSG.tgs.push({ g0: VOFF[T.s] + a0 - 1, g: VOFF[T.s] + a1 - 1, ty }); if (ty === 'memo') PSG.mt = -1; else PSG.rt = -1; }
 }
 // a whole surah passed at school (memorised or recited, in one or more tests): the date it was completed, else ''
 function psSurah(s) {
@@ -414,7 +414,7 @@ function psPage(p) {   // the date the last āyah on page p was passed, if all o
 }
 async function psLoad(force) {   // this pupil's passes, copied onto their SchoolTilaawah record by Fruitful Deeds
   if (window.FDM) return; if (!CLS.cid || !CLS.sid || !FBS.kid) return;
-  if (!force && Date.now() - store.get('psAt', 0) < 20 * 60000) return;
+  if (!force && Date.now() - store.get('psAt', 0) < 2 * 60000) return;   // the teacher's marks arrive within a couple of minutes
   store.set('psAt', Date.now());
   try { const k = fsO(await fsReq('kid', 'GET', `/classes/${CLS.cid}/students/${CLS.sid}`)); const v = k.ps ? JSON.parse(k.ps) : null;
     if (JSON.stringify(v) !== JSON.stringify(PS)) { PS = v; store.set('passes', v); psBuild(); MKS = new Set((((v && v.mk) || {}).m || []).map(String)); if (!IMGM()) paint(); if (IMGM()) paint13(); if (rvLocked()) { rvSync(); if ($('#sPlan') && $('#sPlan').classList.contains('open')) showRv(); } } } catch (e) {}
@@ -434,9 +434,9 @@ function psPaint(p, a, b, front, box, mw, H) {
   const notes = [...tags.keys()].sort((x, y) => String(y.d).localeCompare(String(x.d))).slice(0, 2).map((info) => `<span class="ok">✓ ${info.ty === 'm' ? 'Memorised' : 'Recited'} ${psDate(info.d)}${info.by ? ' · ' + clsEsc(info.by) : ''}</span>`);
   for (const T of PSG.tgs || []) {   // next week's target: the āyah in its own colour, and a red note beside it
     const tl = {}; let end = -1;
-    for (let k = a; k < b; k++) if (W[k].v === T.g && mw[4 * k + 1]) { const l = mw[4 * k + 1], r = tl[l] || (tl[l] = [mw[4 * k + 2], mw[4 * k + 3]]); r[0] = Math.min(r[0], mw[4 * k + 2]); r[1] = Math.max(r[1], mw[4 * k + 3]); end = k; }
+    for (let k = a; k < b; k++) if (W[k].v >= (T.g0 ?? T.g) && W[k].v <= T.g && mw[4 * k + 1]) { const l = mw[4 * k + 1], r = tl[l] || (tl[l] = [mw[4 * k + 2], mw[4 * k + 3]]); r[0] = Math.min(r[0], mw[4 * k + 2]); r[1] = Math.max(r[1], mw[4 * k + 3]); end = k; }
     for (const l in tl) h += box(tl[l][0] - 3, tl[l][1] + 3, +l, 'tgv', 4);
-    if (end >= 0) { const sN = SOF(T.g); notes.unshift(`<span class="tg">🎯 Next week's target${T.ty === 'memo' ? ' (memorise)' : T.ty === 'recit' ? ' (read)' : ''}: ${NAMES[sN - 1]} ${T.g - VOFF[sN] + 1}</span>`); }
+    if (end >= 0) { const sN = SOF(T.g); notes.unshift(`<span class="tg">🎯 Next week's target${T.ty === 'memo' ? ' (memorise)' : T.ty === 'recit' ? ' (read)' : ''}: ${NAMES[sN - 1]} ${(T.g0 ?? T.g) < T.g ? `${T.g0 - VOFF[sN] + 1}–` : ''}${T.g - VOFF[sN] + 1}</span>`); }
   }
   for (const [g, t] of [[PSG.mt, 'Memorise up to here'], [PSG.rt, 'Read up to here']]) {
     if (g < 0) continue;
@@ -467,6 +467,9 @@ setTimeout(function mkStart() {
       if (im && IMGM()) k = wordAt13(im, e); else { const w = (document.elementsFromPoint(e.clientX, e.clientY) || []).map((x) => x.closest && x.closest('#book .w')).find(Boolean); if (w) k = +w.dataset.k; }
       if (k < 0 || !W[k]) return null; const sN = SOF(W[k].v), a = W[k].v - VOFF[sN] + 1;   // a word or the āyah's number
       return { key: k, label: `${NAMES[sN - 1]} ${a}`, pass: { s: sN, b: a }, target: { s: sN, a, ty: (window.FDM && window.FDM.ty) || 'recit' } }; },
+    targetAdd: (old, h) => { const t = h.target, o = old && old.s === t.s ? old : null, vs = new Set(o ? (o.vs || [o.a]) : []);
+      if (vs.has(t.a) && vs.size > 1) vs.delete(t.a); else vs.add(t.a); const L = [...vs].sort((x, y) => x - y);
+      return { s: t.s, a0: L[0], a: L[L.length - 1], vs: L, ty: t.ty, k: h.key, label: `${NAMES[t.s - 1]} ${L[0]}${L.length > 1 ? '–' + L[L.length - 1] : ''}` }; },
     quickTarget: true, tgKey: window.FDM && window.FDM.ty === 'memo' ? 'mm' : 'm',
     // the pass box only asks for the grade and a comment: the test is the one chosen when the book was opened (memorisation or
     // reading), and it runs from the āyah after their last pass of that kind in this surah up to the āyah tapped
@@ -4236,7 +4239,7 @@ async function qrSvg(text) { await lib('lib/qrcode.js'); const q = window.qrcode
 let clsPushT = 0;
 function clsSoon() { if (!fbOn() || (!CLS.cid && !tchIn().length && !FBS.tch) || clsPushT) return; const wait = Math.max(15000, (store.get('clsAt', 0) || 0) + 600000 - Date.now()); clsPushT = setTimeout(() => { clsPushT = 0; clsPush(); }, wait); }   // at most every 10 minutes
 document.addEventListener('visibilitychange', () => { if (document.hidden && clsPushT) { clearTimeout(clsPushT); clsPushT = 0; clsPush(); } if (!document.hidden) psLoad(); });
-setTimeout(() => psLoad(), 4000);
+setTimeout(() => psLoad(true), 4000); setInterval(() => { if (!document.hidden) psLoad(); }, 3 * 60000);
 const tchIn = () => store.get('tchIn', []);   // [{ cid, sid }] — classes whose league shows the teacher's own reading
 // the teacher's own line in their classes' leagues: found again from the server on any device they sign in on
 // (it used to be remembered only on the device where "show me in the league" was ticked)
