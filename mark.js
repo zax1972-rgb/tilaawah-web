@@ -24,7 +24,8 @@ html body .mkX::after{content:'✗';position:absolute;top:2px;left:4px;color:#e0
 .mkT{outline:3px dashed #ff8a00!important;outline-offset:-2px}.mkSel{outline:4px solid #1f8a4c!important;outline-offset:-2px}
 #mkBar{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:2147483000;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 16px);
   background:#18324d;color:#fff;border-radius:18px;padding:8px 10px;box-shadow:0 6px 24px #0006;font:600 14px/1.2 system-ui,sans-serif}
-#mkBar b{padding:0 6px;font-size:14px}#mkBar button{min-height:40px;padding:6px 12px;border-radius:12px;border:0;background:#2c4a6b;color:#fff;font:700 14px system-ui,sans-serif;cursor:pointer}
+#mkBar{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}#mkBar.mv{cursor:grabbing;opacity:.92;box-shadow:0 10px 30px #000a;outline:3px solid #ffd34d}
+#mkBar b{padding:0 6px;font-size:14px}#mkBar b::before{content:'⠿ ';opacity:.6}#mkBar button{min-height:40px;padding:6px 12px;border-radius:12px;border:0;background:#2c4a6b;color:#fff;font:700 14px system-ui,sans-serif;cursor:pointer}
 #mkBar button.on{background:#ffd34d;color:#18324d}#mkBar .x{background:#e0242c}
 #mkSh{position:fixed;inset:0;z-index:2147483001;display:grid;place-items:end center;background:#0006}
 #mkSh .c{width:min(560px,100%);max-height:90vh;overflow:auto;background:#fff;color:#1d1d1d;border-radius:18px 18px 0 0;padding:16px;font:500 15px/1.4 system-ui,sans-serif}
@@ -52,6 +53,17 @@ html body .mkX::after{content:'✗';position:absolute;top:2px;left:4px;color:#e0
       const draw = () => { const h = `<b>${esc(M.name)} · ${esc(o.title)}</b>${btn('x', '✗ Mistakes')}${btn('p', '✓ Pass')}${btn('t', o.quickTarget ? '🎯 Next week\'s target' : '🎯 Next target')}${btn('', '👆 Just look')}${tg && o.quickTarget ? '<button data-tx="1">Remove target</button>' : ''}${[...mk].some(onPage) ? '<button data-c="1">Clear this page\'s mistakes</button>' : ''}<button class="x" data-done="1">Done</button>`; if (bar.innerHTML !== h) bar.innerHTML = h; };
       setInterval(draw, 1200);   // pages turned in the Qur'an
       draw(); document.body.appendChild(bar);
+      // press and hold the dark part of the bar to move it out of the way (kept where it was put, after a reload too)
+      const place = (x, y) => { const r = bar.getBoundingClientRect(), X = Math.max(4, Math.min(innerWidth - r.width - 4, x)), Y = Math.max(4, Math.min(innerHeight - r.height - 4, y));
+        bar.style.left = X + 'px'; bar.style.top = Y + 'px'; bar.style.bottom = 'auto'; bar.style.transform = 'none'; return [X, Y]; };
+      try { const at = JSON.parse(sessionStorage.getItem('fd.markBar') || 'null'); if (at) requestAnimationFrame(() => place(at[0], at[1])); } catch (e) {}
+      let drag = null, holdT = 0;
+      bar.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; const r = bar.getBoundingClientRect(), d = { dx: e.clientX - r.left, dy: e.clientY - r.top, id: e.pointerId, on: false };
+        holdT = setTimeout(() => { d.on = true; bar.classList.add('mv'); try { bar.setPointerCapture(d.id); } catch (x) {} }, 220); drag = d; });
+      bar.addEventListener('pointermove', (e) => { if (!drag) return; if (!drag.on) { return; } e.preventDefault(); place(e.clientX - drag.dx, e.clientY - drag.dy); });
+      const end = () => { clearTimeout(holdT); if (drag && drag.on) { const r = bar.getBoundingClientRect(); try { sessionStorage.setItem('fd.markBar', JSON.stringify([r.left, r.top])); } catch (x) {} } drag = null; bar.classList.remove('mv'); };
+      bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
+      addEventListener('resize', () => { const r = bar.getBoundingClientRect(); if (bar.style.top) place(r.left, r.top); });
       bar.onclick = (e) => { const b = e.target.closest('button'); if (!b) return;
         if (b.dataset.done) return send({ type: 'close' });
         if (b.dataset.c) return askClear();
