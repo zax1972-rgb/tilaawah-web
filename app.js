@@ -4230,9 +4230,9 @@ const fsV = (v) => typeof v === 'number' ? { integerValue: String(Math.round(v))
 const fsF = (o) => { const f = {}; for (const k in o) f[k] = fsV(o[k]); return { fields: f }; };
 const fsO = (d) => { const o = { id: d.name.split('/').pop() }; for (const [k, v] of Object.entries(d.fields || {})) o[k] = 'integerValue' in v ? +v.integerValue : 'booleanValue' in v ? v.booleanValue : 'doubleValue' in v ? v.doubleValue : v.stringValue; return o; };
 // The free Firebase plan allows 50,000 reads a day for the whole madrasah (140 pupils). Each device keeps to its own share:
-// a pupil's device 250 reads a day, a teacher's sign-in 2,500. Past that, screens show what was saved and update the next day
+// a pupil's device 250 reads a day, a teacher's sign-in 10,000 (teachers see the whole school). Past that, screens show what was saved and update the next day
 // (sending reading and marks – writes – still works).
-const RB = { kid: 250, tch: 2500 };
+const RB = { kid: 250, tch: 10000 };
 function rbDay() { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }
 function rbGet() { let b = {}; try { b = JSON.parse(localStorage.getItem('qr.rb') || '{}') || {}; } catch (e) {} if (b.d !== rbDay()) b = { d: rbDay() }; return b; }
 function rbAdd(k, n) { const b = rbGet(); b[k] = (b[k] || 0) + n; try { localStorage.setItem('qr.rb', JSON.stringify(b)); } catch (e) {} }
@@ -4274,7 +4274,8 @@ async function tchInFind() {
 }
 async function tchPush(force) {
   if (!fbOn() || !FBS.tch || !navigator.onLine) return;
-  if (force || Date.now() - (store.get('tchInAt', 0) || 0) > 6 * 3600000) { try { await tchInFind(); } catch (e) {} }
+  const age = Date.now() - (store.get('tchInAt', 0) || 0);
+  if ((force && age > 30 * 60000) || age > 6 * 3600000) { try { await tchInFind(); } catch (e) {} }   // which classes show the teacher: looked up at most every 30 minutes
   const o = Object.assign(myStats(), fwStats()), sig = `${o.m}|${o.mem}|${o.rd}|${o.w}|${o.wrd}|${o.wmem}|${o.f30}|${o.f60}|${o.f120}`;
   if (!force && store.get('tchSig', '') === sig) return;
   for (const t of tchIn()) { try { await fsPatch('tch', `/classes/${t.cid}/students/${t.sid}`, o, 1); } catch (e) { if (e.code === 404) store.set('tchIn', tchIn().filter((x) => x.cid !== t.cid)); } }
@@ -4803,7 +4804,7 @@ function schoolScreen() {          // tapping the madrasah's logo: the whole-mad
   const draw = (S) => { try { const me = (Array.isArray(mine) ? mine : []).find((t) => (S.cls || []).some((c) => c.id === t.cid && LG.cl === c.id)); body.innerHTML = schView(S, me ? me.cid : '', me ? me.sid : ''); lgWire(body, () => draw(S)); }
     catch (e) { body.innerHTML = `<p class="note" style="text-align:center;margin-top:20vh">The madrasah league couldn't be shown: ${clsEsc(e.message || String(e))}</p><div class="row" style="justify-content:center"><button class="btn" id="lgRetry">Try again</button></div>`; $('#lgRetry').onclick = () => { schoolScreen.S = null; schoolScreen(); }; } };
   const S = (schoolScreen.S && schoolScreen.S.sid === sid) ? schoolScreen.S : (schoolScreen.S = { k: 'tch', sid });
-  tchPush(true).then(() => { S.at = 0; S.kat = 0; draw(S); }, () => {}); draw(S);
+  tchPush(true).then(() => { if (Date.now() - (S.at || 0) > 2 * 60000) { S.at = 0; S.kat = 0; } draw(S); }, () => {}); draw(S);   // reload the whole school only if it is more than 2 minutes old
 }
 // items from the teacher's plan, grouped by their label (Hifdth mode: "New juz · Juz 28", "Old hifdh · Juz 30 · 1st half" …)
 function rvGroups(items) {
