@@ -87,6 +87,8 @@ Mark.init({book:'b',title:'Bridge to Quraan',
   hit:(e)=>{const c=e.target.closest&&e.target.closest('section .cell');if(!c)return null;const sec=c.closest('section'),pg=+sec.id.slice(1),i=[...sec.querySelectorAll('.cell')].indexOf(c)+1,n=(parseInt(sec.className.replace(/\D+/g,''))||1)+1;
     return{key:pg+'.'+i,el:c,label:'Fluency in '+n+' words (page '+pg+')',passLabel:'Fluency in '+n+' words (the whole section, stamped)',pass:{lv:n+' words'},target:{pg,i}}},
   paint:(mk,tk)=>{for(const c of document.querySelectorAll('section .cell')){const sec=c.closest('section'),i=[...sec.querySelectorAll('.cell')].indexOf(c)+1,k=sec.id.slice(1)+'.'+i;c.classList.toggle('mkX',mk.has(k));c.classList.toggle('mkT',k===tk&&!!window.FDM)}}});</script>
+<script>/* marking from Fruitful Deeds: open at the level they last read to the teacher */
+if(window.FDM&&FDM.lv&&!sessionStorage.getItem('fd.markY')){const sec=document.querySelector('section.w'+(FDM.lv-1));if(sec)setTimeout(()=>sec.scrollIntoView({block:'start'}),300)}</script>
 <script src="../celebrate.js"></script>
 <script src="../daygoal.js"></script>
 </body></html>

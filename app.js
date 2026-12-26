@@ -446,16 +446,17 @@ setTimeout(function mkStart() {
   MKS = window.Mark.marks('m');
   const at = window.FDM && window.FDM.book === 'm' && !sessionStorage.getItem('fd.markPage') && window.FDM.at;   // open where the pupil has reached
   if (at && VOFF[at.s]) { const k = firstK(VOFF[at.s] + Math.max(1, at.a) - 1); if (k >= 0 && W[k]) goPage(W[k].p); }
-  window.Mark.init({ book: 'm', title: "Qur'an",
+  window.Mark.init({ book: 'm',
     hit: (e) => { if (!e.target.closest || e.clientX == null) return null; let k = -1;   // the page under the finger (layers for turning pages can sit on top)
       const im = [...book.querySelectorAll('.img13')].find((pe) => { const r = pe.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; });
       if (im && IMGM()) k = wordAt13(im, e); else { const w = (document.elementsFromPoint(e.clientX, e.clientY) || []).map((x) => x.closest && x.closest('#book .w')).find(Boolean); if (w) k = +w.dataset.k; }
       if (k < 0 || !W[k] || !W[k].s) return null; const sN = W[k].s, a = W[k].v - VOFF[sN] + 1;
       return { key: k, label: `${NAMES[sN - 1]} ${a}`, pass: { s: sN, b: a }, target: { s: sN, a } }; },
     passForm: (h, ps) => { const sN = h.pass.s, last = (ty) => Math.max(0, ...((ps.t || []).filter((x) => x[0] === ty && +x[3] === sN).map((x) => +x[5] || 0))), from = (ty) => Math.min(h.pass.b, last(ty) + 1 || 1);
-      return `<label>Which test</label><select id="mkTy" onchange="var i=document.getElementById('mkA');i.value=this.value==='memo'?i.dataset.m:i.dataset.r"><option value="recit">Qur'an reading (recitation)</option><option value="memo">Memorisation</option></select>
-        <label>From āyah (${NAMES[sN - 1]})</label><input type="number" id="mkA" min="1" max="${h.pass.b}" value="${from('r')}" data-r="${from('r')}" data-m="${from('m')}">`; },
+      return `<label>Which test</label><select id="mkTy" onchange="var i=document.getElementById('mkA');i.value=this.value==='memo'?i.dataset.m:i.dataset.r"><option value="recit">Qur'an reading (recitation)</option><option value="memo"${window.FDM && window.FDM.ty === 'memo' ? ' selected' : ''}>Memorisation</option></select>
+        <label>From āyah (${NAMES[sN - 1]})</label><input type="number" id="mkA" min="1" max="${h.pass.b}" value="${window.FDM && window.FDM.ty === 'memo' ? from('m') : from('r')}" data-r="${from('r')}" data-m="${from('m')}">`; },
     passRead: (sh, h) => { const ty = sh.querySelector('#mkTy').value, a = Math.max(1, Math.min(h.pass.b, +sh.querySelector('#mkA').value || 1)); return { ty, s: h.pass.s, a, b: h.pass.b }; },
+    title: window.FDM && window.FDM.ty === 'memo' ? "Qur'an · memorisation" : window.FDM && window.FDM.ty === 'recit' ? "Qur'an · recitation" : "Qur'an",
     paint: (mk) => { MKS = mk; if (book) paint(); } });
 }, 300);
 if (window.FDM) setInterval(() => { try { sessionStorage.setItem('fd.markPage', String(page)); } catch (e) {} }, 1500);   // a reload (after a pass) comes back to the same page
