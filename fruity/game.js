@@ -158,6 +158,8 @@ function hillY(L, wx) { const B = blendAt(cam + wx - cam * LAYERS[L].p),   // wh
 
 /* ---------- state ---------- */
 const maxE = () => 100 + 25 * pupLv('battery');
+let stk = 0;   // shaytaans hit in a row: from 3, each one is worth +10 until a bomb misses
+function stkShow() { const e = $('hStk'); if (!e) return; e.hidden = stk < 3; e.querySelector('b').textContent = stk; }
 let devils = [], bombs = [], floats = [], bombCd = 0, nextDevil = 0, nextFire = 0, flyT = 0, act = {}, sizeMul = 1, nextPup = 0, leaves = [], state = 'menu', cam = 0, speed = 150, pl = null, items = [], obs = [], parts = [], skyStars = [], t = 0, flight = 0, lastPlace = '', holding = false, hintT = 0, energy = 100, hurt = 0, shake = 0, nextSpawn = 0, nextObs = 0, endT = 0;
 for (let i = 0; i < 140; i++) skyStars.push({ x: Math.random(), y: Math.random() * 0.62, r: Math.random() * 1.4 + 0.3, tw: Math.random() * 6 });
 // the fruit grows as it collects stars: from 1× to 2.2× (at 80 stars)
@@ -166,7 +168,7 @@ const size = () => (34 + Math.min(80, flight) * 0.45) * S * sizeMul;
 function startFlight() {
   if (playLeft() <= 0) return lockCheck();
   route = PLACES.filter((p) => SAVE.own.place.includes(p.id));
-  cam = 0; t = 0; flight = 0; items = []; obs = []; parts = []; lastPlace = ''; energy = maxE(); hurt = 0; shake = 0; speed = 150 * S; endT = 0; flyT = 0; act = {}; sizeMul = 1; leaves = []; devils = []; bombs = []; floats = []; bombCd = 0; nextDevil = W * 0.8; nextFire = W * 5;
+  cam = 0; t = 0; flight = 0; stk = 0; stkShow(); items = []; obs = []; parts = []; lastPlace = ''; energy = maxE(); hurt = 0; shake = 0; speed = 150 * S; endT = 0; flyT = 0; act = {}; sizeMul = 1; leaves = []; devils = []; bombs = []; floats = []; bombCd = 0; nextDevil = W * 0.8; nextFire = W * 5;
   $('bBomb').hidden = false;
   nextPup = W * 2.5; drawPups();
   nextSpawn = W * 0.6; nextObs = W * 1.1;
@@ -359,7 +361,10 @@ function boom(wx, wy) {
   floats.push({ x: wx - cam, y: wy, life: 0.45, k: 'blast' });
   let n = 0;
   for (const d of devils) if (!d.dead && Math.hypot(d.x - wx, d.y - 28 * S - wy) < 66 * S) { d.dead = 1; n++; for (let i = 0; i < 10; i++) parts.push({ x: d.x - cam, y: d.y - 20 * S, vx: rnd(-120, 120), vy: rnd(-200, -40), life: 0.9, k: 'smoke' }); }
-  if (n) { const pts = 5 * n * n * (act.double ? 2 : 1); flight += pts; $('hStars').textContent = flight; floats.push({ x: wx - cam, y: wy - 40 * S, life: 1.2, k: 'txt', s: (n > 1 ? `${n}× combo! ` : '') + `+${pts} ★` }); setTimeout(chime, 120); setTimeout(chime, 240); }
+  if (!n) { if (stk >= 3) { floats.push({ x: wx - cam, y: wy - 40 * S, life: 1.2, k: 'txt', s: 'Streak over!' }); tone(220, 0.25, 0.15, 'triangle', 0.3); } stk = 0; stkShow(); return; }
+  const was = stk; stk += n; stkShow();
+  if (was < 3 && stk >= 3) { setTimeout(() => { tone(660, 0.15, 0.2, 'square', 0.25); tone(880, 0.2, 0.2, 'square', 0.25); }, 300); floats.push({ x: W / 2, y: H * 0.3, life: 1.6, k: 'txt', s: '🔥 Streak! Every shaytaan +10' }); }
+  if (n) { const pts = (stk >= 3 ? 10 : 5) * n * n * (act.double ? 2 : 1); flight += pts; $('hStars').textContent = flight; floats.push({ x: wx - cam, y: wy - 40 * S, life: 1.2, k: 'txt', s: (n > 1 ? `${n}× combo! ` : '') + (stk >= 3 ? `🔥${stk} ` : '') + `+${pts} ★` }); setTimeout(chime, 120); setTimeout(chime, 240); }
 }
 function updDevils(dt) {
   bombCd = Math.max(0, bombCd - dt); bombRing();

@@ -24,7 +24,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #hud{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none;z-index:5}
 #hud .pill{pointer-events:auto;display:flex;align-items:center;gap:6px;background:var(--glass);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.15);border-radius:999px;padding:4px 14px;font-weight:800;font-size:18px}
 #hud .pill b{color:var(--gold)}
-#hud .sp{flex:1}
+#hud .sp{flex:1}#hud #hStk[hidden]{display:none}#hud #hStk{color:#ffb347}
 #hud #hClock{font-size:16px;font-variant-numeric:tabular-nums}#hud #hClock.low{color:#ff8a8a}
 .toApp{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));z-index:11;min-height:44px}
 #hud .pu{padding:4px 10px;font-size:16px}#hud .pu b{margin-left:2px}
@@ -36,6 +36,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 </style>
 <div id="hud" hidden>
   <span class="pill">★ <b id="hStars">0</b></span>
+  <span class="pill" id="hStk" hidden title="Shaytaans in a row: each one is worth +10">🔥 <b>0</b> in a row · +10</span>
   <span class="pill en" aria-label="Energy">⚡<span class="bar"><i id="eBar"></i></span></span>
   <span class="pill" id="hClock"></span>
   <span id="hPups" style="display:flex;gap:6px"></span>
@@ -45,7 +46,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   <button class="pill" id="bLand" aria-label="Land and finish this flight">Land</button>
 </div>
 <div id="place"><b id="placeName"></b><span id="placeSub"></span></div>
-<div id="hint" hidden>Hold to rise · let go to drift · 💣 drops a bomb on the devils!</div>
+<div id="hint" hidden>Hold to rise · let go to drift · 💣 drops a bomb on the devils! 3 in a row = 🔥 +10 each</div>
 <style>
 #bBomb{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:6;width:clamp(68px,16vmin,96px);height:clamp(68px,16vmin,96px);border-radius:50%;border:0;padding:0;display:grid;place-items:center;font-size:clamp(30px,7vmin,44px);touch-action:none;
   background:radial-gradient(circle at 50% 50%,#3a2350 58%,transparent 59%),conic-gradient(#ffcf6b var(--cd,100%),rgba(255,255,255,.18) 0);box-shadow:0 6px 18px rgba(0,0,0,.4)}
@@ -84,7 +85,7 @@ select{font:inherit;font-size:16px;min-height:40px;border-radius:12px;padding:4p
     <div class="nash"><label>🎙️ Nasheed <select id="nashSel"></select></label><label>Volume <input type="range" id="nashVol" min="0" max="100"></label><small id="nowPlaying"></small></div>
     <div id="top3"></div>
     <p class="small" id="sTime"></p>
-    <p class="small">Hold anywhere (or the space bar) to rise · let go to drift down · 💣 button (or B) drops bombs on the little devils for bonus stars</p>
+    <p class="small">Hold anywhere (or the space bar) to rise · let go to drift down · 💣 button (or B) drops bombs on the little devils for bonus stars · hit 3 in a row for a 🔥 streak: every one is +10 until a bomb misses</p>
   </div>
 </section>
 
