@@ -430,20 +430,22 @@ function psPaint(p, a, b, front, box, mw, H) {
   }
   for (const key in tint) { const [xa, xb, l, c] = tint[key]; h += box(xa, xb, l, c, 6); }
   const ys = IMGM().pages[p - 1][2];
-  for (const [info, [l, xb]] of tags) h += `<b class="psTag" style="right:${((1000 - xb) / 10).toFixed(2)}%;top:${(ys[2 * (l - 1)] / H * 100).toFixed(2)}%">✓ ${info.ty === 'm' ? 'Memorised' : 'Recited'} ${psDate(info.d)}${info.by ? ' · ' + clsEsc(info.by) : ''}</b>`;
+  // the passes and targets are written in the band above the first line, never over the Qur'an's text
+  const notes = [...tags.keys()].sort((x, y) => String(y.d).localeCompare(String(x.d))).slice(0, 2).map((info) => `<span class="ok">✓ ${info.ty === 'm' ? 'Memorised' : 'Recited'} ${psDate(info.d)}${info.by ? ' · ' + clsEsc(info.by) : ''}</span>`);
   for (const T of PSG.tgs || []) {   // next week's target: the āyah in its own colour, and a red note beside it
     const tl = {}; let end = -1;
     for (let k = a; k < b; k++) if (W[k].v === T.g && mw[4 * k + 1]) { const l = mw[4 * k + 1], r = tl[l] || (tl[l] = [mw[4 * k + 2], mw[4 * k + 3]]); r[0] = Math.min(r[0], mw[4 * k + 2]); r[1] = Math.max(r[1], mw[4 * k + 3]); end = k; }
     for (const l in tl) h += box(tl[l][0] - 3, tl[l][1] + 3, +l, 'tgv', 4);
-    if (end >= 0) { const l = mw[4 * end + 1], y = ys[2 * (l - 1)]; h += `<b class="psTg" style="left:${(mw[4 * end + 2] / 10).toFixed(2)}%;top:${(y / H * 100).toFixed(2)}%">🎯 Next week's target${T.ty === 'memo' ? ' (memorise)' : T.ty === 'recit' ? ' (read)' : ''}</b>`; }
+    if (end >= 0) { const sN = SOF(T.g); notes.unshift(`<span class="tg">🎯 Next week's target${T.ty === 'memo' ? ' (memorise)' : T.ty === 'recit' ? ' (read)' : ''}: ${NAMES[sN - 1]} ${T.g - VOFF[sN] + 1}</span>`); }
   }
   for (const [g, t] of [[PSG.mt, 'Memorise up to here'], [PSG.rt, 'Read up to here']]) {
     if (g < 0) continue;
     for (let k = a; k < b; k++) if (W[k].v === g && (k + 1 >= W.length || W[k + 1].v !== g) && mw[4 * k + 1]) {
       const l = mw[4 * k + 1], y = (ys[2 * (l - 1)] + ys[2 * (l - 1) + 1]) / 2;
-      h += `<b class="psGo" style="left:${(mw[4 * k + 2] / 10).toFixed(2)}%;top:${(y / H * 100).toFixed(2)}%"><span>${t}</span></b>`;
+      h += `<b class="psGo" style="left:${(mw[4 * k + 2] / 10).toFixed(2)}%;top:${(y / H * 100).toFixed(2)}%"></b>`; notes.push(`<span class="go">● ${t}</span>`);
     }
   }
+  if (notes.length) { const [x0, x1] = IMGM().pages[p - 1]; h += `<b class="psTop" style="left:${(x0 / 10 + 14).toFixed(2)}%;width:${((x1 - x0) / 10 - 28).toFixed(2)}%;top:0.25%;height:${Math.max(1.2, ys[0] / H * 100 - 0.5).toFixed(2)}%">${notes.join('')}</b>`; }
   return h;
 }
 // mistakes marked by the teacher in Fruitful Deeds (word numbers), shown in red; in the marking frame the teacher marks them
