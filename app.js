@@ -414,7 +414,7 @@ function psPage(p) {   // the date the last āyah on page p was passed, if all o
 }
 async function psLoad(force) {   // this pupil's passes, copied onto their SchoolTilaawah record by Fruitful Deeds
   if (window.FDM) return; if (!CLS.cid || !CLS.sid || !FBS.kid) return;
-  if (!force && Date.now() - store.get('psAt', 0) < 2 * 60000) return;   // the teacher's marks arrive within a couple of minutes
+  if (!force && Date.now() - store.get('psAt', 0) < 8 * 60000) return;   // the teacher's marks arrive within a few minutes (each check is a database read, so not too often)
   store.set('psAt', Date.now());
   try { const k = fsO(await fsReq('kid', 'GET', `/classes/${CLS.cid}/students/${CLS.sid}`)); const v = k.ps ? JSON.parse(k.ps) : null;
     if (JSON.stringify(v) !== JSON.stringify(PS)) { PS = v; store.set('passes', v); psBuild(); MKS = new Set((((v && v.mk) || {}).m || []).map(String)); if (!IMGM()) paint(); if (IMGM()) paint13(); if (rvLocked()) { rvSync(); if ($('#sPlan') && $('#sPlan').classList.contains('open')) showRv(); } } } catch (e) {}
@@ -4251,7 +4251,7 @@ async function qrSvg(text) { await lib('lib/qrcode.js'); const q = window.qrcode
 let clsPushT = 0;
 function clsSoon() { if (!fbOn() || (!CLS.cid && !tchIn().length && !FBS.tch) || clsPushT) return; const wait = Math.max(15000, (store.get('clsAt', 0) || 0) + 600000 - Date.now()); clsPushT = setTimeout(() => { clsPushT = 0; clsPush(); }, wait); }   // at most every 10 minutes
 document.addEventListener('visibilitychange', () => { if (document.hidden && clsPushT) { clearTimeout(clsPushT); clsPushT = 0; clsPush(); } if (!document.hidden) psLoad(); });
-setTimeout(() => psLoad(true), 4000); setInterval(() => { if (!document.hidden) psLoad(); }, 3 * 60000);
+setTimeout(() => psLoad(true), 4000); setInterval(() => { if (!document.hidden) psLoad(); }, 10 * 60000);
 const tchIn = () => store.get('tchIn', []);   // [{ cid, sid }] — classes whose league shows the teacher's own reading
 // the teacher's own line in their classes' leagues: found again from the server on any device they sign in on
 // (it used to be remembered only on the device where "show me in the league" was ticked)
