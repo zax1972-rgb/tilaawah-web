@@ -347,7 +347,8 @@ function psBuild() {
     if (x[6]) { const k = firstK(info.g1); if (k >= 0 && W[k]) { PSG.cm = PSG.cm || {}; PSG.cm[W[k].p] = x[6]; } } }
   if (PS.mt && VOFF[PS.mt[0]]) PSG.mt = VOFF[PS.mt[0]] + Math.max(1, PS.mt[1]) - 1;
   if (PS.rt && VOFF[PS.rt[0]]) PSG.rt = VOFF[PS.rt[0]] + Math.max(1, PS.rt[1]) - 1;
-  const T = PS.tg && PS.tg.m; if (T && VOFF[T.s]) { PSG.mt = -1; PSG.rt = VOFF[T.s] + Math.max(1, T.a) - 1; }   // the teacher's own next target (Fruitful Deeds)
+  PSG.tgs = [];   // next week's targets, chosen by the teacher in Fruitful Deeds: reading (m) and memorisation (mm)
+  for (const [key, ty] of [['m', 'recit'], ['mm', 'memo']]) { const T = PS.tg && PS.tg[key]; if (!T || !VOFF[T.s]) continue; PSG.tgs.push({ g: VOFF[T.s] + Math.max(1, T.a) - 1, ty }); if (ty === 'memo') PSG.mt = -1; else PSG.rt = -1; }
 }
 // a whole surah passed at school (memorised or recited, in one or more tests): the date it was completed, else ''
 function psSurah(s) {
@@ -419,7 +420,7 @@ async function psLoad(force) {   // this pupil's passes, copied onto their Schoo
     if (JSON.stringify(v) !== JSON.stringify(PS)) { PS = v; store.set('passes', v); psBuild(); MKS = new Set((((v && v.mk) || {}).m || []).map(String)); if (!IMGM()) paint(); if (IMGM()) paint13(); if (rvLocked()) { rvSync(); if ($('#sPlan') && $('#sPlan').classList.contains('open')) showRv(); } } } catch (e) {}
 }
 function psPaint(p, a, b, front, box, mw, H) {
-  if (!PSG) psBuild(); if (!PSG || (!PSG.m.size && !PSG.r.size && PSG.mt < 0 && PSG.rt < 0)) return '';
+  if (!PSG) psBuild(); if (!PSG || (!PSG.m.size && !PSG.r.size && PSG.mt < 0 && PSG.rt < 0 && !(PSG.tgs && PSG.tgs.length))) return '';
   let h = ''; const tint = {}, tags = new Map();
   for (let k = a; k < b; k++) {
     const l = mw[4 * k + 1], xa = mw[4 * k + 2], xb = mw[4 * k + 3]; if (!l) continue; const v = W[k].v;
@@ -430,6 +431,12 @@ function psPaint(p, a, b, front, box, mw, H) {
   for (const key in tint) { const [xa, xb, l, c] = tint[key]; h += box(xa, xb, l, c, 6); }
   const ys = IMGM().pages[p - 1][2];
   for (const [info, [l, xb]] of tags) h += `<b class="psTag" style="right:${((1000 - xb) / 10).toFixed(2)}%;top:${(ys[2 * (l - 1)] / H * 100).toFixed(2)}%">✓ ${info.ty === 'm' ? 'Memorised' : 'Recited'} ${psDate(info.d)}${info.by ? ' · ' + clsEsc(info.by) : ''}</b>`;
+  for (const T of PSG.tgs || []) {   // next week's target: the āyah in its own colour, and a red note beside it
+    const tl = {}; let end = -1;
+    for (let k = a; k < b; k++) if (W[k].v === T.g && mw[4 * k + 1]) { const l = mw[4 * k + 1], r = tl[l] || (tl[l] = [mw[4 * k + 2], mw[4 * k + 3]]); r[0] = Math.min(r[0], mw[4 * k + 2]); r[1] = Math.max(r[1], mw[4 * k + 3]); end = k; }
+    for (const l in tl) h += box(tl[l][0] - 3, tl[l][1] + 3, +l, 'tgv', 4);
+    if (end >= 0) { const l = mw[4 * end + 1], y = ys[2 * (l - 1)]; h += `<b class="psTg" style="left:${(mw[4 * end + 2] / 10).toFixed(2)}%;top:${(y / H * 100).toFixed(2)}%">🎯 Next week's target${T.ty === 'memo' ? ' (memorise)' : T.ty === 'recit' ? ' (read)' : ''}</b>`; }
+  }
   for (const [g, t] of [[PSG.mt, 'Memorise up to here'], [PSG.rt, 'Read up to here']]) {
     if (g < 0) continue;
     for (let k = a; k < b; k++) if (W[k].v === g && (k + 1 >= W.length || W[k + 1].v !== g) && mw[4 * k + 1]) {
@@ -456,14 +463,15 @@ setTimeout(function mkStart() {
     hit: (e) => { if (!e.target.closest || e.clientX == null) return null; let k = -1;   // the page under the finger (layers for turning pages can sit on top)
       const im = [...book.querySelectorAll('.img13')].find((pe) => { const r = pe.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; });
       if (im && IMGM()) k = wordAt13(im, e); else { const w = (document.elementsFromPoint(e.clientX, e.clientY) || []).map((x) => x.closest && x.closest('#book .w')).find(Boolean); if (w) k = +w.dataset.k; }
-      if (k < 0 || !W[k] || !W[k].s) return null; const sN = W[k].s, a = W[k].v - VOFF[sN] + 1;
-      return { key: k, label: `${NAMES[sN - 1]} ${a}`, pass: { s: sN, b: a }, target: { s: sN, a } }; },
+      if (k < 0 || !W[k]) return null; const sN = SOF(W[k].v), a = W[k].v - VOFF[sN] + 1;   // a word or the āyah's number
+      return { key: k, label: `${NAMES[sN - 1]} ${a}`, pass: { s: sN, b: a }, target: { s: sN, a, ty: (window.FDM && window.FDM.ty) || 'recit' } }; },
+    quickTarget: true, tgKey: window.FDM && window.FDM.ty === 'memo' ? 'mm' : 'm',
     passForm: (h, ps) => { const sN = h.pass.s, last = (ty) => Math.max(0, ...((ps.t || []).filter((x) => x[0] === ty && +x[3] === sN).map((x) => +x[5] || 0))), from = (ty) => Math.min(h.pass.b, last(ty) + 1 || 1);
       return `<label>Which test</label><select id="mkTy" onchange="var i=document.getElementById('mkA');i.value=this.value==='memo'?i.dataset.m:i.dataset.r"><option value="recit">Qur'an reading (recitation)</option><option value="memo"${window.FDM && window.FDM.ty === 'memo' ? ' selected' : ''}>Memorisation</option></select>
         <label>From āyah (${NAMES[sN - 1]})</label><input type="number" id="mkA" min="1" max="${h.pass.b}" value="${window.FDM && window.FDM.ty === 'memo' ? from('m') : from('r')}" data-r="${from('r')}" data-m="${from('m')}">`; },
     passRead: (sh, h) => { const ty = sh.querySelector('#mkTy').value, a = Math.max(1, Math.min(h.pass.b, +sh.querySelector('#mkA').value || 1)); return { ty, s: h.pass.s, a, b: h.pass.b }; },
     title: window.FDM && window.FDM.ty === 'memo' ? "Qur'an · memorisation" : window.FDM && window.FDM.ty === 'recit' ? "Qur'an · recitation" : "Qur'an",
-    paint: (mk) => { MKS = mk; if (book) paint(); } });
+    paint: (mk) => { MKS = mk; psBuild(); if (book) paint(); } });
 }, 300);
 let MKGO = false;   // set once the marking frame has opened at the right page
 if (window.FDM) setInterval(() => { if (MKGO) try { sessionStorage.setItem('fd.markPage', String(page)); } catch (e) {} }, 1500);   // a reload (after a pass) comes back to the same page

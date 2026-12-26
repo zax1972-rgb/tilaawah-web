@@ -43,18 +43,19 @@ html body .mkX::after{content:'✗';position:absolute;top:2px;left:4px;color:#e0
     marks(book) { const all = (M ? M.mk || (M.ps || {}).mk : (window.psData().mk)) || {}; return new Set((all[book] || []).map(String)); },
     target(book) { const t = (window.psData().tg || {})[book]; return t == null ? null : t; },
     init(o) {
-      style(); const book = o.book, mk = this.marks(book); let tg = this.target(book), mode = M ? 'x' : '';
+      style(); const book = o.book, tk = o.tgKey || book, mk = this.marks(book); let tg = this.target(tk), mode = M ? 'x' : '';   // tk: where the target is kept (the Qur'an has one for memorisation and one for reading)
       const repaint = () => { try { o.paint(mk, tg ? String(tg.k) : null); } catch (e) {} };
       repaint(); if (o.observe) { let t = 0; new MutationObserver(() => { clearTimeout(t); t = setTimeout(repaint, 120); }).observe(o.observe, { childList: true, subtree: true }); }
       if (!M || M.book !== book) return { repaint };
       const bar = document.createElement('div'); bar.id = 'mkBar';
       const btn = (m, t) => `<button data-m="${m}" class="${mode === m ? 'on' : ''}">${t}</button>`;
-      const draw = () => { const h = `<b>${esc(M.name)} · ${esc(o.title)}</b>${btn('x', '✗ Mistakes')}${btn('p', '✓ Pass')}${btn('t', '🎯 Next target')}${btn('', '👆 Just look')}${[...mk].some(onPage) ? '<button data-c="1">Clear this page\'s mistakes</button>' : ''}<button class="x" data-done="1">Done</button>`; if (bar.innerHTML !== h) bar.innerHTML = h; };
+      const draw = () => { const h = `<b>${esc(M.name)} · ${esc(o.title)}</b>${btn('x', '✗ Mistakes')}${btn('p', '✓ Pass')}${btn('t', o.quickTarget ? '🎯 Next week\'s target' : '🎯 Next target')}${btn('', '👆 Just look')}${tg && o.quickTarget ? '<button data-tx="1">Remove target</button>' : ''}${[...mk].some(onPage) ? '<button data-c="1">Clear this page\'s mistakes</button>' : ''}<button class="x" data-done="1">Done</button>`; if (bar.innerHTML !== h) bar.innerHTML = h; };
       setInterval(draw, 1200);   // pages turned in the Qur'an
       draw(); document.body.appendChild(bar);
       bar.onclick = (e) => { const b = e.target.closest('button'); if (!b) return;
         if (b.dataset.done) return send({ type: 'close' });
         if (b.dataset.c) return askClear();
+        if (b.dataset.tx) { tg = null; send({ type: 'tg', book: tk, tg: null }); repaint(); draw(); return; }
         mode = b.dataset.m; draw(); };
       // only the page on screen (o.onPage(key)); mistakes on other pages stay
       function onPage(k) { try { return o.onPage ? !!o.onPage(String(k)) : true; } catch (e) { return false; } }
@@ -73,7 +74,11 @@ html body .mkX::after{content:'✗';position:absolute;top:2px;left:4px;color:#e0
       for (const ev of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend']) document.addEventListener(ev, (e) => { block(e); }, { capture: true, passive: false });
       document.addEventListener('click', (e) => { const h = block(e); if (!h) return;
         if (mode === 'x') { const k = String(h.key); mk.has(k) ? mk.delete(k) : mk.add(k); send({ type: 'mk', book, keys: [...mk] }); repaint(); draw(); }
-        else if (mode === 'p') sheet('p', h); else if (mode === 't') sheet('t', h); }, true);
+        else if (mode === 'p') sheet('p', h);
+        else if (mode === 't' && o.quickTarget) { tg = { ...h.target, k: h.key }; send({ type: 'tg', book: tk, tg }); repaint(); draw(); note('🎯 Next week\'s target: ' + h.label); }
+        else if (mode === 't') sheet('t', h); }, true);
+      function note(t) { let n = document.getElementById('mkNote'); if (!n) { n = document.createElement('div'); n.id = 'mkNote'; n.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:2147483002;background:#d0021b;color:#fff;font:700 15px system-ui,sans-serif;padding:8px 14px;border-radius:12px;box-shadow:0 4px 14px #0005'; document.body.appendChild(n); }
+        n.textContent = t; n.hidden = false; clearTimeout(note.t); note.t = setTimeout(() => { n.hidden = true; }, 2200); }
       function sheet(kind, h) {
         if (h.el) h.el.classList.add('mkSel');
         const sh = document.createElement('div'); sh.id = 'mkSh'; const today = new Date().toISOString().slice(0, 10), gm = +M.gmax || 5;
@@ -89,11 +94,11 @@ html body .mkX::after{content:'✗';position:absolute;top:2px;left:4px;color:#e0
         sh.onclick = (e) => { if (e.target === sh) return close(); const b = e.target.closest('button'); if (!b) return;
           if (b.dataset.cc != null) { const t = sh.querySelector('#mkC'); t.value = M.comments[+b.dataset.cc]; return; }
           if (b.dataset.no) return close();
-          if (b.dataset.clr) { tg = null; send({ type: 'tg', book, tg: null }); close(); repaint(); return; }
+          if (b.dataset.clr) { tg = null; send({ type: 'tg', book: tk, tg: null }); close(); repaint(); return; }
           if (b.dataset.ok) {
             if (kind === 'p') { const d = (o.passRead ? o.passRead(sh, h) : h.pass); if (!d) return;
               send({ type: 'pass', book, pass: d, d: sh.querySelector('#mkD').value || today, g: +sh.querySelector('#mkG').value, c: sh.querySelector('#mkC').value.trim() }); }
-            else { tg = { ...h.target, k: h.key }; send({ type: 'tg', book, tg }); }
+            else { tg = { ...h.target, k: h.key }; send({ type: 'tg', book: tk, tg }); }
             close(); repaint(); } };
       }
       return { repaint };
