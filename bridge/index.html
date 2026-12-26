@@ -84,6 +84,7 @@ Passes.stamps({units:()=>{const u=[];for(let n=1;n<=far;n++){const hit=T.filter(
   startAt:()=>{const cs=[...document.querySelectorAll('.cell')];return cs.find(c=>{const r=c.getBoundingClientRect();return r.top>110&&r.bottom<innerHeight})||cs[0]}});document.getElementById("rdMount").replaceWith(...document.getElementById("rdMount").childNodes);</script>
 <script>/* mistakes marked by the teacher (red), and marking from Fruitful Deeds */
 Mark.init({book:'b',title:'Bridge to Quraan',
+  onPage:(k)=>{let best=null,bv=0;for(const sec of document.querySelectorAll('main section[id]')){const r=sec.getBoundingClientRect(),v=Math.min(r.bottom,innerHeight)-Math.max(r.top,60);if(v>bv){bv=v;best=sec}}return !!best&&k.split('.')[0]===best.id.slice(1)},
   hit:(e)=>{const c=e.target.closest&&e.target.closest('section .cell');if(!c)return null;const sec=c.closest('section'),pg=+sec.id.slice(1),i=[...sec.querySelectorAll('.cell')].indexOf(c)+1,n=(parseInt(sec.className.replace(/\D+/g,''))||1)+1;
     return{key:pg+'.'+i,el:c,label:'Fluency in '+n+' words (page '+pg+')',passLabel:'Fluency in '+n+' words (the whole section, stamped)',pass:{lv:n+' words'},target:{pg,i}}},
   paint:(mk,tk)=>{for(const c of document.querySelectorAll('section .cell')){const sec=c.closest('section'),i=[...sec.querySelectorAll('.cell')].indexOf(c)+1,k=sec.id.slice(1)+'.'+i;c.classList.toggle('mkX',mk.has(k));c.classList.toggle('mkT',k===tk&&!!window.FDM)}}});</script>

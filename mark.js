@@ -49,13 +49,25 @@ html body .mkX::after{content:'✗';position:absolute;top:2px;left:4px;color:#e0
       if (!M || M.book !== book) return { repaint };
       const bar = document.createElement('div'); bar.id = 'mkBar';
       const btn = (m, t) => `<button data-m="${m}" class="${mode === m ? 'on' : ''}">${t}</button>`;
-      const draw = () => { bar.innerHTML = `<b>${esc(M.name)} · ${esc(o.title)}</b>${btn('x', '✗ Mistakes')}${btn('p', '✓ Pass')}${btn('t', '🎯 Next target')}${btn('', '👆 Just look')}${mk.size ? '<button data-c="1">Clear mistakes</button>' : ''}<button class="x" data-done="1">Done</button>`; };
+      const draw = () => { const h = `<b>${esc(M.name)} · ${esc(o.title)}</b>${btn('x', '✗ Mistakes')}${btn('p', '✓ Pass')}${btn('t', '🎯 Next target')}${btn('', '👆 Just look')}${[...mk].some(onPage) ? '<button data-c="1">Clear this page\'s mistakes</button>' : ''}<button class="x" data-done="1">Done</button>`; if (bar.innerHTML !== h) bar.innerHTML = h; };
+      setInterval(draw, 1200);   // pages turned in the Qur'an
       draw(); document.body.appendChild(bar);
       bar.onclick = (e) => { const b = e.target.closest('button'); if (!b) return;
         if (b.dataset.done) return send({ type: 'close' });
-        if (b.dataset.c) { if (!confirmClear()) return; mk.clear(); send({ type: 'mk', book, keys: [] }); repaint(); draw(); return; }
+        if (b.dataset.c) return askClear();
         mode = b.dataset.m; draw(); };
-      function confirmClear() { return window.confirm ? window.confirm('Clear all the mistakes marked in this book?') : true; }
+      // only the page on screen (o.onPage(key)); mistakes on other pages stay
+      function onPage(k) { try { return o.onPage ? !!o.onPage(String(k)) : true; } catch (e) { return false; } }
+      function askClear() {
+        const here = [...mk].filter(onPage); if (!here.length) return;
+        const sh = document.createElement('div'); sh.id = 'mkSh';
+        sh.innerHTML = `<div class="c"><h3>Clear this page's mistakes?</h3><p>${here.length} mistake${here.length === 1 ? '' : 's'} marked on this page will be taken off. Mistakes on other pages stay.</p>
+          <div class="row"><button class="no" data-no="1">Cancel</button><button class="ok" data-ok="1">Clear them</button></div></div>`;
+        document.body.appendChild(sh);
+        sh.onclick = (e) => { const b = e.target.closest('button'); if (e.target !== sh && !b) return; sh.remove(); if (!b || !b.dataset.ok) return;
+          for (const k of here) mk.delete(k); send({ type: 'mk', book, keys: [...mk] }); repaint(); draw(); };
+      }
+      addEventListener('scroll', () => { clearTimeout(drawT); drawT = setTimeout(draw, 250); }, { passive: true }); let drawT = 0;
       // taps on the book: in a marking mode they mark, instead of playing sounds or turning pages
       const block = (e) => { if (!mode || e.target.closest('#mkBar,#mkSh')) return null; const h = o.hit(e); if (!h) return null; e.preventDefault(); e.stopImmediatePropagation(); return h; };
       for (const ev of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend']) document.addEventListener(ev, (e) => { block(e); }, { capture: true, passive: false });

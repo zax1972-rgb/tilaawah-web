@@ -447,6 +447,7 @@ setTimeout(function mkStart() {
   const at = window.FDM && window.FDM.book === 'm' && !sessionStorage.getItem('fd.markPage') && window.FDM.at;   // open where the pupil has reached
   if (at && VOFF[at.s]) { const k = firstK(VOFF[at.s] + Math.max(1, at.a) - 1); if (k >= 0 && W[k]) goPage(W[k].p); }
   window.Mark.init({ book: 'm',
+    onPage: (key) => { const k = +key; return !!W[k] && shown.includes(W[k].p); },   // the page(s) on screen
     hit: (e) => { if (!e.target.closest || e.clientX == null) return null; let k = -1;   // the page under the finger (layers for turning pages can sit on top)
       const im = [...book.querySelectorAll('.img13')].find((pe) => { const r = pe.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; });
       if (im && IMGM()) k = wordAt13(im, e); else { const w = (document.elementsFromPoint(e.clientX, e.clientY) || []).map((x) => x.closest && x.closest('#book .w')).find(Boolean); if (w) k = +w.dataset.k; }
