@@ -1262,6 +1262,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
 #hub .hSub{margin:0;color:#e7dcbc;font-size:15px}
 #hub .hToday{margin-top:10px;font-size:13px;color:#d6c79a;background:#0003;border-radius:999px;padding:4px 12px}
 #hub .hToday b{color:#fff;font-variant-numeric:tabular-nums}
+#hub .hPoster img.hKid{position:absolute;display:block;pointer-events:none;user-select:none;max-width:none;border-radius:0}
 #hub .hPoster{position:relative;container-type:inline-size;width:min(100%,1100px,calc((100dvh - 40px) * 1448 / 1086));margin:-6px 0 4px;border-radius:18px;overflow:hidden;box-shadow:0 10px 34px #0007}
 #hub .hPoster img{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
 #hub .hHot{position:absolute;padding:0;margin:0;border:0;background:transparent;border-radius:1.05cqw;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .12s,box-shadow .12s,transform .12s}
@@ -1497,6 +1498,11 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
 <div id="hub" role="dialog" aria-modal="true" aria-labelledby="hubTitle">
   <div class="hPoster">
     <img src="img/menu.jpg" width="1448" height="1086" alt="SchoolTilaawah at Noor Ul Islam Primary School: Learn, Memorise, Revise">
+    <img class="hKid" id="kidB" alt="" hidden style="left:0;top:26.243%;width:29.696%;height:62.155%"><img class="hKid" id="kidG" alt="" hidden style="left:76.657%;top:28.085%;width:23.343%;height:60.313%">
+    <script>/* a different pair of children in the same uniform each time the app opens (0 = the pair in the picture) */
+    (function () { let last = -1; try { last = +localStorage.getItem('qr.kids'); } catch (e) {} let n = Math.floor(Math.random() * 8); if (n === last) n = (n + 1 + Math.floor(Math.random() * 7)) % 8;
+      try { localStorage.setItem('qr.kids', n); } catch (e) {} if (!n) return;
+      for (const [id, k] of [['kidB', 'b'], ['kidG', 'g']]) { const i = document.getElementById(id); i.onload = () => { i.hidden = false; }; i.src = 'img/kids/k' + n + k + '.webp'; } })();</script>
     <h1 id="hubTitle" class="vh">SchoolTilaawah menu</h1>
     <button class="hHot" style="left:31%;top:42.36%;width:37%;height:7.1%" data-go="qaaidah/index.html" aria-label="Audio Qaaidah"><i data-t="qd"></i></button>
     <button class="hHot" style="left:31%;top:50.51%;width:37%;height:7.1%" data-go="bridge/index.html" aria-label="Bridge to Quraan"><i data-t="br"></i></button>
