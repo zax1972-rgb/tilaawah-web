@@ -29,7 +29,7 @@ if (SCAN_FIRST && !store.get('scanFirst')) opt.mushaf = 'scan';   // the complet
 if (PRINT15 && opt.mushaf === 'scan') opt.mushaf = 'print';
 if (window.FDM) { opt.mushaf = 'diary'; opt.mode = 'follow'; opt.trans = false; }   // marking a pupil's mushaf: the school's diary pages, all text showing           // printed-pages editions: the printed pages used to live in scan/
 if (!store.get('printFirst') && opt.mushaf === '15') opt.mushaf = 'print';   // open on the printed pages once; the font pages stay a choice
-let page = window.FDM ? (+sessionStorage.getItem('fd.markPage') || +window.FDM.page || 1) : store.get('page', 1);          // page currently shown (right-hand page in a spread)
+let page = window.FDM ? (+sessionStorage.getItem('fd.markPage') || 1) : store.get('page', 1);          // page currently shown (right-hand page in a spread)
 let ptr = 0;                              // index into E: next word to recite
 let wst;                                  // per-word state 0 none 1 heard 2 unclear 3 hint 4 skipped-by-tap
 let lastHeardW = -1;
@@ -444,8 +444,13 @@ let MKS = new Set();
 setTimeout(function mkStart() {
   if (!window.Mark || !W.length) return setTimeout(mkStart, 400);
   MKS = window.Mark.marks('m');
-  const at = window.FDM && window.FDM.book === 'm' && !sessionStorage.getItem('fd.markPage') && window.FDM.at;   // open where the pupil has reached
-  if (at && VOFF[at.s]) { const k = firstK(VOFF[at.s] + Math.max(1, at.a) - 1); if (k >= 0 && W[k]) goPage(W[k].p); }
+  // open where the pupil last read to the teacher (memorisation or recitation); after a reload (a pass saved) the same page as before.
+  // The app's own start-up can still move the page for a moment, so it is set again until it holds.
+  if (window.FDM && window.FDM.book === 'm') {
+    let want = +sessionStorage.getItem('fd.markPage') || 0; const at = window.FDM.at;
+    if (!want && at && VOFF[at.s]) { const k = firstK(VOFF[at.s] + Math.max(1, at.a) - 1); if (k >= 0 && W[k]) want = W[k].p; }
+    if (want) { let n = 0; const hold = () => { if (!shown.includes(want) && page !== want) goPage(want); if (++n < 8) setTimeout(hold, 400); else MKGO = true; }; hold(); } else MKGO = true;
+  }
   window.Mark.init({ book: 'm',
     onPage: (key) => { const k = +key; return !!W[k] && shown.includes(W[k].p); },   // the page(s) on screen
     hit: (e) => { if (!e.target.closest || e.clientX == null) return null; let k = -1;   // the page under the finger (layers for turning pages can sit on top)
@@ -460,7 +465,8 @@ setTimeout(function mkStart() {
     title: window.FDM && window.FDM.ty === 'memo' ? "Qur'an · memorisation" : window.FDM && window.FDM.ty === 'recit' ? "Qur'an · recitation" : "Qur'an",
     paint: (mk) => { MKS = mk; if (book) paint(); } });
 }, 300);
-if (window.FDM) setInterval(() => { try { sessionStorage.setItem('fd.markPage', String(page)); } catch (e) {} }, 1500);   // a reload (after a pass) comes back to the same page
+let MKGO = false;   // set once the marking frame has opened at the right page
+if (window.FDM) setInterval(() => { if (MKGO) try { sessionStorage.setItem('fd.markPage', String(page)); } catch (e) {} }, 1500);   // a reload (after a pass) comes back to the same page
 function paint13() {
   const M = IMGM(), front = ptr < E.length ? E[ptr] : W.length, curV = lastHeardW >= 0 ? W[lastHeardW].v : -1, H = M.H, mw = M.w, NL = M.L || 13;
   for (const pe of book.querySelectorAll('.img13')) {
