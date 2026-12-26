@@ -4,6 +4,7 @@
   function full() {
     var d = document, e = d.documentElement;
     if (d.fullscreenElement || d.webkitFullscreenElement) return;
+    if (window.top !== window || /[?&]fdmark=1/.test(location.search)) return;   // inside Fruitful Deeds (marking a pupil's book): no full screen, so no browser notice over the marking bar
     if (matchMedia('(display-mode: fullscreen)').matches || navigator.standalone) return;
     try { var r = (e.requestFullscreen || e.webkitRequestFullscreen).call(e, { navigationUI: 'hide' }); if (r && r.catch) r.catch(function () {}); } catch (x) {}
   }
