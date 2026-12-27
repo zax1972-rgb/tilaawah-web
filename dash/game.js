@@ -44,7 +44,7 @@ const PLACES = [
 const PUPS = [
   { id: 'magnet', name: 'Star magnet', icon: '🧲', base: 8, per: 3, costs: [150, 300, 500], d: 'Pulls stars from every lane' },
   { id: 'carpet', name: 'Magic carpet', icon: '🧞', base: 6, per: 2, costs: [250, 450, 700], d: 'Fly high above everything, collecting stars' },
-  { id: 'spring', name: 'Spring shoes', icon: '👟', base: 8, per: 3, costs: [180, 360, 600], d: 'Jump right over carts and stalls' },
+  { id: 'spring', name: 'Spring shoes', icon: '👟', base: 8, per: 3, costs: [180, 360, 600], d: 'Jump right over the tall stacks of chairs' },
   { id: 'double', name: 'Double stars', icon: '✨', base: 8, per: 3, costs: [200, 380, 600], d: 'Every star counts twice' },
   { id: 'shield', name: 'Shield', icon: '🛡️', base: 6, per: 2, costs: [120, 240, 400], d: 'Crash through anything without losing a heart' },
   { id: 'heart', name: 'Extra heart', icon: '❤️', costs: [300, 600], d: 'Start every run with one more heart', max: 2 }
@@ -83,11 +83,13 @@ addEventListener('pagehide', () => quiet(true));
 /* ---------- perspective: z is how far ahead (world units), lanes are -1, 0, 1 ---------- */
 const Z0 = 5, ZMAX = 75, UNIT = () => LW * 0.75;   // UNIT: screen pixels of one world unit of height, right under the player
 const P = (z) => Z0 / (Z0 + Math.max(-2, z));
-const gy = (z) => HZ + (YB - HZ) * P(z), lx = (l, z) => W / 2 + l * LW * P(z);
+let camX = 0, camH = 0;   // the camera follows the runner across the lanes and climbs a little when they run along a table
+const gy = (z) => HZ + (YB - HZ + camH * UNIT()) * P(z), lx = (l, z) => W / 2 + (l - camX) * LW * P(z);
+const pt = (l, z, h) => { const zz = Math.max(z, -0.9), p = P(zz); return [lx(l, zz), gy(zz) - UNIT() * p * h]; };
 
 /* ---------- state ---------- */
 let saveT = 0, state = 'menu', t = 0, dist = 0, speed = 12, runT = 0, stars = 0, hearts = 3, inv = 0, shake = 0;
-let pl = { lane: 0, x: 0, h: 0, vh: 0, slide: 0, step: 0 }, obs = [], items = [], side = [], parts = [], floats = [], act = {};
+let pl = { lane: 0, x: 0, h: 0, vh: 0, slide: 0, step: 0, floor: 0 }, obs = [], items = [], side = [], parts = [], floats = [], act = {};
 let nextRow = 0, nextSide = 0, nextPup = 0, route = [], lastPlace = '';
 const LEG = 450;   // distance spent in each place
 const placeAt = (d) => { const n = route.length || 1, i = Math.floor(d / LEG); return route[((i % n) + n) % n] || PLACES[0]; };
@@ -96,8 +98,8 @@ const blend = (d) => { const n = route.length || 1, i = Math.floor(d / LEG), u =
 function startRun() {
   if (lockCheck()) return;
   route = PLACES.filter((p) => SAVE.own.place.includes(p.id));
-  t = 0; dist = 0; speed = 12; runT = 0; stars = 0; hearts = 3 + pupLv('heart'); inv = 0; shake = 0; act = {};
-  pl = { lane: 0, x: 0, h: 0, vh: 0, slide: 0, step: 0 }; obs = []; items = []; side = []; parts = []; floats = []; lastPlace = '';
+  t = 0; dist = 0; speed = 14; runT = 0; stars = 0; hearts = 3 + pupLv('heart'); inv = 0; shake = 0; act = {};
+  pl = { lane: 0, x: 0, h: 0, vh: 0, slide: 0, step: 0, floor: 0 }; camX = 0; camH = 0; obs = []; items = []; side = []; parts = []; floats = []; lastPlace = '';
   nextRow = 22; nextSide = 0; nextPup = 120;
   for (let z = 0; z < ZMAX; z += 5) spawnSide(z);
   state = 'run'; ['sStart', 'sEnd', 'sShop', 'sPause'].forEach((id) => ($(id).hidden = true));
@@ -121,21 +123,36 @@ function endRun(caught, timeUp) {
 function pause() { if (state !== 'run') return; state = 'paused'; $('sPause').hidden = false; }
 function resume() { if (state !== 'paused') return; state = 'run'; $('sPause').hidden = true; frame.last = performance.now(); }
 
-/* ---------- spawning: rows of obstacles with at least one lane free, stars to follow ---------- */
-const KINDS = ['barrier', 'arch', 'cart'];
+/* ---------- spawning: school furniture – jump over it, run along the top of it, or slide under it ---------- */
+// top: height of the top you can land on · under: you can slide underneath · plat: you can land and run on it
+const FURN = {
+  chair: { top: 0.95, len: 0.55, plat: 1 }, table: { top: 1.05, len: 1.5, plat: 1, under: 1 }, bench: { top: 0.5, len: 3.2, plat: 1 },
+  dinner: { top: 1.05, len: 11, plat: 1 }, stack: { top: 2.7, len: 0.6, plat: 1 }, banner: { top: 99, len: 0.3, under: 1, bar: 1.15 }, hurdle: { top: 0.6, len: 0.25 }
+};
+const put = (k, lane, wz, len) => { const F = FURN[k]; const o = { k, lane, wz, len: len || F.len, top: F.top, plat: !!F.plat, under: !!F.under, v: Math.random() }; obs.push(o); return o; };
 function spawnRow(wz) {
-  const r = Math.random();
-  if (r < 0.18) {   // a long row of stalls in one lane, stars along the others
-    const l = [-1, 0, 1][Math.floor(Math.random() * 3)]; obs.push({ k: 'long', lane: l, wz, len: rnd(7, 12) });
-    const sl = [-1, 0, 1].filter((x) => x !== l)[Math.floor(Math.random() * 2)]; starLine(sl, wz, 8, 0);
-    return 14;
+  const r = Math.random(), lanes = [-1, 0, 1].sort(() => Math.random() - 0.5);
+  if (r < 0.22 && dist > 40) {   // the dinner hall: a bench to step up, a long table to run along, stars on top
+    const l = lanes[0], len = rnd(9, 14); put('bench', l, wz, 1.2); const T = put('dinner', l, wz + 1.2, len);
+    for (let i = 0; i < Math.floor(len / 1.6); i++) items.push({ k: 'star', lane: l, wz: wz + 2.2 + i * 1.6, h: T.top + 0.1, on: T });
+    if (Math.random() < 0.6) put(['chair', 'hurdle', 'table'][Math.floor(Math.random() * 3)], lanes[1], wz + rnd(2, len - 2));
+    if (Math.random() < 0.5) put('stack', lanes[2], wz + rnd(4, len));
+    return len + 8;
   }
-  const lanes = [-1, 0, 1].sort(() => Math.random() - 0.5), n = Math.random() < 0.45 ? 2 : 1;
-  for (let i = 0; i < n; i++) { const k = KINDS[Math.floor(Math.random() * (dist < 60 ? 2 : 3))]; obs.push({ k, lane: lanes[i], wz, len: k === 'cart' ? 1.6 : 0.4 }); if (k === 'barrier' && Math.random() < 0.6) starArc(lanes[i], wz); }
+  if (r < 0.36) {   // a long bench to run along
+    const l = lanes[0], B = put('bench', l, wz, rnd(3, 5)); starLine(l, wz + 0.4, Math.floor(B.len / 1.4), B.top + 0.1, B);
+    if (Math.random() < 0.6) put('chair', lanes[1], wz + 1);
+    return B.len + 7;
+  }
+  const n = Math.random() < (dist < 80 ? 0.35 : 0.55) ? 2 : 1;
+  const pool = dist < 60 ? ['chair', 'table', 'hurdle'] : ['chair', 'table', 'hurdle', 'banner', 'stack', 'table'];
+  for (let i = 0; i < n; i++) { const k = pool[Math.floor(Math.random() * pool.length)]; const o = put(k, lanes[i], wz);
+    if (k === 'table' && Math.random() < 0.5) items.push({ k: 'star', lane: lanes[i], wz: wz + o.len / 2, h: o.top + 0.1, on: o });
+    else if ((k === 'chair' || k === 'hurdle') && Math.random() < 0.6) starArc(lanes[i], wz); }
   if (Math.random() < 0.8) starLine(lanes[2], wz - 3, 6, 0);
   return Math.max(8, 13 - speed * 0.12) + rnd(0, 4);
 }
-function starLine(l, wz, n, h) { for (let i = 0; i < n; i++) items.push({ k: 'star', lane: l, wz: wz + i * 1.6, h }); }
+function starLine(l, wz, n, h, on) { for (let i = 0; i < n; i++) items.push({ k: 'star', lane: l, wz: wz + i * 1.6, h, on }); }
 function starArc(l, wz) { for (let i = 0; i < 5; i++) items.push({ k: 'star', lane: l, wz: wz - 2.4 + i * 1.2, h: 0.4 + Math.sin(i / 4 * Math.PI) * 1.3 }); }
 function spawnSide(z) { for (const s of [-1, 1]) side.push({ s, wz: dist + z + rnd(0, 2), v: Math.random(), k: Math.random() }); }
 
@@ -144,8 +161,8 @@ let sx = 0, sy = 0, swiped = false, down = false;
 const act1 = (dir) => {
   if (state !== 'run') return;
   if (dir === 'L' && pl.lane > -1) { pl.lane--; whoosh(); } else if (dir === 'R' && pl.lane < 1) { pl.lane++; whoosh(); }
-  else if (dir === 'U' && !act.carpet && pl.h <= 0.01) { pl.vh = act.spring ? 13 : 9.5; pl.slide = 0; jumpSnd(); }
-  else if (dir === 'D' && !act.carpet) { if (pl.h > 0.05) pl.vh = -16; pl.slide = 0.75; slideSnd(); }
+  else if (dir === 'U' && !act.carpet && pl.h <= pl.floor + 0.02) { pl.vh = act.spring ? 13 : 9.5; pl.slide = 0; jumpSnd(); }
+  else if (dir === 'D' && !act.carpet) { if (pl.h > pl.floor + 0.05) pl.vh = -16; pl.slide = 0.75; slideSnd(); }
 };
 addEventListener('pointerdown', (e) => { if (e.target.closest && e.target.closest('button,select,input,label')) return; down = true; swiped = false; sx = e.clientX; sy = e.clientY; });
 addEventListener('pointermove', (e) => { if (!down || swiped) return; const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.hypot(dx, dy) < 28) return; swiped = true; act1(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'L' : 'R') : (dy < 0 ? 'U' : 'D')); });
@@ -159,13 +176,17 @@ function update(dt) {
   if (state === 'over') { inv += dt; if (inv > 1.2) endRun(true); return; }
   if (state !== 'run') return;
   if (!FREE) { if (document.visibilityState === 'visible') BREAK.add(dt); saveT += dt; if (saveT > 3) { saveT = 0; persist(); } const l = playLeft(); $('hClock').textContent = `⏱ ${Math.floor(l / 60)}:${p2(Math.floor(l % 60))}`; $('hClock').classList.toggle('low', l < 60); if (l <= 0) { endRun(false, true); return; } }
-  runT += dt; speed = Math.min(30, 12 + runT * 0.09);   // gets faster the longer you run
+  runT += dt; speed = Math.min(32, 14 + runT * 0.1);   // gets faster the longer you run
   for (const k in act) { act[k] -= dt; if (act[k] <= 0) delete act[k]; } drawPups();
   const v = speed * dt; dist += v; $('hDist').textContent = Math.floor(dist);
   // player
-  pl.x = lerp(pl.x, pl.lane, Math.min(1, dt * 14)); pl.step += dt * speed * 0.9;
+  pl.x = lerp(pl.x, pl.lane, Math.min(1, dt * 12)); pl.step += dt * speed * 0.9;
+  // the top of any furniture under the runner that they are already above is the floor they land on
+  let fl = 0; for (const o of obs) { if (!o.plat || o.smash || Math.abs(pl.x - o.lane) > 0.42) continue; const z = o.wz - dist; if (z > 0.15 || z + o.len < -0.15) continue; if (pl.h >= o.top - 0.3 && o.top < 3) fl = Math.max(fl, o.top); }
+  pl.floor = fl;
   if (act.carpet) { pl.h = lerp(pl.h, 2.8, dt * 4); pl.vh = 0; }
-  else { pl.vh -= 32 * dt; pl.h += pl.vh * dt; if (pl.h <= 0) { pl.h = 0; pl.vh = 0; } }
+  else { pl.vh -= 32 * dt; pl.h += pl.vh * dt; if (pl.h <= fl) { if (pl.vh < -6 && fl > 0) { tone(180, 0.08, 0.06, 'triangle'); } pl.h = fl; pl.vh = 0; } }
+  camX = lerp(camX, pl.x * 0.55, Math.min(1, dt * 5)); camH = lerp(camH, Math.min(pl.floor, 1.2) * 0.55 + (act.carpet ? 1 : 0), Math.min(1, dt * 3));
   pl.slide = Math.max(0, pl.slide - dt); inv = Math.max(0, inv - dt); shake = Math.max(0, shake - dt);
   // spawn ahead
   while (nextRow < dist + ZMAX) nextRow += spawnRow(nextRow);
@@ -177,15 +198,15 @@ function update(dt) {
   const near = Math.round(pl.x);
   for (const o of obs) {
     if (o.hit) continue; const z = o.wz - dist;
-    if (z > 0.5 || z + (o.len || 0.4) < -0.5 || Math.abs(pl.x - o.lane) > 0.45) continue;
-    const top = o.k === 'barrier' ? 0.75 : o.k === 'cart' || o.k === 'long' ? 1.75 : 99, needsSlide = o.k === 'arch';
-    const clear = needsSlide ? pl.slide > 0 || pl.h > 1.9 : pl.h > top;
+    if (z > 0.3 || z + (o.len || 0.4) < -0.3 || Math.abs(pl.x - o.lane) > 0.42) continue;
+    const under = o.under && pl.slide > 0 && pl.h < 0.25;              // slid underneath a table or a banner
+    const clear = under || (o.k === 'banner' ? pl.h > 2.6 : pl.h >= o.top - 0.3);
     if (clear) continue;
     o.hit = 1;
     if (act.shield || act.carpet) { o.smash = 1; tone(220, 0.2, 0.12, 'square', 0.5); burst(lx(o.lane, 0.5), gy(0.5) - UNIT() * 0.6, '#ffe07a'); continue; }
     if (inv > 0) continue;
     hearts--; inv = 1.6; shake = 0.4; thud(); drawHearts(); burst(lx(pl.x, 0), gy(0) - UNIT() * (pl.h + 0.6), '#ffffff');
-    if (o.k !== 'barrier' && o.k !== 'arch') pl.lane = pl.lane === near ? (near === 1 ? 0 : near === -1 ? 0 : (Math.random() < 0.5 ? -1 : 1)) : pl.lane;   // bounced to a free lane
+    if (o.plat && o.len > 1) pl.lane = pl.lane === near ? (near === 1 ? 0 : near === -1 ? 0 : (Math.random() < 0.5 ? -1 : 1)) : pl.lane;   // bounced to a free lane
     if (hearts <= 0) { state = 'over'; inv = 0; tone(300, 0.9, 0.15, 'triangle', 0.3); return; }
   }
   // stars and power-ups
@@ -263,37 +284,43 @@ function palmT(u, s) { ctx.strokeStyle = '#7a4a22'; ctx.lineWidth = Math.max(2, 
 function pineT(u) { ctx.fillStyle = '#5b3a21'; ctx.fillRect(-u * 0.12, -u * 0.5, u * 0.24, u * 0.5); for (let i = 0; i < 3; i++) { const yb = -u * 0.4 - i * u * 0.8, w = u * (1.1 - i * 0.25); ctx.fillStyle = '#1f6f4a'; ctx.beginPath(); ctx.moveTo(-w, yb); ctx.lineTo(0, yb - u * 1.3); ctx.lineTo(w, yb); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-w * 0.35, yb - u * 0.85); ctx.lineTo(0, yb - u * 1.3); ctx.lineTo(w * 0.35, yb - u * 0.85); ctx.fill(); } }
 
 // obstacles: their look changes with the place, their rule doesn't (barrier = jump, arch = slide, cart / long row = change lane)
+function box(l, w, z0, z1, h0, h1, col) {   // a solid block: lane centre l, width w (lanes), from z0 to z1, from height h0 to h1
+  if (z1 < -0.9 || z0 > ZMAX) return; z0 = Math.max(z0, -0.9); z1 = Math.min(z1, ZMAX);
+  const a = l - w / 2, b = l + w / 2, q = (x, z, h) => pt(x, z, h);
+  const poly = (ps, c) => { ctx.fillStyle = c; ctx.beginPath(); ps.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.fill(); };
+  // the side facing the middle of the view
+  if (b < camX) poly([q(b, z0, h0), q(b, z0, h1), q(b, z1, h1), q(b, z1, h0)], shade(col, 0.72));
+  else if (a > camX) poly([q(a, z0, h0), q(a, z0, h1), q(a, z1, h1), q(a, z1, h0)], shade(col, 0.72));
+  poly([q(a, z0, h1), q(b, z0, h1), q(b, z1, h1), q(a, z1, h1)], shade(col, 1.12));   // top
+  if (z0 > -0.9) poly([q(a, z0, h0), q(b, z0, h0), q(b, z0, h1), q(a, z0, h1)], col);   // front
+}
+function legs(l, w, z0, z1, h, col, t2) { const lw = t2 || 0.07, dz = 0.07; for (const x of [l - w / 2 + lw / 2, l + w / 2 - lw / 2]) for (const z of [z1 - dz, z0 + dz]) box(x, lw, z - dz / 2, z + dz / 2, 0, h, col); }
 function drawObs(o) {
   const z = o.wz - dist, zEnd = z + (o.len || 0.4); if (zEnd < -1.5 || z > ZMAX) return;
-  const P0 = placeAt(o.wz), id = P0.id, zz = Math.max(z, -0.9), p = P(zz), x = lx(o.lane, zz), y = gy(zz), u = UNIT() * p, w = LW * p * 0.86;
-  ctx.save(); if (o.smash) ctx.globalAlpha = 0.35;
-  if (o.k === 'barrier') {
-    const h = u * 0.7;
-    if (id === 'snow') { ctx.fillStyle = '#f4f8ff'; ctx.beginPath(); ctx.ellipse(x, y - h * 0.3, w / 2, h * 0.75, 0, Math.PI, 0); ctx.fill(); ctx.fillStyle = '#d0dcf0'; ctx.fillRect(x - w / 2, y - h * 0.3, w, h * 0.3); }
-    else if (id === 'desert') { ctx.fillStyle = '#8d6e52'; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(x - w * 0.3 + i * w * 0.3, y - h * 0.4, w * 0.2, h * 0.45, 0, 0, 7); ctx.fill(); } }
-    else { ctx.fillStyle = id === 'sea' ? '#ff6b6b' : id === 'night' ? '#a0522d' : '#b5651d'; ctx.fillRect(x - w / 2, y - h, w, h * 0.22); ctx.fillRect(x - w / 2, y - h * 0.55, w, h * 0.22); ctx.fillStyle = shade(id === 'sea' ? '#ff6b6b' : '#b5651d', 0.7); ctx.fillRect(x - w / 2, y - h, w * 0.1, h); ctx.fillRect(x + w / 2 - w * 0.1, y - h, w * 0.1, h);
-      ctx.fillStyle = '#fff'; ctx.fillRect(x - w * 0.3, y - h * 0.96, w * 0.15, h * 0.14); ctx.fillRect(x + w * 0.15, y - h * 0.96, w * 0.15, h * 0.14); }
-  } else if (o.k === 'arch') {
-    const top = u * 2.4, bar = u * 1.15;   // you slide under the bar
-    ctx.fillStyle = id === 'snow' ? '#8fa6cf' : '#6b4226'; ctx.fillRect(x - w / 2, y - top, w * 0.08, top); ctx.fillRect(x + w / 2 - w * 0.08, y - top, w * 0.08, top);
-    const cols = id === 'snow' ? ['#e7f5ff', '#a5d8ff'] : id === 'sea' ? ['#ff8787', '#ffffff', '#74c0fc'] : ['#ffb347', '#ff6b6b', '#ffd43b', '#69db7c'];
-    ctx.fillStyle = cols[0]; ctx.fillRect(x - w / 2, y - top, w, top - bar);
-    for (let i = 0; i < 6; i++) { ctx.fillStyle = cols[i % cols.length]; ctx.beginPath(); ctx.moveTo(x - w / 2 + i * w / 6, y - bar); ctx.lineTo(x - w / 2 + (i + 0.5) * w / 6, y - bar + u * 0.35); ctx.lineTo(x - w / 2 + (i + 1) * w / 6, y - bar); ctx.fill(); }
-    if (P0.night) { ctx.fillStyle = 'rgba(255,220,120,.9)'; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(x - w * 0.35 + i * w * 0.23, y - bar + u * 0.15, u * 0.08, 0, 7); ctx.fill(); } }
-  } else {
-    // cart or long row: a solid block, drawn as a box from its near end to its far end
-    const zF = Math.min(ZMAX, zEnd), pF = P(zF), xF = lx(o.lane, zF), yF = gy(zF), wF = LW * pF * 0.86, h = u * 1.7, hF = UNIT() * pF * 1.7;
-    const col = o.k === 'long' ? (id === 'sea' ? '#74c0fc' : id === 'snow' ? '#b5651d' : id === 'night' ? '#5a4680' : id === 'desert' ? '#c2410c' : '#d9a86c') : (id === 'desert' ? '#c98b4a' : id === 'snow' ? '#e03131' : id === 'sea' ? '#ffd43b' : id === 'night' ? '#e64980' : '#2b8a3e');
-    // top
-    ctx.fillStyle = shade(col, 1.15); ctx.beginPath(); ctx.moveTo(x - w / 2, y - h); ctx.lineTo(x + w / 2, y - h); ctx.lineTo(xF + wF / 2, yF - hF); ctx.lineTo(xF - wF / 2, yF - hF); ctx.fill();
-    // inner side (towards the middle of the road)
-    const sd = o.lane <= 0 ? 1 : -1; ctx.fillStyle = shade(col, 0.75); ctx.beginPath(); ctx.moveTo(x + sd * w / 2, y); ctx.lineTo(x + sd * w / 2, y - h); ctx.lineTo(xF + sd * wF / 2, yF - hF); ctx.lineTo(xF + sd * wF / 2, yF); ctx.fill();
-    // front
-    ctx.fillStyle = col; ctx.fillRect(x - w / 2, y - h, w, h);
-    if (o.k === 'cart' && id === 'desert') { ctx.fillStyle = '#7a4a22'; ctx.beginPath(); ctx.ellipse(x, y - h * 0.75, w * 0.32, h * 0.22, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#c98b4a'; ctx.beginPath(); ctx.arc(x, y - h * 0.95, w * 0.16, 0, 7); ctx.fill(); }
-    else if (o.k === 'cart') { const fr = ['#e03131', '#f08c00', '#ffd43b', '#40c057', '#7048e8']; for (let i = 0; i < 7; i++) { ctx.fillStyle = fr[i % 5]; ctx.beginPath(); ctx.arc(x - w * 0.36 + i * w * 0.12, y - h * 1.02, w * 0.07, 0, 7); ctx.fill(); } ctx.fillStyle = '#212529'; ctx.beginPath(); ctx.arc(x - w * 0.3, y - h * 0.08, w * 0.11, 0, 7); ctx.arc(x + w * 0.3, y - h * 0.08, w * 0.11, 0, 7); ctx.fill(); }
-    else { ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fillRect(x - w * 0.36, y - h * 0.8, w * 0.72, h * 0.12); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(x - w * 0.25, y - h * 0.55, w * 0.5, h * 0.55); }
-    ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.fillRect(x - w / 2, y - h * 0.12, w, h * 0.12);
+  const l = o.lane; ctx.save(); if (o.smash) ctx.globalAlpha = 0.35;
+  const blue = ['#228be6', '#e03131', '#2f9e44', '#f08c00', '#7048e8'][Math.floor(o.v * 5)];
+  if (o.k === 'chair') {   // a classroom chair, back rest at the far end
+    legs(l, 0.62, z, z + 0.5, 0.55, '#868e96', 0.06); box(l, 0.66, z, z + 0.5, 0.5, 0.6, blue);
+    box(l - 0.3, 0.06, z + 0.44, z + 0.5, 0.6, 0.95, '#868e96'); box(l + 0.3, 0.06, z + 0.44, z + 0.5, 0.6, 0.95, '#868e96'); box(l, 0.66, z + 0.42, z + 0.52, 0.72, 0.98, blue);
+  } else if (o.k === 'table') {   // a classroom table – slide under it or jump on it
+    legs(l, 0.86, z, z + o.len, 0.95, '#3b5bdb', 0.07); box(l, 0.9, z, z + o.len, 0.95, 1.05, '#f1c27d');
+    ctx.fillStyle = 'rgba(0,0,0,.18)'; const [x1, y1] = pt(l - 0.4, z + 0.1, 0.96), [x2] = pt(l + 0.4, z + 0.1, 0.96); ctx.fillRect(x1, y1, x2 - x1, 2);
+  } else if (o.k === 'bench') {   // a wooden PE bench – step up and run along it
+    legs(l, 0.7, z, z + o.len, 0.42, '#5c3d1e', 0.1); box(l, 0.74, z, z + o.len, 0.4, 0.5, '#c08a4f');
+  } else if (o.k === 'dinner') {   // a long dinner-hall table
+    legs(l, 0.86, z, z + o.len, 0.95, '#495057', 0.08); for (let k = 2.5; k < o.len - 1; k += 3) box(l, 0.08, z + k, z + k + 0.1, 0, 0.95, '#495057');
+    box(l, 0.92, z, z + o.len, 0.95, 1.05, '#dee2e6'); box(l, 0.92, z, z + 0.04, 0.95, 1.05, '#adb5bd');
+  } else if (o.k === 'stack') {   // a tall stack of chairs – go round it
+    for (let i = 0; i < 6; i++) { const h0 = i * 0.42, c = ['#228be6', '#e03131', '#2f9e44', '#f08c00'][(i + Math.floor(o.v * 4)) % 4]; box(l, 0.66, z, z + 0.5, h0 + 0.3, h0 + 0.4, c); box(l, 0.66, z + 0.42, z + 0.52, h0 + 0.4, h0 + 0.7, c); }
+    legs(l, 0.62, z, z + 0.5, 0.3, '#868e96', 0.06); box(l - 0.31, 0.04, z, z + 0.04, 0, 2.7, '#868e96'); box(l + 0.31, 0.04, z, z + 0.04, 0, 2.7, '#868e96');
+  } else if (o.k === 'hurdle') {   // a PE hurdle
+    box(l - 0.42, 0.05, z, z + 0.05, 0, 0.6, '#f8f9fa'); box(l + 0.42, 0.05, z, z + 0.05, 0, 0.6, '#f8f9fa');
+    box(l, 0.9, z, z + 0.06, 0.45, 0.6, '#fa5252'); box(l - 0.22, 0.12, z - 0.01, z + 0.07, 0.45, 0.6, '#fff'); box(l + 0.22, 0.12, z - 0.01, z + 0.07, 0.45, 0.6, '#fff');
+  } else if (o.k === 'banner') {   // a school banner between two poles – slide under
+    box(l - 0.45, 0.06, z, z + 0.06, 0, 2.5, '#495057'); box(l + 0.45, 0.06, z, z + 0.06, 0, 2.5, '#495057');
+    box(l, 0.86, z, z + 0.03, 1.2, 2.3, '#2b8a3e'); const [x1, y1] = pt(l - 0.43, z, 2.3), [x2, y2] = pt(l + 0.43, z, 1.2);
+    if (z > -0.9) { ctx.fillStyle = '#fff'; ctx.font = `800 ${Math.max(6, Math.round((y2 - y1) * 0.28))}px 'Baloo 2',sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('NOOR UL ISLAM', (x1 + x2) / 2, (y1 + y2) / 2 - (y2 - y1) * 0.12); ctx.font = `700 ${Math.max(5, Math.round((y2 - y1) * 0.18))}px 'Baloo 2',sans-serif`; ctx.fillText('Read · Play · Shine', (x1 + x2) / 2, (y1 + y2) / 2 + (y2 - y1) * 0.22); }
+    ctx.fillStyle = 'rgba(255,212,59,.9)'; for (let i = 0; i < 6; i++) { const [bx, by] = pt(l - 0.4 + i * 0.16, z, 1.2); ctx.beginPath(); ctx.moveTo(bx - 3, by); ctx.lineTo(bx + 3, by); ctx.lineTo(bx, by + 6); ctx.fill(); }
   }
   ctx.restore();
 }
@@ -306,11 +333,12 @@ function drawItem(it) {
 }
 // the runner: the fruit with running legs and swinging arms, seen from behind on the road
 function drawPlayer() {
-  const p = P(0), x = lx(pl.x, 0), base = gy(0), R = LW * 0.3, y = base - UNIT() * pl.h, F = FA.BY[SAVE.fruit] || FA.FRUITS[0];
+  const p = P(0), x = lx(pl.x, 0), base = gy(0) - UNIT() * pl.floor, R = LW * 0.3, y = gy(0) - UNIT() * pl.h, F = FA.BY[SAVE.fruit] || FA.FRUITS[0];
   ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(x, base - 2, R * (0.9 - Math.min(0.5, pl.h * 0.12)), R * 0.22, 0, 0, 7); ctx.fill();
   if (act.carpet) { ctx.save(); ctx.translate(x, y + R * 0.1); const wv = Math.sin(t * 8) * R * 0.08; ctx.fillStyle = '#c92a2a'; ctx.beginPath(); ctx.moveTo(-R * 1.3, wv); ctx.quadraticCurveTo(0, -R * 0.12 - wv, R * 1.3, wv); ctx.lineTo(R * 1.25, R * 0.28 + wv); ctx.quadraticCurveTo(0, R * 0.15 - wv, -R * 1.25, R * 0.28 + wv); ctx.fill(); ctx.fillStyle = '#ffd43b'; for (let i = -4; i <= 4; i++) ctx.fillRect(i * R * 0.28 - 2, R * 0.05, 4, R * 0.12); ctx.restore(); }
   const sl = pl.slide > 0 && pl.h < 0.1, run = pl.h < 0.05 && !act.carpet && !sl, ph = pl.step * 2.2, bob = run ? Math.abs(Math.sin(ph)) * R * 0.1 : 0;
   ctx.save(); if (inv > 0 && Math.sin(t * 30) > 0) ctx.globalAlpha = 0.4;
+  { const lean = clamp((pl.lane - pl.x) * 0.5, -0.35, 0.35); ctx.translate(x, base); ctx.rotate(lean); ctx.translate(-x, -base); }
   ctx.lineCap = 'round'; ctx.strokeStyle = F.d; ctx.lineWidth = R * 0.14;
   const hip = y - R * 0.55 - bob;
   if (sl) { // sliding: legs out in front, low
@@ -336,7 +364,8 @@ function frame(now) {
   ctx.save(); if (shake) ctx.translate(Math.sin(t * 60) * 7 * shake, Math.cos(t * 47) * 4 * shake);
   drawWorld();
   // draw from far to near so near things cover far ones
-  const list = [...side.map((s) => [s.wz, 0, s]), ...obs.map((o) => [o.wz + (o.len || 0) * 0, 1, o]), ...items.map((i) => [i.wz, 2, i])].sort((a, b) => b[0] - a[0]);
+  const under = (o) => o.wz < dist + 0.3 && o.wz + o.len > dist ? dist + 0.31 : o.wz;   // furniture already under the runner is drawn before them
+  const list = [...side.map((s) => [s.wz, 0, s]), ...obs.map((o) => [under(o), 1, o]), ...items.map((i) => [i.on ? under(i.on) - 0.001 : i.wz, 2, i])].sort((a, b) => b[0] - a[0]);
   let drewPl = false;
   for (const [wz, k, o] of list) { if (!drewPl && wz - dist < 0.3 && state !== 'menu') { drawPlayer(); drewPl = true; } k === 0 ? drawSide(o) : k === 1 ? drawObs(o) : drawItem(o); }
   if (!drewPl && state !== 'menu') drawPlayer();
