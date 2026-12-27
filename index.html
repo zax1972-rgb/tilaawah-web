@@ -1398,9 +1398,11 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
 @keyframes blStr{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
 #hubTop .cap{position:absolute;bottom:1.4%;padding:.5cqw 1.3cqw;border-radius:99px;color:#fff;font:800 max(1.4cqw,9.5px)/1.2 Nunito,system-ui,sans-serif;box-shadow:0 .4cqw 1cqw rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.4);border:2px solid rgba(255,255,255,.7)}
 #hubTop .cap.ar{left:1.4%;background:linear-gradient(160deg,#ff8ac0,#e91e63 55%,#9c1458)}#hubTop .cap.is{right:1.4%;background:linear-gradient(160deg,#5ee0b5,#11a37f 55%,#0a6b54)}
-#hubCaps{display:flex;justify-content:space-between;align-items:center;margin:2px auto 8px;width:min(100%,1100px,calc((100dvh - 40px) * 1448 / 1086));padding:0 1.2%;box-sizing:border-box;max-width:100%;pointer-events:none}#hubCaps[hidden]{display:none}
+#hubCaps{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin:2px auto 8px;width:min(100%,1100px,calc((100dvh - 40px) * 1448 / 1086));padding:0 1.2%;box-sizing:border-box;max-width:100%;pointer-events:none}#hubCaps[hidden]{display:none}
+#hubCaps .capLg{pointer-events:auto;cursor:pointer;min-height:44px;padding:6px 20px;border-radius:999px;border:2px solid #ffe08a;color:#5b3a00;background:linear-gradient(#ffe9a8,#ffc845 60%,#f0a500);font:800 clamp(14px,1.8vw,19px)/1 Nunito,system-ui,sans-serif;box-shadow:0 4px 0 #b9770e,0 6px 14px rgba(0,0,0,.3);white-space:nowrap}
+#hubCaps .capLg:active{transform:translateY(3px);box-shadow:0 1px 0 #b9770e}
 #hubCaps .cap{padding:4px 12px;border-radius:99px;color:#fff;font:800 clamp(10px,1.35vw,15px)/1.2 Nunito,system-ui,sans-serif;box-shadow:0 3px 8px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.4);border:2px solid rgba(255,255,255,.7);white-space:nowrap}
-#hubCaps .cap.ar{background:linear-gradient(160deg,#ff8ac0,#e91e63 55%,#9c1458)}#hubCaps .cap.is{margin-left:auto;background:linear-gradient(160deg,#5ee0b5,#11a37f 55%,#0a6b54)}
+#hubCaps .cap.ar{background:linear-gradient(160deg,#ff8ac0,#e91e63 55%,#9c1458)}#hubCaps .cap.ar{justify-self:start}#hubCaps .cap.is{justify-self:end;background:linear-gradient(160deg,#5ee0b5,#11a37f 55%,#0a6b54)}
 /* the plane and its banner fly right to left, bobbing gently */
 #hubTop .pl{position:absolute;top:1.2%;left:0;display:flex;align-items:center;white-space:nowrap;animation:plFly 30s linear infinite;transform:translateX(105cqw);filter:drop-shadow(0 .6cqw .8cqw rgba(0,0,0,.3))}
 #hubTop .pl .bob{display:flex;align-items:center;animation:plBob 3.2s ease-in-out infinite alternate}
@@ -1500,6 +1502,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
 #saOv .nameList{display:flex;flex-direction:column;gap:8px;margin:10px 0}#saOv .nameList .nm{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:10px 14px;border-radius:12px;background:#fff;border:1px solid #e3e3e3}
 @media (max-width:700px){#saOv .saT{font-size:12.5px}#saOv .saT th:nth-child(n+5),#saOv .saT td:nth-child(n+5){white-space:nowrap}#saOv{overflow-x:auto}}
 </style>
+<script src="dash/fruitart.js"></script>
 <script src="breaktime.js"></script>
 <script src="wakelock.js"></script>
 <script src="ramadan.js" defer></script>
@@ -1528,7 +1531,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
     <div class="hbHead"><span class="hbT">🎉 Break time!</span><span class="hbClock" id="hubBrkLeft"></span></div>
     <p class="hbSub" id="hubBrkSub">Well done for reading! Pick any game – your break time is shared between them all.</p>
     <div class="hbLad" id="hubBrkLad"></div>
-    <a class="hbOpen" href="break/index.html"><span class="hbE">🍇🍉🍓🍋🍒🐍</span><span class="hbTx" id="hubBrkGo">Open the games ›</span></a>
+    <a class="hbOpen" href="break/index.html"><span class="hbE">🍇🍉🍓<span id="hubDashIc">🍋</span>🍒🐍</span><span class="hbTx" id="hubBrkGo">Open the games ›</span></a>
   </section>
   <button class="hGames" id="hubGm" type="button" hidden><span>Quraan Quizzes <span class="ar">اختبارات القرآن</span><small id="hubGmSub">Next Āyah Race · Which Surah? · Missing Word</small></span><em id="hubGmTag"></em></button>
   <div class="hOrd" id="hubOrd" hidden>
@@ -1610,10 +1613,11 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
       window.hubGmLeft = Math.max(0, 1800 - rd);
       document.getElementById('hubGmTag').textContent = '⭐ Bonus · play any time';
       // Break time! (breaktime.js): appears once enough reading earns play time, shared between all the fruit games; gone again when it is used up
+      if (window.hubCapsSet && !document.getElementById('hubLg') && window.hubLeagueOk && window.hubLeagueOk()) { var c1 = document.getElementById('hubCaps'); window.hubCapsSet(c1 ? c1.innerHTML : ''); }   // the League button, even before the top 5s load
       (function () { var bb = document.getElementById('hubBreak'); if (!bb || !window.BREAK) return; var fr = tch || ex || BREAK.EIDDAY, lf = BREAK.left(), open = fr || lf > 0, was = !bb.hidden, wasOpen = !bb.classList.contains('lk');
         bb.hidden = !show; bb.classList.toggle('lk', !open); if (show && open && (!was || !wasOpen)) { bb.classList.remove('pop'); void bb.offsetWidth; bb.classList.add('pop'); }
         var nx = BREAK.next(), rd = BREAK.read();
-        bb.querySelector('.hbT').textContent = open ? '🎉 Break time!' : '🔒 Games'; document.getElementById('hubBrkGo').textContent = open ? 'Open the games ›' : 'See the games ›';
+        bb.querySelector('.hbT').textContent = open ? '🎉 Break time!' : '🔒 Games'; var di = document.getElementById('hubDashIc'); if (di && BREAK.dashIcon && di.dataset.f !== BREAK.dashFruit()) { di.dataset.f = BREAK.dashFruit(); di.innerHTML = BREAK.dashIcon(28); } document.getElementById('hubBrkGo').textContent = open ? 'Open the games ›' : 'See the games ›';
         document.getElementById('hubBrkLeft').textContent = BREAK.EIDDAY ? '🌙 Eid – no time limit' : fr ? '⭐ No time limit' : open ? '⏱ ' + (lf >= 60 ? Math.ceil(lf / 60) + ' min' : Math.ceil(lf) + ' s') + ' to play' : nx ? '📖 ' + Math.ceil(nx.need / 60) + ' min to go' : '🌙 See you tomorrow';
         document.getElementById('hubBrkSub').textContent = BREAK.EIDDAY ? 'Eid Mubaarak! Every game is open today – play as long as you like.' : open ? 'Well done for reading! Pick any game – your break time is shared between them all.' : nx ? 'Read the Qaaidah, the Bridge or the Qur\'an to unlock break time. Read ' + Math.ceil(nx.need / 60) + ' more minute' + (Math.ceil(nx.need / 60) === 1 ? '' : 's') + ' for ' + nx.mins + ' minutes of play.' : 'You have used all of today\'s break time – well done for all your reading!';
         document.getElementById('hubBrkLad').innerHTML = BREAK.STEPS.map(function (s, i) { var n = s[0], g = s[1] / 60, ok = rd >= n, isN = nx && nx.at === n; return '<span class="' + (ok ? 'ok' : isN ? 'nx' : '') + '">' + (ok ? '✓ ' : '') + (n >= 3600 ? n / 3600 + (n === 3600 ? ' hour' : ' hours') : n / 60 + ' min') + '<small>reading → ' + g + ' min play</small></span>'; }).join(''); })();
@@ -1630,10 +1634,19 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
   function safUser() { try { return !!(JSON.parse(localStorage.getItem('qr.opt')) || {}).safar || /safar\s*academy/i.test((JSON.parse(localStorage.getItem('qr.cls')) || {}).cname || ''); } catch (e) { return false; } }
   function show() { var sf = safUser(), o = ordUser() || sf; var oh = document.querySelector('#hubOrd h2'), op = document.querySelector('#hubOrd p'); if (oh) { oh.lastChild.textContent = sf ? 'Safar Academy' : 'SchoolTilaawah'; var oi = oh.querySelector('img'); if (oi) { oi.src = sf ? 'img/safar.png' : 'img/icon-192.png'; oi.alt = sf ? 'Safar Academy logo' : ''; } oh.classList.toggle('saf', sf); } if (op) op.textContent = sf ? 'What would you like to read today?' : 'Learn to read with the Audio Qaaidah, then the Bridge to Quraan.'; var oq = document.querySelector('#hubOrd [data-go="quran"] small'); if (oq) oq.textContent = sf ? 'Read, listen and revise' : 'Back to the mushaf'; hub.classList.toggle('ord', o); document.getElementById('hubOrd').hidden = !o; fill(); hub.hidden = false; if (window.hubTopLoad) window.hubTopLoad(); }
   // the madrasah's top 5s (the app fills them in for pupils signed in to a class)
+  // the row under the picture: Arabic top 5 · 🏆 League · Islamic Studies top 5
+  function hubCapsSet(caps) {
+    var po = document.querySelector('#hub .hPoster'), cp = document.getElementById('hubCaps'); if (!po) return;
+    if (!cp) { cp = document.createElement('div'); cp.id = 'hubCaps'; po.after(cp); }
+    var lg = window.hubLeagueOk && window.hubLeagueOk(), ar = /cap ar/.test(caps) ? '<span class="cap ar" aria-hidden="true">⭐ Arabic top 5</span>' : '<span></span>', is = /cap is/.test(caps) ? '<span class="cap is" aria-hidden="true">⭐ Islamic Studies top 5</span>' : '<span></span>';
+    cp.innerHTML = ar + (lg ? '<button class="capLg" type="button" id="hubLg">🏆 League</button>' : '<span></span>') + is; cp.hidden = !caps && !lg;
+    var b = document.getElementById('hubLg'); if (b) b.onclick = function () { if (window.hubLeague) window.hubLeague(); };
+  }
+  window.hubCapsSet = hubCapsSet;
   window.hubTopDraw = function (T) {
     var el = document.getElementById('hubTop'); if (!el) return;
     if (T && T.msg && !(T.ar.length || T.is.length || T.qn.length)) { el.dataset.k = ''; el.innerHTML = '<span class="msg">' + String(T.msg).replace(/[&<>]/g, '') + '</span>'; el.hidden = false; return; }   // (teachers) why nothing shows
-    if (!T || !(T.ar.length || T.is.length || T.qn.length)) { el.hidden = true; el.innerHTML = ''; var c0 = document.getElementById('hubCaps'); if (c0) c0.hidden = true; return; }
+    if (!T || !(T.ar.length || T.is.length || T.qn.length)) { el.hidden = true; el.innerHTML = ''; hubCapsSet(''); return; }
     var key = JSON.stringify([T.ar, T.is, T.qn]); if (el.dataset.k === key && !el.hidden) return; el.dataset.k = key;
     var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
     var short = function (n) { var w = String(n).trim().split(/\s+/); return w.length > 1 ? w[0] + ' ' + w[w.length - 1][0] + '.' : w[0]; };
@@ -1709,7 +1722,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
     // the "top 5" labels sit just under the picture (inside it they covered the Arabic and Islamic Studies circles)
     var cp = document.getElementById('hubCaps'), po = el.closest('.hPoster');
     if (!cp && po) { cp = document.createElement('div'); cp.id = 'hubCaps'; cp.setAttribute('aria-hidden', 'true'); po.after(cp); }
-    if (cp) { cp.innerHTML = caps; cp.hidden = !caps; }
+    if (cp) hubCapsSet(caps);
   };
   function quran(quiet) { hub.hidden = true; go(); if (!quiet) try { history.pushState({ hub: 1 }, ''); } catch (e) {} }
   // "skip this menu": straight to the Qur'an at the last page read; the same switch is in Settings

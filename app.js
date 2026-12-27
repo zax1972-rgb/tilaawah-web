@@ -4757,7 +4757,7 @@ function schView(S, myCid, mySid) {
     ${byC ? `<p class="note">Classes are ranked by their total for the month — everyone in the class added together. Under each class is the average for each pupil. ${lgTch() ? 'Tap any class to see its pupils.' : 'Tap your own class to see its top 10.'}</p>` : `<p class="note">${lgTch() ? 'Every pupil in the madrasah, ranked for the month.' : 'The 10 pupils who have read or memorised the most in the whole madrasah this month.'}</p>`}`;
 }
 function lgAny(L, me) {
-  const sc = L.S ? `<div class="lgTabs lgScope"><button data-sc="c" class="${LG.sc !== 's' ? 'on' : ''}">My class</button><button data-sc="s" class="${LG.sc === 's' ? 'on' : ''}">Whole school</button></div>` : '';
+  const sc = L.S ? `<div class="lgTabs lgScope"><button data-sc="c" class="${LG.sc !== 's' ? 'on' : ''}">My class</button><button data-sc="s" class="${LG.sc === 's' ? 'on' : ''}">🏫 Madrasah league</button></div>` : '';
   return sc + (L.S && LG.sc === 's' ? schView(L.S, CLS.cid, me) : lgView(L.c, L.kids, me, L.at));
 }
 async function lgFetch(force) {
@@ -4838,12 +4838,16 @@ async function revReminder(force) {
   $('#rvLater').onclick = close; ov.onclick = (e) => { if (e.target === ov) close(); };
   $('#rvGo').onclick = () => { close(); const [s2, a] = T.items[0]; const k = W.findIndex((w) => w.s === s2 && w.a >= (a || 1)); if (k < 0) return; page = W[k].p; ptr = eOf[k]; lastHeardW = -1; render(); toast(`Revision: ${NAMES[s2 - 1]} ${a || 1}`); };
 }
+// the main menu's League button: a pupil's class league (with the whole madrasah one tab away); a teacher goes straight to the madrasah league
+window.hubLeagueOk = () => EDITION === 'school' && fbOn() && ((!!CLS.cid && opt.role !== 'teacher') || !!FBS.tch);
+window.hubLeague = () => { if (!window.hubLeagueOk()) return; LG.hub = true; if (CLS.cid && opt.role !== 'teacher') leagueScreen(false); else schoolScreen(); const ov = $('#lgOv'); if (ov) ov.style.zIndex = '100001'; };
+setTimeout(() => { if (window.hubCapsSet && !document.getElementById('hubLg') && window.hubLeagueOk()) { const c = document.getElementById('hubCaps'); window.hubCapsSet(c ? c.innerHTML : ''); } }, 0);   // show it as soon as the app knows who is signed in
 function leagueScreen(school) {          // full screen, straight after the report card (or the whole madrasah, from its logo)
   if (!school) { LG.sc = 'c'; LG.cl = ''; }
   let ov = $('#lgOv'); if (!ov) { ov = document.createElement('div'); ov.id = 'lgOv'; document.body.appendChild(ov); }
   ov.innerHTML = `<div class="lgBar"><button class="lgBack" aria-label="Back">‹</button><h1>League</h1></div><div class="lgv" id="lgOvBody"></div>`;
-  ov.classList.add('open'); const lgClose = () => { ov.classList.remove('open'); const f = LG.after; LG.after = null; if (f) f(); }; ov.querySelector('.lgBack').onclick = lgClose;
-  const body = $('#lgOvBody'), draw = (L, note) => { body.innerHTML = lgAny(L, CLS.sid) + (note ? `<p class="note">${clsEsc(note)}</p>` : '') + `<div class="row" style="justify-content:center"><button class="btn" id="lgGo">Continue reading</button></div>`; lgWire(body, () => draw(L, note)); $('#lgGo').onclick = lgClose; };
+  ov.classList.add('open'); const lgClose = () => { ov.classList.remove('open'); LG.hub = false; ov.style.zIndex = ''; const f = LG.after; LG.after = null; if (f) f(); }; ov.querySelector('.lgBack').onclick = lgClose;
+  const body = $('#lgOvBody'), draw = (L, note) => { body.innerHTML = lgAny(L, CLS.sid) + (note ? `<p class="note">${clsEsc(note)}</p>` : '') + `<div class="row" style="justify-content:center"><button class="btn" id="lgGo">${LG.hub ? '‹ Back to the menu' : 'Continue reading'}</button></div>`; lgWire(body, () => draw(L, note)); $('#lgGo').onclick = lgClose; };
   const C = store.get('lgCache', null); if (C && C.c) draw(C, 'Updating…'); else body.innerHTML = '<p class="note" style="text-align:center;margin-top:30vh">Loading the league…</p>';
   lgFetch().then((L) => { if (ov.classList.contains('open')) draw(L); }).catch((e) => { if (!ov.classList.contains('open')) return; if (C && C.c) draw(C, 'Offline — showing the last league.'); else lgClose(); });
 }

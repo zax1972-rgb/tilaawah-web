@@ -32,5 +32,14 @@
     const L = top3(g, mine);
     return `<div class="t3"><h4>🏆 Top 3${title ? ' · ' + esc(title) : ''}</h4>${L.length ? `<ol>${L.map((x, i) => `<li class="${x.me ? 'me' : ''}"><span class="m">${['🥇', '🥈', '🥉'][i]}</span><span class="n">${esc(x.n)}</span><span class="y">${esc(x.y || '')}</span><b>${x.s}</b></li>`).join('')}</ol>` : '<p class="e">No scores yet – be the first!</p>'}</div>`;
   }
-  window.BREAK = { top3, top3Html, STEPS, RAMADAN, EID, ADHA, get EIDDAY() { return eid(); }, get FREE() { return free(); }, get inClass() { return !!J('qr.cls', {}).cid; }, read, earned, left, next, add, lockText, nice };
+  /* Fruity Dash's icon: the pupil's own fruit (or the one a teacher, Safar Academy or Ex-Students pupil chose), blurred as it dashes past */
+  function dashFruit() { const c = J('qr.cls', {}), o = J('qr.opt', {}), f = J('qr.fs', {}), d = J('qr.fd', {}), choose = o.role === 'teacher' || !!J('qr.fbS', {}).tch || /ex[\s-]*(students?|pupils?)|safar\s*academy/i.test(c.cname || '');
+    return (choose && d.pick) || c.fruit || 'apple'; }
+  function dashIcon(px) {
+    const A = window.FRUITART; if (!A) return '🍋';
+    if (!document.getElementById('dashIcCss')) { const st = document.createElement('style'); st.id = 'dashIcCss'; st.textContent = '.dashIc{position:relative;display:inline-block;flex:none;font-size:0;line-height:0;vertical-align:middle;width:var(--s);height:var(--s)}.dashIc>span{position:absolute;inset:0;display:block;margin:0;padding:0;background:none}.dashIc>span svg{width:100%;height:100%;display:block}.dashIc .g1{transform:translateX(-34%) scaleX(1.15);opacity:.22;filter:blur(calc(var(--s)*.07))}.dashIc .g2{transform:translateX(-18%) scaleX(1.08);opacity:.4;filter:blur(calc(var(--s)*.045))}.dashIc .g3{transform:translateX(8%) skewX(-12deg);filter:blur(calc(var(--s)*.022))}.dashIc s{position:absolute;left:-30%;top:22%;width:38%;height:56%;background:repeating-linear-gradient(180deg,rgba(255,255,255,.95) 0 9%,transparent 9% 26%);-webkit-mask:linear-gradient(90deg,transparent,#000);mask:linear-gradient(90deg,transparent,#000);border-radius:4px}'; document.head.appendChild(st); }
+    const svg = A.fruit(dashFruit());
+    return `<span class="dashIc" style="--s:${px}px" aria-hidden="true"><s></s><span class="g1">${svg}</span><span class="g2">${svg}</span><span class="g3">${svg}</span></span>`;
+  }
+  window.BREAK = { dashIcon, dashFruit, top3, top3Html, STEPS, RAMADAN, EID, ADHA, get EIDDAY() { return eid(); }, get FREE() { return free(); }, get inClass() { return !!J('qr.cls', {}).cid; }, read, earned, left, next, add, lockText, nice };
 })();

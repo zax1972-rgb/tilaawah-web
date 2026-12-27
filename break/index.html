@@ -46,6 +46,7 @@ body.lk .g .hd i{display:none}
   <div class="lad" id="lad"></div>
   <div class="grid" id="grid"></div>
 </div>
+<script src="../dash/fruitart.js"></script>
 <script src="../breaktime.js"></script>
 <script>
 (function () {
@@ -55,7 +56,7 @@ body.lk .g .hd i{display:none}
     { h: '../crush/index.html', n: 'Fruit Crush', e: '🍇', c: 'linear-gradient(120deg,#7048e8,#9c36b5)', d: 'Swap and match three', k: [['crush', () => J('qr.fc').best || 0, '']] },
     { h: '../slice/index.html', n: 'Fruity Slice', e: '🍉', c: 'linear-gradient(120deg,#e03131,#f76707)', d: 'Slice the fruit, miss the bombs', k: [['slc', () => J('qr.fs').bestC || 0, 'Classic'], ['sla', () => J('qr.fs').bestA || 0, 'Arcade']] },
     { h: '../fruity/index.html', n: 'Fruity Flight', e: '🍓', c: 'linear-gradient(120deg,#1c7ed6,#15aabf)', d: 'Fly your fruit with a cape', k: [['fly', () => J('qr.ff').best || 0, '']] },
-    { h: '../dash/index.html', n: 'Fruity Dash', e: '🍋', c: 'linear-gradient(120deg,#2f9e44,#94d82d)', d: 'Run round the school', k: [['dash', () => J('qr.fd').best || 0, '']] },
+    { h: '../dash/index.html', n: 'Fruity Dash', e: 'DASH', c: 'linear-gradient(120deg,#2f9e44,#94d82d)', d: 'Run round the school', k: [['dash', () => J('qr.fd').best || 0, '']] },
     { h: '../merge/index.html', n: 'Merge a Fruit', e: '🍒', c: 'linear-gradient(120deg,#c2255c,#f06595)', d: 'Two the same make a bigger fruit', k: [['merge', () => J('qr.mf').best || 0, '']] },
     { h: '../snake/index.html', n: 'Fruit Snake', e: '🐍', c: 'linear-gradient(120deg,#087f5b,#20c997)', d: 'Grow the longest snake', k: [['snake', () => J('qr.sn').best || 0, '']] }];
   const B = window.BREAK, $ = (id) => document.getElementById(id);
@@ -68,7 +69,7 @@ body.lk .g .hd i{display:none}
     $('sub').textContent = B.EIDDAY ? 'Eid Mubaarak! Every game is open today – play as long as you like.' : !cls ? 'The games are for pupils in a class. Join your class in SchoolTilaawah first – your teacher gives you the class code.' : open ? 'Well done for reading! Pick any game – your break time is shared between them all.' : nx ? "Read the Qaaidah, the Bridge or the Qur'an to unlock break time. Read " + Math.ceil(nx.need / 60) + ' more minute' + (Math.ceil(nx.need / 60) === 1 ? '' : 's') + ' for ' + nx.mins + ' minutes of play.' : "You have used all of today's break time – well done for all your reading!";
     $('lad').innerHTML = fr ? '' : B.STEPS.map(([n, g]) => { const ok = rd >= n, isN = nx && nx.at === n; return `<span class="${ok ? 'ok' : isN ? 'nx' : ''}">${ok ? '✓ ' : ''}${n >= 3600 ? n / 3600 + (n === 3600 ? ' hour' : ' hours') : n / 60 + ' min'}<small>reading → ${g / 60} min play</small></span>`; }).join('');
     $('lad').hidden = fr;
-    $('grid').innerHTML = G.map((g) => `<a class="g" href="${g.h}"><div class="hd" style="--c:${g.c}"><b>${g.e}</b><span>${g.n}<small>${g.d}</small></span><i>Play ▸</i></div>${g.k.map(([k, mine, t]) => B.top3Html(k, mine(), t)).join('')}</a>`).join('');
+    $('grid').innerHTML = G.map((g) => `<a class="g" href="${g.h}"><div class="hd" style="--c:${g.c}"><b>${g.e === 'DASH' ? B.dashIcon(46) : g.e}</b><span>${g.n}<small>${g.d}</small></span><i>Play ▸</i></div>${g.k.map(([k, mine, t]) => B.top3Html(k, mine(), t)).join('')}</a>`).join('');
   }
   fill(); document.querySelector('.grid').classList.add('pop');
   setInterval(fill, 5000); addEventListener('pageshow', fill);
