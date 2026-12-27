@@ -18,7 +18,9 @@ let SAVE; try { SAVE = Object.assign({}, DEF, JSON.parse(localStorage.getItem(KE
 SAVE.pup = SAVE.pup || {}; SAVE.nm = Object.assign({ sel: 'shuffle', vol: 0.5 }, SAVE.nm || {});
 if (!SAVE.own.place.includes('school')) SAVE.own.place.unshift('school');
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (e) {} };
-SAVE.fruit = CLS.fruit || SAVE.fruit || 'apple';   // the pupil's own Fruitful Deeds fruit
+// pupils dash as their own Fruitful Deeds fruit; teachers, the Safar Academy class and Ex-Students choose theirs
+const CHOOSE = OPT.role === 'teacher' || !!FBS.tch || /ex[\s-]*(students?|pupils?)/i.test(CLS.cname || '') || /safar\s*academy/i.test(CLS.cname || '');
+SAVE.fruit = CHOOSE ? (SAVE.pick || CLS.fruit || 'apple') : (CLS.fruit || 'apple');
 if (!SAVE.day || SAVE.day.d !== today()) SAVE.day = { d: today(), s: 0 };
 const playLeft = () => BREAK.left();
 
@@ -33,6 +35,10 @@ const shade = (h, f) => { const A = hex(h).map((v) => clamp(Math.round(v * f), 0
 const FA = window.FRUITART; let fruitImg = null, fruitKey = '';
 function loadFruit(k) { if (k === fruitKey && fruitImg) return; fruitKey = k; const svg = FA.fruit(k).replace('<svg class="fruit"', '<svg width="220" height="220"'); const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = 220; c.height = 220; c.getContext('2d').drawImage(im, 0, 0, 220, 220); fruitImg = c; }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); }
 loadFruit(SAVE.fruit);
+function fruitPicker() { const el = document.getElementById('fPick'); if (!el) return; el.hidden = !CHOOSE; if (!CHOOSE) return;
+  el.innerHTML = '<p class="small" style="margin:10px 0 4px">Choose your fruit</p><div class="fpRow">' + FA.FRUITS.map((f) => `<button class="fp${f.k === SAVE.fruit ? ' on' : ''}" data-k="${f.k}" aria-label="${f.n}" title="${f.n}">${FA.fruit(f.k)}</button>`).join('') + '</div>';
+  el.querySelectorAll('.fp').forEach((b) => (b.onclick = () => { SAVE.pick = SAVE.fruit = b.dataset.k; persist(); loadFruit(SAVE.fruit); fruitPicker(); })); }
+fruitPicker();
 
 /* ---------- places and power-ups (bought with stars) ---------- */
 const PLACES = [
@@ -555,18 +561,21 @@ function drawPlayer() {
   const sl = pl.slide > 0 && pl.h < 0.1, run = pl.h - pl.floor < 0.05 && !FLY() && !sl, ph = pl.step * 2.2, bob = run ? Math.abs(Math.sin(ph)) * R * 0.1 : 0;
   ctx.save(); if (inv > 0 && Math.sin(t * 30) > 0) ctx.globalAlpha = 0.4;
   { const lean = clamp((pl.lane - pl.x) * 0.5, -0.35, 0.35); ctx.translate(x, base); ctx.rotate(lean); ctx.translate(-x, -base); }
-  ctx.lineCap = 'round'; ctx.strokeStyle = F.d; ctx.lineWidth = R * 0.14;
   const hip = y - R * 0.55 - bob;
-  if (sl) { // sliding: legs out in front, low
-    ctx.beginPath(); ctx.moveTo(x - R * 0.2, y - R * 0.3); ctx.lineTo(x - R * 0.55, y - R * 0.05); ctx.moveTo(x + R * 0.2, y - R * 0.3); ctx.lineTo(x + R * 0.55, y - R * 0.05); ctx.stroke(); shoe(x - R * 0.6, y - R * 0.02, R); shoe(x + R * 0.6, y - R * 0.02, R);
-  } else {
-    const a = run ? Math.sin(ph) : 0.6, k1 = run ? 0 : 0.35;
-    for (const [sx2, s] of [[-1, a], [1, -a]]) { const fx = x + sx2 * R * 0.28 + s * R * 0.1, fy = y - Math.max(0, s) * R * 0.28 - k1 * R; ctx.beginPath(); ctx.moveTo(x + sx2 * R * 0.22, hip); ctx.lineTo(fx, fy); ctx.stroke(); shoe(fx, fy, R); }
+  // speed lines streaming past the fruit, and dust puffs from its feet
+  if (run || FLY()) { ctx.lineCap = 'round'; for (let i = 0; i < 6; i++) { const ph2 = (t * 2.6 + i / 6) % 1, sx3 = (i % 2 ? 1 : -1) * R * (1.05 + 0.25 * ((i * 7) % 3)), ly = hip - R * 1.6 + ph2 * R * 2.2; ctx.globalAlpha = (inv > 0 && Math.sin(t * 30) > 0 ? 0.2 : 0.55) * (1 - ph2); ctx.strokeStyle = i % 3 ? '#ffffff' : F.c; ctx.lineWidth = R * 0.07; ctx.beginPath(); ctx.moveTo(x + sx3, ly); ctx.lineTo(x + sx3 * 1.05, ly + R * 0.5); ctx.stroke(); } ctx.globalAlpha = inv > 0 && Math.sin(t * 30) > 0 ? 0.4 : 1; }
+  if (run) for (let i = 0; i < 3; i++) { const q = (pl.step * 0.9 + i / 3) % 1; ctx.fillStyle = `rgba(235,225,210,${0.45 * (1 - q)})`; ctx.beginPath(); ctx.arc(x + (i - 1) * R * 0.35, base - R * 0.05 + q * R * 0.25, R * (0.1 + q * 0.22), 0, 7); ctx.fill(); }
+  ctx.lineCap = 'round'; ctx.strokeStyle = F.d; ctx.lineWidth = R * 0.12;
+  if (!sl) {   // two little feet pattering under the fruit
+    const a = run ? Math.sin(ph) : 0.5, k1 = run ? 0 : 0.25;
+    for (const [sx2, s] of [[-1, a], [1, -a]]) { const fx = x + sx2 * R * 0.3, fy = y - Math.max(0, s) * R * 0.3 - k1 * R; ctx.beginPath(); ctx.moveTo(x + sx2 * R * 0.24, hip + R * 0.05); ctx.lineTo(fx, fy - R * 0.04); ctx.stroke(); shoe(fx, fy, R); }
   }
-  // arms swing opposite the legs
-  const ar = run ? Math.sin(ph) : -0.8, top = (sl ? y - R * 0.7 : hip - R * 0.55);
-  for (const [sx2, s] of [[-1, -ar], [1, ar]]) { const hx = x + sx2 * R * 0.95, hy = top + R * 0.25 + s * R * 0.25; ctx.beginPath(); ctx.moveTo(x + sx2 * R * 0.65, top); ctx.quadraticCurveTo(x + sx2 * R * 0.95, top - R * 0.05, hx, hy); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#3a2a4a'; ctx.lineWidth = R * 0.04; ctx.beginPath(); ctx.arc(hx, hy, R * 0.12, 0, 7); ctx.fill(); ctx.stroke(); ctx.strokeStyle = F.d; ctx.lineWidth = R * 0.14; }
-  if (fruitImg) { const s = R * 2.1, sq = sl ? 0.72 : 1; ctx.drawImage(fruitImg, x - s / 2, (sl ? y - R * 0.2 : hip + R * 0.15) - s * sq, s, s * sq); }
+  // the fruit itself: squashes as it lands, stretches as it jumps, rolls when it slides
+  if (fruitImg) {
+    const up = pl.vh > 2 ? Math.min(0.18, pl.vh * 0.012) : 0, sqx = sl ? 1.15 : 1 - up * 0.5 + (run ? Math.abs(Math.cos(ph)) * 0.04 : 0), sqy = sl ? 0.78 : 1 + up - (run ? Math.abs(Math.cos(ph)) * 0.05 : 0), s = R * 2.3;
+    const cy = sl ? y - s * 0.4 : hip + R * 0.2 - s * sqy / 2;
+    ctx.save(); ctx.translate(x, cy); ctx.rotate(sl ? t * 14 : run ? Math.sin(ph) * 0.07 : 0); ctx.drawImage(fruitImg, -s * sqx / 2, -s * sqy / 2, s * sqx, s * sqy); ctx.restore();
+  }
   ctx.restore();
   if (act.jet) {
     const jy = (pl.h < 0.05 ? hip : y - R * 0.55) - R * 0.95, fuel = clamp(act.jet / jetMax, 0, 1), sput = fuel < 0.18 && Math.sin(t * 40) > 0.3;
@@ -635,7 +644,7 @@ $('bSound').onclick = () => { soundOn = !soundOn; try { localStorage.setItem(KEY
 $('bSound').textContent = soundOn ? '🔊' : '🔈';
 function lockCheck() {
   const r = readToday(), L = $('sLock'), hideAll = () => ['sStart', 'sEnd', 'sShop', 'sPause'].forEach((id) => ($(id).hidden = true)), show = (ic, h, txt) => { hideAll(); L.hidden = false; $('lkIcon').textContent = ic; $('lkHead').textContent = h; $('lkText').textContent = txt; return true; };
-  if (!FREE && !CLS.cid) return show('🏃', 'Fruity Dash is for pupils in a class', 'Join your class in SchoolTilaawah first – your teacher gives you the class code.');
+  if (!FREE && !CLS.cid) return show('🍓', 'Fruity Dash is for pupils in a class', 'Join your class in SchoolTilaawah first – your teacher gives you the class code.');
   if (playLeft() <= 0) { ['sStart', 'sEnd', 'sShop', 'sPause'].forEach((id) => $(id) && ($(id).hidden = true)); L.hidden = false; $('lkIcon').textContent = BREAK.next() ? '⏳' : '🌙'; $('lkHead').textContent = BREAK.next() ? 'Break time is over – back to reading!' : "That's all your break time today"; $('lkText').textContent = BREAK.lockText(); return true; }
   return false;
 }

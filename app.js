@@ -4299,7 +4299,7 @@ function gmOwn() { let G = {}; try { G = JSON.parse(localStorage.getItem('qr.gm'
 const LGG = [
   { k: 'nar', n: '🏁 Next Āyah Race', v: (l) => ((l.g || {}).b || {}).nar || 0 }, { k: 'wsr', n: '🧭 Which Surah?', v: (l) => ((l.g || {}).b || {}).wsr || 0 }, { k: 'mis', n: '🧩 Missing Word', v: (l) => ((l.g || {}).b || {}).mis || 0 },
   { k: 'crush', n: '🍇 Fruit Crush', v: (l) => (l.x || {}).b || 0 }, { k: 'slc', n: '🍉 Fruity Slice · Classic', v: (l) => (l.z || {}).c || 0 }, { k: 'sla', n: '🍉 Fruity Slice · Arcade', v: (l) => (l.z || {}).a || 0 },
-  { k: 'fly', n: '🍓 Fruity Flight', v: (l) => (l.f || {}).b || 0 }, { k: 'dash', n: '🏃 Fruity Dash', v: (l) => (l.r || {}).b || 0 }, { k: 'merge', n: '🍒 Merge a Fruit', v: (l) => (l.w || {}).b || 0 }, { k: 'snake', n: '🐍 Fruit Snake', v: (l) => (l.k || {}).b || 0 }];
+  { k: 'fly', n: '🍓 Fruity Flight', v: (l) => (l.f || {}).b || 0 }, { k: 'dash', n: '🍋 Fruity Dash', v: (l) => (l.r || {}).b || 0 }, { k: 'merge', n: '🍒 Merge a Fruit', v: (l) => (l.w || {}).b || 0 }, { k: 'snake', n: '🐍 Fruit Snake', v: (l) => (l.k || {}).b || 0 }];
 const lqParse = (k) => { let l = k && k.lq; try { if (typeof l === 'string') l = JSON.parse(l); } catch (e) { l = null; } return l || {}; };
 // the top 3 pupils of each game, kept for good (qr.rec), shown on each game's menu: from every class this device has seen, and the school's list a teacher's device saves
 function recMerge(lists) {
