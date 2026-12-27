@@ -37,8 +37,9 @@
   function todayTier() { var L = J('qr.log') || {}, t = (L[day(0)] && L[day(0)].t) || 0; for (var j = 0; j < TIERS.length; j++) if (t >= TIERS[j][0]) return { tier: TIERS[j], t: t }; return null; }
   function replayed() { try { return localStorage.getItem('qr.fwRe') === day(0); } catch (e) { return false; } }   // once a day only
   window.dayGoalToday = function () { var x = todayTier(); return x && !replayed() ? x.tier[2] : ''; };
-  window.dayGoalReplay = function () {
-    var x = todayTier(); if (!x || busy || !window.Celebrate || replayed()) return false;
+  window.dayGoalTier = function () { var x = todayTier(); return x ? x.tier[2] : ''; };   // the menu's replay button: any time today
+  window.dayGoalReplay = function (any) {
+    var x = todayTier(); if (!x || busy || !window.Celebrate || (!any && replayed())) return false;
     try { localStorage.setItem('qr.fwRe', day(0)); } catch (e) {}
     var o = J('qr.opt') || {}, nm = (o.student || (o.role === 'teacher' ? J('qr.tchName') : '') || '').trim(), tier = x.tier;
     busy = true;
@@ -48,3 +49,4 @@
     return true;
   };
 })();
+if (window.hubRefill) window.hubRefill();   // the menu's 'Watch my fireworks again' button needs this file

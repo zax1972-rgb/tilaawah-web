@@ -1265,7 +1265,8 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
 #hub h1{font:700 24px/1.2 system-ui,sans-serif;margin:14px 0 4px}
 #hub h1.hSalam{font:400 30px/1.6 'KFGQPC Uthmanic Hafs','Noto Naskh Arabic','Amiri',serif;margin:12px 0 2px}@media (max-width:400px){#hub h1.hSalam{font-size:25px}}
 #hub .hSub{margin:0;color:#e7dcbc;font-size:15px}
-#hub .hToday{margin-top:10px;font-size:13px;color:#d6c79a;background:#0003;border-radius:999px;padding:4px 12px}
+#hub .hFw{margin-top:8px;border:0;border-radius:999px;padding:8px 18px;font:inherit;font-weight:800;color:#fff;background:linear-gradient(135deg,#7b3fe4,#e0429a);box-shadow:0 3px 10px rgba(0,0,0,.25);cursor:pointer}.hFw small{font-weight:600;opacity:.85}.hFw:active{transform:scale(.96)}
+.hToday{margin-top:10px;font-size:13px;color:#d6c79a;background:#0003;border-radius:999px;padding:4px 12px}
 #hub .hToday b{color:#fff;font-variant-numeric:tabular-nums}
 #hub .hPoster img.hKid{position:absolute;display:block;pointer-events:none;user-select:none;max-width:none;border-radius:0}
 #hub .hPoster{position:relative;container-type:inline-size;width:min(100%,1100px,calc((100dvh - 40px) * 1448 / 1086));margin:-6px 0 4px;border-radius:18px;overflow:hidden;box-shadow:0 10px 34px #0007}
@@ -1589,6 +1590,11 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
     var sm = (hub.querySelector('.hPoster') || hub).clientWidth < 620;   // a small menu (phone on its side): the short form
     [].forEach.call(hub.querySelectorAll('i[data-t]'), function (i) { var s = v[i.dataset.t] || 0; i.hidden = false; i.textContent = (sm ? '⏱ ' : 'Today: ') + fmt(s); });   // Qaaidah, Bridge and Qur'an: today's time, 0 min too
     document.getElementById('hubToday').innerHTML = all ? 'Reading time today: <b>' + fmt(all) + '</b>' : 'Bismillah — let’s begin';
+    // today's fireworks again: once they have been earned today (15 minutes of reading or more)
+    var fw = window.dayGoalTier && window.dayGoalTier();
+    if (fw) { var fb = document.createElement('button'); fb.type = 'button'; fb.className = 'hFw'; fb.innerHTML = '🎆 Watch my fireworks again <small>(' + fw + ' of reading)</small>';
+      fb.onclick = function () { if (!window.dayGoalReplay(true)) { fb.disabled = true; setTimeout(function () { fb.disabled = false; }, 1500); } };
+      var ht = document.getElementById('hubToday'); ht.appendChild(document.createElement('br')); ht.appendChild(fb); }
     // Arabic and Islamic Studies: for pupils of a Noor ul Islam class (and teachers); open after 15 minutes of reading today,
     // or after 5 or 10 minutes, or always, as the owner sets in Fruitful Deeds (qr.learnMin)
     var lm = 15; try { var lx = JSON.parse(localStorage.getItem('qr.learnMin')); if (lx === 0 || lx === 5 || lx === 10 || lx === 15) lm = lx; } catch (e) {}
