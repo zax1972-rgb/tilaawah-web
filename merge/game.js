@@ -235,7 +235,7 @@ $('nashSel').value = SAVE.nm.sel; $('nashVol').value = Math.round(SAVE.nm.vol * 
 $('nashSel').onchange = (e) => { SAVE.nm.sel = e.target.value; persist(); naPlay(true); };
 $('nashVol').oninput = (e) => { SAVE.nm.vol = e.target.value / 100; persist(); naVol(); };
 $('bNash').onclick = () => { SAVE.nm.sel = SAVE.nm.sel === 'off' ? 'shuffle' : 'off'; $('nashSel').value = SAVE.nm.sel; persist(); naPlay(true); };
-document.querySelectorAll('.toApp').forEach((b) => (b.onclick = () => { persist(); location.href = '../index.html'; }));
+document.querySelectorAll('.toApp').forEach((b) => (b.onclick = () => { persist(); location.href = /menu/i.test(b.textContent) ? '../break/index.html' : '../index.html'; }));
 addEventListener('pagehide', persist);
 if (BREAK.FREE) $('hClock').textContent = '⭐ no limit';
 window.__MF = { get g() { return [GX, GY]; }, FIT, get fruits() { return fruits; }, get state() { return state; }, get score() { return score; }, drop: (x) => { aimX = x; drop(); }, geo: () => [BX, BY, BW, BH] };

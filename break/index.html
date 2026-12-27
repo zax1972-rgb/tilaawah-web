@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Break time! · Games</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{min-height:100%;background:linear-gradient(160deg,#7048e8,#e64980 50%,#f76707)}html.lk{background:linear-gradient(160deg,#495057,#5f3dc4 60%,#862e9c)}body{margin:0}
+body{font:16px/1.4 Nunito,system-ui,sans-serif;color:#fff;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 12% 18%,#fff5 0 3px,transparent 4px),radial-gradient(circle at 80% 12%,#fff4 0 2px,transparent 3px),radial-gradient(circle at 40% 60%,#fff3 0 3px,transparent 4px),radial-gradient(circle at 90% 75%,#fff5 0 2px,transparent 3px),radial-gradient(circle at 20% 90%,#fff4 0 2px,transparent 3px)}
+[hidden]{display:none!important}
+.wrap{max-width:900px;margin:0 auto;position:relative}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.back{min-height:44px;padding:6px 16px;border-radius:999px;border:2px solid #fff8;background:#fff2;color:#fff;font:800 16px Nunito,sans-serif;cursor:pointer}
+h1{order:3;flex:1 1 100%;margin:4px 0 0;font:800 clamp(30px,7vw,44px)/1.05 'Baloo 2',Nunito,sans-serif;text-shadow:0 3px 0 rgba(0,0,0,.18)}
+.top .sp{flex:1}.clock{font:800 16px/1 Nunito,sans-serif;background:#fff;color:#c2410c;border-radius:999px;padding:9px 14px;white-space:nowrap}
+body.lk .clock{color:#5f3dc4}
+.sub{margin:8px 0 12px;font-weight:700;font-size:16px;opacity:.95}
+.lad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 16px}
+.lad span{display:block;text-align:center;border-radius:12px;padding:7px 4px;background:#fff2;border:1.5px dashed #fff8;font:800 14px/1.2 Nunito,sans-serif}
+.lad span small{display:block;font-weight:700;font-size:12px;opacity:.9}
+.lad span.ok{background:#2f9e44;border:1.5px solid #b2f2bb}.lad span.nx{background:#fff;color:#7048e8;border:1.5px solid #fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.g{display:flex;flex-direction:column;border-radius:22px;overflow:hidden;color:#fff;text-decoration:none;border:3px solid #ffd75e;background:rgba(25,15,55,.35);box-shadow:0 8px 22px rgba(0,0,0,.25);transition:transform .15s}
+.g:active{transform:scale(.97)}
+.g .hd{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--c)}
+.g .hd b{font-size:44px;line-height:1;filter:drop-shadow(0 3px 2px rgba(0,0,0,.25))}
+.g .hd span{flex:1;font:800 22px/1.1 'Baloo 2',Nunito,sans-serif}.g .hd small{display:block;font:700 13px/1.3 Nunito,sans-serif;opacity:.92;margin-top:2px}
+.g .hd i{font-style:normal;font:800 15px Nunito,sans-serif;background:#fff;color:#333;border-radius:999px;padding:6px 12px}
+.g .t3{margin:8px 10px 10px!important;max-width:none!important;width:auto!important}
+body.lk .g{filter:grayscale(.65);opacity:.6;pointer-events:none}
+body.lk .g .hd i{display:none}
+.quiz{display:flex;align-items:center;gap:12px;margin-top:16px;padding:12px 16px;border-radius:18px;background:#fff2;border:2px solid #fff6;color:#fff;text-decoration:none;font:800 17px Nunito,sans-serif}
+.quiz small{display:block;font-weight:700;font-size:13px;opacity:.9}
+.pop{animation:pop .7s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes pop{0%{transform:translateY(-20px) scale(.8);opacity:0}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><button class="back" id="back">‹ SchoolTilaawah</button><span class="sp"></span><h1 id="hd">🎉 Break time!</h1><span class="clock" id="clock"></span></div>
+  <p class="sub" id="sub"></p>
+  <div class="lad" id="lad"></div>
+  <div class="grid" id="grid"></div>
+  <a class="quiz" href="../games/index.html"><span style="font-size:30px">📖</span><span>Quraan Quizzes<small>Next Āyah Race · Which Surah? · Missing Word — play any time</small></span></a>
+</div>
+<script src="../breaktime.js"></script>
+<script>
+(function () {
+  const J = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } };
+  // every break-time game: folder, name, picture, colour, top-3 key and the pupil's own best
+  const G = [
+    { h: '../crush/index.html', n: 'Fruit Crush', e: '🍇', c: 'linear-gradient(120deg,#7048e8,#9c36b5)', d: 'Swap and match three', k: [['crush', () => J('qr.fc').best || 0, '']] },
+    { h: '../slice/index.html', n: 'Fruity Slice', e: '🍉', c: 'linear-gradient(120deg,#e03131,#f76707)', d: 'Slice the fruit, miss the bombs', k: [['slc', () => J('qr.fs').bestC || 0, 'Classic'], ['sla', () => J('qr.fs').bestA || 0, 'Arcade']] },
+    { h: '../fruity/index.html', n: 'Fruity Flight', e: '🍓', c: 'linear-gradient(120deg,#1c7ed6,#15aabf)', d: 'Fly your fruit with a cape', k: [['fly', () => J('qr.ff').best || 0, '']] },
+    { h: '../dash/index.html', n: 'Fruity Dash', e: '🏃', c: 'linear-gradient(120deg,#2f9e44,#94d82d)', d: 'Run round the school', k: [['dash', () => J('qr.fd').best || 0, '']] },
+    { h: '../merge/index.html', n: 'Merge a Fruit', e: '🍒', c: 'linear-gradient(120deg,#c2255c,#f06595)', d: 'Two the same make a bigger fruit', k: [['merge', () => J('qr.mf').best || 0, '']] },
+    { h: '../snake/index.html', n: 'Fruit Snake', e: '🐍', c: 'linear-gradient(120deg,#087f5b,#20c997)', d: 'Grow the longest snake', k: [['snake', () => J('qr.sn').best || 0, '']] }];
+  const B = window.BREAK, $ = (id) => document.getElementById(id);
+  $('back').onclick = () => { location.href = '../index.html'; };
+  function fill() {
+    const fr = B.FREE, lf = B.left(), open = fr || lf > 0, nx = B.next(), rd = B.read(), cls = B.inClass || fr;
+    document.body.classList.toggle('lk', !open || !cls); document.documentElement.classList.toggle('lk', !open || !cls);
+    $('hd').textContent = open && cls ? '🎉 Break time!' : '🔒 Games';
+    $('clock').textContent = B.EIDDAY ? '🌙 Eid – no time limit' : fr ? '⭐ No time limit' : !cls ? '🏫 Join a class' : open ? '⏱ ' + (lf >= 60 ? Math.ceil(lf / 60) + ' min' : Math.ceil(lf) + ' s') + ' to play' : nx ? '📖 ' + Math.ceil(nx.need / 60) + ' min to go' : '🌙 See you tomorrow';
+    $('sub').textContent = B.EIDDAY ? 'Eid Mubaarak! Every game is open today – play as long as you like.' : !cls ? 'The games are for pupils in a class. Join your class in SchoolTilaawah first – your teacher gives you the class code.' : open ? 'Well done for reading! Pick any game – your break time is shared between them all.' : nx ? "Read the Qaaidah, the Bridge or the Qur'an to unlock break time. Read " + Math.ceil(nx.need / 60) + ' more minute' + (Math.ceil(nx.need / 60) === 1 ? '' : 's') + ' for ' + nx.mins + ' minutes of play.' : "You have used all of today's break time – well done for all your reading!";
+    $('lad').innerHTML = fr ? '' : B.STEPS.map(([n, g]) => { const ok = rd >= n, isN = nx && nx.at === n; return `<span class="${ok ? 'ok' : isN ? 'nx' : ''}">${ok ? '✓ ' : ''}${n >= 3600 ? n / 3600 + (n === 3600 ? ' hour' : ' hours') : n / 60 + ' min'}<small>reading → ${g / 60} min play</small></span>`; }).join('');
+    $('lad').hidden = fr;
+    $('grid').innerHTML = G.map((g) => `<a class="g" href="${g.h}"><div class="hd" style="--c:${g.c}"><b>${g.e}</b><span>${g.n}<small>${g.d}</small></span><i>Play ▸</i></div>${g.k.map(([k, mine, t]) => B.top3Html(k, mine(), t)).join('')}</a>`).join('');
+  }
+  fill(); document.querySelector('.grid').classList.add('pop');
+  setInterval(fill, 5000); addEventListener('pageshow', fill);
+})();
+</script>
+</body>
+</html>

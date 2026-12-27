@@ -4290,7 +4290,7 @@ function learnOwn() {   // this device's Arabic / Islamic Studies points and its
   let L = {}; try { L = JSON.parse(localStorage.getItem('qr.lrn') || '{}'); } catch (e) {}
   const sub = (k) => { const re = k === 'is' ? /^is/ : /^(?!is)/, b = Object.entries(L.best || {}).filter(([id]) => re.test(id)).map(([, v]) => v);
     return { p: (L.sp || {})[k] || 0, n: Object.keys(L.pass || {}).filter((id) => re.test(id)).length, t: b.length, b: b.length ? Math.round(b.reduce((x, y) => x + y, 0) / b.length) : 0 }; };
-  return { lq: { p: L.p || 0, ps: Object.keys(L.pass || {}), bs: L.best || {}, s: { ar: sub('ar'), is: sub('is') }, d: duaOwn(), j: tjOwn(), g: gmOwn(), f: ffOwn(), r: fdOwn(), z: fsOwn(), x: fcOwn(), w: mfOwn() }, tm: { m: monKey(), mo: timeSplit(monKey()), all: timeSplit('') } };
+  return { lq: { p: L.p || 0, ps: Object.keys(L.pass || {}), bs: L.best || {}, s: { ar: sub('ar'), is: sub('is') }, d: duaOwn(), j: tjOwn(), g: gmOwn(), f: ffOwn(), r: fdOwn(), z: fsOwn(), x: fcOwn(), w: mfOwn(), k: snOwn() }, tm: { m: monKey(), mo: timeSplit(monKey()), all: timeSplit('') } };
 }
 // the Qur'an games (games/): right answers ever (no Fruitful Deeds points) and each game's best score this month (the league's Quraan Quizzes tab)
 function gmOwn() { let G = {}; try { G = JSON.parse(localStorage.getItem('qr.gm') || '{}') || {}; } catch (e) {}
@@ -4299,7 +4299,7 @@ function gmOwn() { let G = {}; try { G = JSON.parse(localStorage.getItem('qr.gm'
 const LGG = [
   { k: 'nar', n: '🏁 Next Āyah Race', v: (l) => ((l.g || {}).b || {}).nar || 0 }, { k: 'wsr', n: '🧭 Which Surah?', v: (l) => ((l.g || {}).b || {}).wsr || 0 }, { k: 'mis', n: '🧩 Missing Word', v: (l) => ((l.g || {}).b || {}).mis || 0 },
   { k: 'crush', n: '🍇 Fruit Crush', v: (l) => (l.x || {}).b || 0 }, { k: 'slc', n: '🍉 Fruity Slice · Classic', v: (l) => (l.z || {}).c || 0 }, { k: 'sla', n: '🍉 Fruity Slice · Arcade', v: (l) => (l.z || {}).a || 0 },
-  { k: 'fly', n: '🍓 Fruity Flight', v: (l) => (l.f || {}).b || 0 }, { k: 'dash', n: '🏃 Fruity Dash', v: (l) => (l.r || {}).b || 0 }, { k: 'merge', n: '🍒 Merge a Fruit', v: (l) => (l.w || {}).b || 0 }];
+  { k: 'fly', n: '🍓 Fruity Flight', v: (l) => (l.f || {}).b || 0 }, { k: 'dash', n: '🏃 Fruity Dash', v: (l) => (l.r || {}).b || 0 }, { k: 'merge', n: '🍒 Merge a Fruit', v: (l) => (l.w || {}).b || 0 }, { k: 'snake', n: '🐍 Fruit Snake', v: (l) => (l.k || {}).b || 0 }];
 const lqParse = (k) => { let l = k && k.lq; try { if (typeof l === 'string') l = JSON.parse(l); } catch (e) { l = null; } return l || {}; };
 // the top 3 pupils of each game, kept for good (qr.rec), shown on each game's menu: from every class this device has seen, and the school's list a teacher's device saves
 function recMerge(lists) {
@@ -4318,6 +4318,8 @@ function recFrom(classes) {   // classes: [{ name, kids }] → each game's best 
   return recMerge(out);
 }
 // Merge a Fruit (merge/): the best score ever
+// Fruit Snake (snake/): the longest snake ever
+function snOwn() { let F = {}; try { F = JSON.parse(localStorage.getItem('qr.sn') || '{}') || {}; } catch (e) {} return { b: F.best || 0 }; }
 function mfOwn() { let F = {}; try { F = JSON.parse(localStorage.getItem('qr.mf') || '{}') || {}; } catch (e) {} return { b: F.best || 0 }; }
 // Fruit Crush (crush/): the best score ever, for the league's 🎮 Games tab
 function fcOwn() { let F = {}; try { F = JSON.parse(localStorage.getItem('qr.fc') || '{}') || {}; } catch (e) {} return { b: F.best || 0 }; }
@@ -4433,7 +4435,7 @@ async function learnSync(force) {
   const own = learnOwn(), M = CLS.multi && MERGED;
   const lq = JSON.stringify(M ? M.lq : own.lq), tm = JSON.stringify(M ? M.tm : own.tm);
   const sig = lq + tm; if (!force && CLS.lqSig === sig) return;
-  if (!L.p && !Object.keys(L.pass || {}).length && !Object.keys(duaOwn()).length && !Object.keys(tjOwn()).length && !gmOwn().p && !ffOwn().b && !fdOwn().b && !fsOwn().c && !fsOwn().a && !fcOwn().b && !mfOwn().b && !CLS.lqSig && !force) { const t = timeSplit(''); if (!t.ar && !t.is && !t.q && !t.qd && !t.br) return; }
+  if (!L.p && !Object.keys(L.pass || {}).length && !Object.keys(duaOwn()).length && !Object.keys(tjOwn()).length && !gmOwn().p && !ffOwn().b && !fdOwn().b && !fsOwn().c && !fsOwn().a && !fcOwn().b && !mfOwn().b && !snOwn().b && !CLS.lqSig && !force) { const t = timeSplit(''); if (!t.ar && !t.is && !t.q && !t.qd && !t.br) return; }
   try { await fsPatch('kid', `/classes/${CLS.cid}/students/${CLS.sid}`, { lq, tm }, 1); CLS.lqSig = sig; store.set('cls', CLS); } catch (e) {}
 }
 async function clsPush(force) {

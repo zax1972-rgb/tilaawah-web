@@ -693,7 +693,7 @@ document.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { tab 
 /* ---------- buttons ---------- */
 const home = () => { $('sTime').textContent = TEACHER ? 'No time limit for you' : (() => { const m = Math.ceil(playLeft() / 60); return `⏱ ${m} minute${m === 1 ? '' : 's'} of break time left`; })(); ['sEnd', 'sShop'].forEach((id) => ($(id).hidden = true)); $('sStart').hidden = false; $('sTot').textContent = SAVE.stars; $('sBest').textContent = SAVE.best; };
 $('bPlay').onclick = startFlight; $('bAgain').onclick = startFlight; $('bLand').onclick = () => finish(false);
-$('bShop').onclick = openShop; $('bShop2').onclick = openShop; $('bShopBack').onclick = home; $('bHome').onclick = home; document.querySelectorAll('.toApp').forEach((b) => (b.onclick = () => { persist(); location.href = '../index.html'; }));
+$('bShop').onclick = openShop; $('bShop2').onclick = openShop; $('bShopBack').onclick = home; $('bHome').onclick = home; document.querySelectorAll('.toApp').forEach((b) => (b.onclick = () => { persist(); location.href = /menu/i.test(b.textContent) ? '../break/index.html' : '../index.html'; }));
 addEventListener('pagehide', persist);
 $('bSound').onclick = () => setSound(!soundOn);
 $('bBomb').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); dropBomb(); });

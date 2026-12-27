@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fruit Snake</title>
+<meta name="claude:search" content="Fruit Snake: steer your snake round the playground eating fruit to grow longer and thicker. Bump into another snake and you are out – and you leave your fruit behind.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--gold:#ffc85a;--ink:#fff7e6;--glass:rgba(20,14,40,.55)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#2b1a10;color:var(--ink);font:16px/1.4 'Baloo 2',system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;cursor:pointer}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<style>
+#hud{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none;z-index:5}
+#hud .pill{pointer-events:auto;display:flex;align-items:center;gap:6px;background:var(--glass);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.15);border-radius:999px;padding:4px 14px;font-weight:800;font-size:20px}
+#hud .pill b{color:var(--gold)}#hud .sp{flex:1}
+#hud button.pill{min-width:44px;min-height:44px;justify-content:center;padding:4px 12px;font-size:16px}
+#hud .lives{letter-spacing:3px;font-size:18px}
+</style>
+<div id="hud" hidden>
+  <span class="pill">🐍 <b id="hScore">0</b></span>
+  <span class="pill" id="hBest"></span>
+  <span class="pill" id="hClock" style="font-size:16px"></span>
+  <span class="sp"></span>
+  <button class="pill" id="bNash" aria-label="Nasheeds on or off">🎙️ on</button>
+  <button class="pill" id="bSound" aria-label="Sound effects on or off">🔊</button>
+  <button class="pill" id="bPause" aria-label="Pause">II</button>
+</div>
+<style>#board{position:fixed;right:max(12px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 54px);background:var(--glass);border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:6px 10px;font-size:13px;line-height:1.35;min-width:130px;pointer-events:none}#board b{color:var(--gold)}#board .me{color:#7cf29a;font-weight:800}
+#bBoost{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));width:84px;height:84px;border-radius:50%;border:3px solid rgba(255,230,160,.8);background:radial-gradient(circle at 40% 35%,#ffd37a,#ff8a2a);font-size:34px;box-shadow:0 8px 24px rgba(0,0,0,.4);touch-action:none}
+#bBoost.on{transform:scale(.92);filter:brightness(1.2)}</style>
+<div id="board" hidden></div>
+<button id="bBoost" hidden aria-label="Hold to go fast">🚀</button>
+<style>
+.scr{position:fixed;inset:0;display:grid;place-items:center;padding:max(20px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom));z-index:10;background:radial-gradient(ellipse at 50% 30%,rgba(60,30,10,.25),rgba(20,10,4,.75))}
+.box{width:min(560px,100%);max-height:100%;overflow:auto;text-align:center}
+.title{font-size:clamp(46px,11vw,76px);font-weight:800;line-height:1;margin:0;color:#ffe3a0;text-shadow:0 0 30px rgba(255,190,80,.55),0 4px 0 rgba(120,50,10,.35)}
+.sub{font-size:18px;opacity:.9;margin:8px 0 18px}
+.big{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:56px;padding:10px 30px;border:0;border-radius:999px;font-size:22px;font-weight:800;color:#3a1c00;background:linear-gradient(#ffe08a,#ffb547);box-shadow:0 6px 0 #b86a12,0 10px 30px rgba(255,170,60,.45)}
+.big.alt{color:#fff;background:linear-gradient(#ff8a8a,#e03131);box-shadow:0 6px 0 #8a1c1c,0 10px 30px rgba(255,80,80,.4)}
+.big:active{transform:translateY(4px)}
+.ghost{min-height:48px;padding:8px 22px;border-radius:999px;border:2px solid rgba(255,230,180,.6);background:rgba(255,255,255,.06);font-size:18px;font-weight:700}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.tot{margin-top:16px;font-weight:700;opacity:.9}.tot b{color:var(--gold)}
+.small{font-size:13px;opacity:.75;margin-top:12px}
+select{font:inherit;font-size:16px;min-height:40px;border-radius:12px;padding:4px 8px;background:#3b2414;color:#fff;border:1px solid rgba(255,255,255,.3)}
+.nash{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;align-items:center;margin-top:12px;font-weight:700}.nash small{width:100%;opacity:.75;font-weight:600}.nash input{width:120px;accent-color:#ffcf6b;vertical-align:middle}
+.top5{list-style:none;padding:0;margin:10px auto 0;max-width:300px;text-align:left}.top5 li{display:flex;gap:10px;align-items:center;padding:4px 12px;border-radius:12px}.top5 li:nth-child(odd){background:rgba(255,255,255,.06)}.top5 span{width:28px;text-align:center}.top5 b{flex:1;color:var(--gold)}.top5 small{opacity:.7}
+</style>
+<style>.chain{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:2px;margin:6px auto 0;max-width:520px}.chain canvas{position:static}.chain i{font-style:normal;opacity:.6;font-size:13px}</style>
+<style>.toApp{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));z-index:11;min-height:44px}#hud #hClock.low{color:#ff8a8a}</style>
+<section class="scr" id="sLock" hidden>
+  <div class="box"><div style="font-size:72px" id="lkIcon">🔒</div><h2 class="title" style="font-size:clamp(30px,7vw,46px)" id="lkHead"></h2><p class="sub" id="lkText"></p>
+    <div class="row"><button class="big toApp" style="position:static">Back to SchoolTilaawah</button></div></div>
+</section>
+<section class="scr" id="sStart">
+  <button class="ghost toApp" data-to="../break/index.html">‹ Games</button>
+  <div class="box">
+    <h1 class="title">Fruit Snake</h1>
+    <p class="sub">Eat fruit to grow longer and thicker – don't bump into the other snakes!</p>
+    <div class="row" style="margin-top:0"><button class="big" id="bPlay">Play ▸</button></div>
+    <div id="top3"></div>
+    <p class="small" id="sTime"></p>
+    <p class="tot">🏆 Longest snake <b id="sBest">0</b></p>
+    <div class="nash"><label>🎙️ Nasheed <select id="nashSel"></select></label><label>Volume <input type="range" id="nashVol" min="0" max="100"></label><small id="nowPlaying"></small></div>
+    <p class="small">Your snake follows your finger (or mouse). Hold 🚀 to zoom – it costs a little length. If your head touches another snake you're out, and your fruit is left behind for others to eat. Get a bot snake to crash into you and eat all the fruit it drops!</p>
+  </div>
+</section>
+<section class="scr" id="sPause" hidden>
+  <div class="box"><h2 class="title" style="font-size:52px">Paused</h2><div class="row"><button class="big" id="bResume">Carry on ▸</button></div><div class="row"><button class="ghost" id="bQuit">End this game</button></div></div>
+</section>
+<section class="scr" id="sEnd" hidden>
+  <div class="box">
+    <p class="sub" style="margin:0" id="eHead">Your snake crashed!</p>
+    <h2 class="title" style="font-size:clamp(44px,10vw,70px)" id="eScore">0</h2>
+    <p class="sub" id="eInfo"></p>
+    <div class="row"><button class="big" id="bAgain">Play again</button></div>
+    <div class="row"><button class="ghost" id="bHome">Home</button><button class="ghost toApp" style="position:static" data-to="../break/index.html">‹ Games</button></div>
+    <p class="small" style="margin:12px 0 0">Your longest snakes · your best is in the class league</p><ol class="top5" id="eTop"></ol>
+  </div>
+</section>
+<script src="../breaktime.js"></script>
+<script src="fruitart.js"></script>
+<script src="game.js"></script>
+<script>(function () {   // the top 3 pupils, kept for good
+  const J = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } };
+  const draw = () => { const el = document.getElementById('top3'); if (!el || !window.BREAK) return; el.innerHTML = BREAK.top3Html('snake', J('qr.sn').best || 0, ''); };
+  draw(); setInterval(() => { const s = document.getElementById('sStart'); if (s && !s.hidden) draw(); }, 1500);
+})();</script>
+</body>
+</html>

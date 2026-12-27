@@ -425,7 +425,7 @@ $('nashSel').onchange = (e) => { SAVE.nm.sel = e.target.value; persist(); naPlay
 $('nashVol').oninput = (e) => { SAVE.nm.vol = e.target.value / 100; persist(); naVol(); };
 $('bNash').onclick = () => { SAVE.nm.sel = SAVE.nm.sel === 'off' ? 'shuffle' : 'off'; $('nashSel').value = SAVE.nm.sel; persist(); naPlay(true); };
 window.__FC = { get grid() { return grid; }, get phase() { return phase; }, get state() { return state; }, get score() { return score; }, get lv() { return lvScore; }, get moves() { return moves; }, geo: () => [GX, GY, S], findMove, trySwap, setMoves: (m) => (moves = m) };
-document.querySelectorAll('.toApp').forEach((b) => (b.onclick = () => { persist(); location.href = '../index.html'; }));
+document.querySelectorAll('.toApp').forEach((b) => (b.onclick = () => { persist(); location.href = /menu/i.test(b.textContent) ? '../break/index.html' : '../index.html'; }));
 addEventListener('pagehide', persist);
 if (BREAK.FREE) $('hClock').textContent = '⭐ no limit';
 naShow(); home(); lockCheck();
