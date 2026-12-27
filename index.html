@@ -1471,8 +1471,8 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
 #hub .hbT{flex:1;font:800 26px/1.1 'Baloo 2',Nunito,system-ui,sans-serif;text-shadow:0 2px 0 rgba(0,0,0,.18)}
 #hub .hbClock{font:800 15px/1 Nunito,system-ui,sans-serif;background:#fff;color:#c2410c;border-radius:999px;padding:7px 12px;white-space:nowrap}
 #hub .hbSub{margin:6px 0 12px;font:700 14px/1.35 Nunito,system-ui,sans-serif;opacity:.95}
-#hub .hbGames{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-@media (max-width:560px){#hub .hbGames{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#hub .hbGames{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+@media (max-width:560px){#hub .hbGames{grid-template-columns:repeat(2,minmax(0,1fr))}#hub .hbG.g5{grid-column:1/-1}}
 #hub .hbG{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;border-radius:16px;background:#fff2;border:2px solid #fff6;color:#fff;text-decoration:none;font:800 16px/1.15 'Baloo 2',Nunito,system-ui,sans-serif;text-align:center}
 #hub .hbG b{font-size:36px;line-height:1}
 #hub .hBreak.lk{background:linear-gradient(120deg,#495057,#5f3dc4 60%,#862e9c);border-color:#adb5bd;box-shadow:0 6px 18px rgba(0,0,0,.25)}
@@ -1529,6 +1529,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
       <a class="hbG g2" href="slice/index.html"><b>🍉</b>Fruity Slice</a>
       <a class="hbG g3" href="fruity/index.html"><b>🍓</b>Fruity Flight</a>
       <a class="hbG g4" href="dash/index.html"><b>🏃</b>Fruity Dash</a>
+      <a class="hbG g5" href="merge/index.html"><b>🍒</b>Merge a Fruit</a>
     </div>
   </section>
   <button class="hGames" id="hubGm" type="button" hidden><span>Quraan Quizzes <span class="ar">اختبارات القرآن</span><small id="hubGmSub">Next Āyah Race · Which Surah? · Missing Word</small></span><em id="hubGmTag"></em></button>
