@@ -19,7 +19,7 @@
       seen[k] = tier[0];
       Object.keys(seen).sort().slice(0, -7).forEach(function (x) { delete seen[x]; });
       try { localStorage.setItem('qr.dayGoal', JSON.stringify(seen)); } catch (e) {}
-      var nm = (o.student || (o.role === 'teacher' ? J('qr.tchName') : '') || '').trim(), when = i ? 'yesterday' : 'today';
+      var nm = String((o.role === 'teacher' ? J('qr.tchName') : o.student) || '').trim(), when = i ? 'yesterday' : 'today';
       busy = true;
       window.Celebrate.show(tier[1], { name: nm, ar: tier[3], arFont: "system-ui,'Segoe UI',Roboto,sans-serif", big: tier[3],
         top: (tier[0] >= 7200 ? 'Two hours' : tier[0] >= 3600 ? 'An hour' : tier[2]) + ' of reading ' + when + (nm ? ' – Masha’Allah, ' + nm + '!' : ' – Masha’Allah!'),
@@ -41,7 +41,7 @@
   window.dayGoalReplay = function (any) {
     var x = todayTier(); if (!x || busy || !window.Celebrate || (!any && replayed())) return false;
     try { localStorage.setItem('qr.fwRe', day(0)); } catch (e) {}
-    var o = J('qr.opt') || {}, nm = (o.student || (o.role === 'teacher' ? J('qr.tchName') : '') || '').trim(), tier = x.tier;
+    var o = J('qr.opt') || {}, nm = String((o.role === 'teacher' ? J('qr.tchName') : o.student) || '').trim(), tier = x.tier;
     busy = true;
     window.Celebrate.show(tier[1], { name: nm, ar: tier[3], arFont: "system-ui,'Segoe UI',Roboto,sans-serif", big: tier[3],
       top: (tier[0] >= 7200 ? 'Two hours' : tier[0] >= 3600 ? 'An hour' : tier[2]) + ' of reading today' + (nm ? ' – Masha’Allah, ' + nm + '!' : ' – Masha’Allah!'),

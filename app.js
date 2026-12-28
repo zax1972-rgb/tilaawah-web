@@ -1541,7 +1541,7 @@ function mmTick() {
 }
 setInterval(mmTick, 250);
 function mmDone() {
-  const s = sOfG(MM.r[0]), nm = (opt.student || '').trim();
+  const s = sOfG(MM.r[0]), nm = meName();
   if (EDITION === 'school' && window.Celebrate) {
     try { if (listening) stopListening(); } catch (e) {}
     (document.fonts && document.fonts.load ? document.fonts.load('40px surahs') : Promise.resolve()).then(() => Celebrate.show('surah', { name: nm, top: `${selName(MM.r)} — ${mmN()} time${mmN() === 1 ? '' : 's'} from memory${nm ? ` – Masha'Allah, ${nm}!` : '!'}`, ar: AR[s - 1], title: '30 times from memory!', big: AR[s - 1], line: `${selName(MM.r)} recited 30 times without looking` }));
@@ -3976,7 +3976,7 @@ function celebrate(level, n, s) {
   if (!window.Celebrate) return;
   try { if (listening) stopListening(); } catch (e) {}
   tapStop();
-  const nm = (opt.student || '').trim();
+  const nm = meName();
   const go = () => {
     if (level === 'juz') Celebrate.show('juz', { name: nm, top: nm ? `Juz ${n} memorised – Masha'Allah, ${nm}!` : `Juz ${n} memorised`, topAr: `الجزء ${AD(n)}`, ar: `الجزء ${AD(n)}`, title: `Juz ${n} memorised!`, big: `الجزء ${AD(n)}`, line: `The whole of Juz ${n} recited from memory` + (s ? ` — finishing with Surah ${NAMES[s - 1]}` : '') });
     else if (level === 'surah') Celebrate.show('surah', { name: nm, top: nm ? `Surah ${NAMES[n - 1]} memorised – Masha'Allah, ${nm}!` : `Surah ${NAMES[n - 1]} memorised`, topAr: '', ar: AR[n - 1], title: `Surah ${NAMES[n - 1]} memorised!`, big: AR[n - 1], line: `All ${VC[n - 1]} āyāt recited from memory` });
@@ -3997,7 +3997,7 @@ function reportCard(force) {
     const K = hzKnown(), have = (g) => K[g] || HZD.has(g) || MEM.has(g) || (PSG && PSG.m.has(g)) || SD.has(SOF(g)), pc = [];
     for (let j = 1; j <= 30; j++) { const a = juzStartG[j - 1], b = j < 30 ? juzStartG[j] : 6236; let n = 0; for (let g = a; g < b; g++) if (have(g)) n++; pc.push(n / (b - a)); }
     let got = []; for (let j = 1; j <= 30; j++) if (pc[j - 1] >= 1) got.push(j); if (HZ.dir !== 'fwd') got.reverse();
-    const nm = (opt.student || '').trim(), d = new Date(), LK = schLook() || {}, tch = LK.teacher || CLS.teacher || '', stampSrc = LK.stamp || (EDITION === 'school' ? 'img/stamp.png' : genStamp(LK.name || CLS.cname || '', tch));   // Ustaadh's own stamp
+    const nm = meName(), d = new Date(), LK = schLook() || {}, tch = LK.teacher || CLS.teacher || '', stampSrc = LK.stamp || (EDITION === 'school' ? 'img/stamp.png' : genStamp(LK.name || CLS.cname || '', tch));   // Ustaadh's own stamp
     const ov = document.createElement('div'); ov.id = 'rcOv';
     ov.innerHTML = `<div class="rc"><div class="rcHd">${LK.logo ? `<img src="${clsEsc(LK.logo)}" alt="">` : ''}<div class="rcT"><h1>Hifdth Report Card<span lang="ar">بطاقة الحفظ</span></h1><div>${LK.name ? clsEsc(LK.name) + ' · ' : ''}${d.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}</div></div><div class="rcName">${nm ? nm.replace(/[<&>]/g, '') : 'Student'}<small>Student</small></div></div>
       <div class="rcG">${JZN.map(([ar, en], i) => `<div class="bx" data-j="${i + 1}" style="animation-delay:${0.5 + i * 0.03}s"><b>Juz ${i + 1}</b><span class="ar" lang="ar">${ar}</span><i>${en}</i><span class="pb"><s style="width:${Math.round(pc[i] * 100)}%"></s></span></div>`).join('')}</div>
@@ -4108,7 +4108,7 @@ function hzSync() {                       // hand the next weeks' reminders to t
   if (EDITION !== 'school' || !canNotify()) return;
   const out = [];
   if (HZ.notify && HZ.lines) {
-    const P = hzPlan(), [hh, mm] = (HZ.time || '07:00').split(':').map(Number), nm = (opt.student || '').trim(), now = Date.now();
+    const P = hzPlan(), [hh, mm] = (HZ.time || '07:00').split(':').map(Number), nm = meName(), now = Date.now();
     for (const x of P.days.slice(0, 60)) {
       const at = new Date(x.d.getFullYear(), x.d.getMonth(), x.d.getDate(), hh, mm).getTime(); if (at <= now) continue;
       out.push([at, `📖 Hifdth today${nm ? ' – ' + nm : ''}`, `${hzLabel(x.gs)} · ${fmtL(hzLines(x.gs))}. Tap to open.`, x.gs[0]]);
@@ -4132,7 +4132,7 @@ function hzGrids(kind) {                  // tap-to-mark grids for what is alrea
 }
 function showHz() {
   const box = $('#hzBox'); if (!box) return;
-  const P = hzPlan(), nm = (opt.student || '').trim(), WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const P = hzPlan(), nm = meName(), WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   let h = '';
   if (!P.rem.length && !(P.tdy && !P.tDone)) h += `<div class="hzToday done"><b>🏆 The whole Qur'an is memorised${nm ? ', ' + nm : ''}! ما شاء الله</b></div>`;
   else if (P.tdy && P.tdy.length) {
@@ -4521,6 +4521,7 @@ async function clsJoined(cid, c, k) {
 // The menu shows "Swap to my brother or sister"; swapping always asks for that child's secret number. Each child's own
 // things on this device (reading log, plans, games, quizzes…) are put away under qs.sib.<class>.<pupil> and the other
 // child's put back, so nothing mixes. Settings that belong to the device (sign-in, mushaf, voice, sizes) stay.
+function meName() { return String((opt.role === 'teacher' ? store.get('tchName', '') : opt.student) || '').trim(); }   // fireworks, certificates, reminders
 const SIB_KEEP = new Set(['opt', 'fbS', 'voice', 'modelOnce', 'gpuBad', 'oneCore', 'devAnd', 'tfSz', 'trSz', 'tjSz', 'tjRing', 'tjRules', 'tjArOnly', 'tfOn', 'setTab', 'ilmSet', 'ilmLine', 'ilmS', 'ilmN', 'ilmLO', 'ilmLA', 'engDef2', 'engDef3', 'engDef4', 'scanFirst', 'printFirst', 'helpSeen', 'diaryFirst', 'railFit', 'posW', 'fx', 'annSet', 'imports', 'kids', 'schLook', 'learnMin', 'fbTest', 'vlReset5', 'tmFresh2']);
 function sibSeen(d) {
   let f = []; try { f = JSON.parse(d.fam || '[]'); } catch (e) {}
@@ -4643,7 +4644,7 @@ function sibSwapTeacher(to, fam) {
   for (const k in back) try { localStorage.setItem(k, back[k]); } catch (e) {}
   localStorage.removeItem(tk);
   try { localStorage.setItem('qr.tfam', JSON.stringify(fam)); localStorage.setItem('qr.tfamMe', JSON.stringify(String(to.e).toLowerCase())); } catch (e) {}
-  opt.role = 'teacher'; try { localStorage.setItem('qr.opt', JSON.stringify(opt)); } catch (e) {}
+  opt.role = 'teacher'; opt.student = ''; try { localStorage.setItem('qr.opt', JSON.stringify(opt)); } catch (e) {}   // the child's name never stays with the teacher
   window.SIB_LOCK = true; return true;
 }
 // a teacher's family list also comes from their /staff record (written by Fruitful Deeds)
