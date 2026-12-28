@@ -4,11 +4,7 @@
  "description": "Noor Ul Islam Primary School Qur'an recitation app.",
  "start_url": "./index.html",
  "scope": "./",
- "display": "fullscreen",
- "display_override": [
-  "fullscreen",
-  "standalone"
- ],
+ "display": "standalone",
  "orientation": "any",
  "background_color": "#4D80C8",
  "theme_color": "#4D80C8",

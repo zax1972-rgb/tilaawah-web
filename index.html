@@ -19,7 +19,7 @@
     var d = document, e = d.documentElement;
     if (d.fullscreenElement || d.webkitFullscreenElement) return;
     if (window.top !== window || /[?&]fdmark=1/.test(location.search)) return;   // inside Fruitful Deeds (marking a pupil's book): no full screen, so no browser notice over the marking bar
-    if (matchMedia('(display-mode: fullscreen)').matches || navigator.standalone) return;
+    if (matchMedia('(display-mode: fullscreen)').matches || navigator.standalone) return;   // already full screen (an app opened full screen, or an iPhone home-screen app)
     var p = null; try { p = localStorage.getItem('qs.full'); } catch (x) {}
     if (p ? p !== '1' : !matchMedia('(pointer: coarse)').matches) return;   // computers (mouse): only if chosen in Settings; phones and tablets: unless switched off
     try { var r = (e.requestFullscreen || e.webkitRequestFullscreen).call(e, { navigationUI: 'hide' }); if (r && r.catch) r.catch(function () {}); } catch (x) {}
@@ -1929,7 +1929,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
     c.addEventListener('change', function () { try { localStorage.setItem('qs.full', c.checked ? '1' : '0'); } catch (x) {} var d = document, e = d.documentElement;
       if (c.checked) { try { var r = (e.requestFullscreen || e.webkitRequestFullscreen).call(e, { navigationUI: 'hide' }); if (r && r.catch) r.catch(function () {}); } catch (x) {} }
       else if (d.fullscreenElement || d.webkitFullscreenElement) { try { (d.exitFullscreen || d.webkitExitFullscreen).call(d); } catch (x) {} } });
-    if (matchMedia('(display-mode: fullscreen)').matches || navigator.standalone) c.parentElement.hidden = true; })();</script>
+    if (navigator.standalone) c.parentElement.hidden = true; })();</script>
   <label class="tg"><input type="checkbox" id="optWordTap"> Tap a word to hear it, tap an āyah number to hear the whole āyah</label>
   <div class="row"><label for="optVRec">Āyah reciter</label><select id="optVRec" aria-label="Reciter for the āyah you tap"></select></div>
   <div class="row"><label for="optVLoop">Loop the āyah</label><select id="optVLoop" aria-label="Loop the āyah"><option value="1">Off (play once)</option><option value="3">3 times</option><option value="5">5 times</option><option value="10">10 times</option><option value="-1">Until I stop it</option></select></div>
