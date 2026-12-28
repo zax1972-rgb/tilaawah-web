@@ -4234,6 +4234,8 @@ const fsO = (d) => { const o = { id: d.name.split('/').pop() }; for (const [k, v
 // (sending reading and marks – writes – still works).
 const RB = { kid: 250, tch: 10000 };
 function rbDay() { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }
+// 28 Dec 2026: the madrasah league's retry loop used up some devices' count for the day by mistake — start that day's count again once
+try { if (!localStorage.getItem('qr.rbFix1')) { localStorage.removeItem('qr.rb'); localStorage.setItem('qr.rbFix1', '1'); } } catch (e) {}
 function rbGet() { let b = {}; try { b = JSON.parse(localStorage.getItem('qr.rb') || '{}') || {}; } catch (e) {} if (b.d !== rbDay()) b = { d: rbDay() }; return b; }
 function rbAdd(k, n) { const b = rbGet(); b[k] = (b[k] || 0) + n; try { localStorage.setItem('qr.rb', JSON.stringify(b)); } catch (e) {} }
 async function fsReq(k, method, path, body, q = '') {
