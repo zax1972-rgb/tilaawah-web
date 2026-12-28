@@ -6,6 +6,8 @@
     if (d.fullscreenElement || d.webkitFullscreenElement) return;
     if (window.top !== window || /[?&]fdmark=1/.test(location.search)) return;   // inside Fruitful Deeds (marking a pupil's book): no full screen, so no browser notice over the marking bar
     if (matchMedia('(display-mode: fullscreen)').matches || navigator.standalone) return;
+    var p = null; try { p = localStorage.getItem('qs.full'); } catch (x) {}
+    if (p ? p !== '1' : !matchMedia('(pointer: coarse)').matches) return;   // computers (mouse): only if chosen in Settings; phones and tablets: unless switched off
     try { var r = (e.requestFullscreen || e.webkitRequestFullscreen).call(e, { navigationUI: 'hide' }); if (r && r.catch) r.catch(function () {}); } catch (x) {}
   }
   addEventListener('pointerup', full, { capture: true });
