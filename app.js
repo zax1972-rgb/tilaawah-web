@@ -11,7 +11,7 @@ let plan = { days: 7, start: null, done: {}, marks: true, mzStart: 2, mzShow: tr
 const LW = 16, LH = 1.62;           // line width / height in em (measured from the QPC fonts)
 const store = {
   get(k, d) { try { const v = localStorage.getItem('qr.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { if (window.FDM) return; try { localStorage.setItem('qr.' + k, JSON.stringify(v)); } catch (e) {} }   // marking a pupil's mushaf from Fruitful Deeds: nothing of this device's own is changed
+  set(k, v) { if (window.FDM || window.SIB_LOCK) return; try { localStorage.setItem('qr.' + k, JSON.stringify(v)); } catch (e) {} }   // marking a pupil's mushaf from Fruitful Deeds: nothing of this device's own is changed
 };
 
 // ---------- data ----------
@@ -4375,7 +4375,8 @@ function dvSum(dv) {
 function devFree(k, cname) { return !!(k && k.teacher) || /^\s*ex[\s-]*(students?|pupils?)\b/i.test(cname || ''); }
 async function clsMerge() {   // reads the pupil's record; if other devices share it, adds this device's totals and works out the sum
   const path = `/classes/${CLS.cid}/students/${CLS.sid}`, d = fsO(await fsReq('kid', 'GET', path)), uid = FBS.kid && FBS.kid.uid;
-  const others = String(d.devs || '').split(',').filter(Boolean); CLS.multi = others.length > 0; if (d.fruit) CLS.fruit = String(d.fruit); store.set('cls', CLS);   // the fruit is kept so Fruity Flight can fly it
+  const others = String(d.devs || '').split(',').filter(Boolean); CLS.multi = others.length > 0; if (d.fruit) CLS.fruit = String(d.fruit); store.set('cls', CLS);
+  sibSeen(d);   // the fruit is kept so Fruity Flight can fly it
   if (!CLS.multi || !uid) { MERGED = null; return null; }
   let dv = {}; try { dv = JSON.parse(d.dv || '{}'); } catch (e) {}
   // a pupil may use two devices at most: the first one and the first one added after it. Any later device takes its reading off the record and leaves.
@@ -4481,7 +4482,7 @@ function clsDlg(html, wire) {
   d.querySelectorAll('[data-dlgx]').forEach((x) => x.onclick = clsDlgClose);
   if (wire) wire(d); return d;
 }
-function clsDlgClose() { const d = $('#clsDlg'); if (d) { d.classList.remove('open'); d.innerHTML = ''; } scanStop(); }
+function clsDlgClose() { const d = $('#clsDlg'); if (d) { d.classList.remove('open'); d.innerHTML = ''; d.style.zIndex = ''; } scanStop(); }
 let scanS = null, scanRaf = 0;
 function scanStop() { cancelAnimationFrame(scanRaf); if (scanS) { scanS.getTracks().forEach((t) => t.stop()); scanS = null; } }
 async function clsScan() {
@@ -4510,6 +4511,94 @@ async function clsJoined(cid, c, k) {
   if (!(opt.student || '').trim()) { opt.student = k.name; store.set('opt', opt); const i = $('#optStudent'); if (i) i.value = k.name; }
   clsDlgClose(); clsRender(); clsPush(true); toast(`Welcome to ${c.name}, ${k.name}!`, 3500);
 }
+// ---- brothers and sisters sharing one device ----
+// The teacher confirms a family in Fruitful Deeds; each pupil's record then lists the others in 'fam' (JSON [{c, s, n, cn}]).
+// The menu shows "Swap to my brother or sister"; swapping always asks for that child's secret number. Each child's own
+// things on this device (reading log, plans, games, quizzes…) are put away under qs.sib.<class>.<pupil> and the other
+// child's put back, so nothing mixes. Settings that belong to the device (sign-in, mushaf, voice, sizes) stay.
+const SIB_KEEP = new Set(['opt', 'fbS', 'voice', 'modelOnce', 'gpuBad', 'oneCore', 'devAnd', 'tfSz', 'trSz', 'tjSz', 'tjRing', 'tjRules', 'tjArOnly', 'tfOn', 'setTab', 'ilmSet', 'ilmLine', 'ilmS', 'ilmN', 'ilmLO', 'ilmLA', 'engDef2', 'engDef3', 'engDef4', 'scanFirst', 'printFirst', 'helpSeen', 'diaryFirst', 'railFit', 'posW', 'fx', 'annSet', 'imports', 'kids', 'tchName', 'tchSch', 'tchIn', 'tchSig', 'tchInAt', 'staffDay', 'schLook', 'learnMin', 'fbTest', 'vlReset5', 'tmFresh2']);
+function sibSeen(d) {
+  let f = []; try { f = JSON.parse(d.fam || '[]'); } catch (e) {}
+  f = (Array.isArray(f) ? f : []).filter((x) => x && x.c && x.s && !(x.c === CLS.cid && x.s === CLS.sid));
+  if (JSON.stringify(f) !== JSON.stringify(CLS.fam || [])) { CLS.fam = f; store.set('cls', CLS); }
+  const rem = +d.pinRem || 0; if (rem && rem > store.get('pinRemSeen', 0)) { store.set('pinRemSeen', rem); setTimeout(sibPinReminder, 1500); }
+}
+async function sibPinReminder() {   // the teacher tapped "Remind" in Fruitful Deeds
+  let pin = ''; try { pin = fsO(await fsReq('kid', 'GET', PIN_P(CLS.cid, CLS.sid))).pin || ''; } catch (e) {}
+  const dl = clsDlg(`<h3>🔑 A reminder from your teacher</h3>${pin ? `<p class="note">${clsEsc(String(CLS.name || '').split(' ')[0])}, your secret number is:</p><p style="font:800 48px/1.2 system-ui,sans-serif;letter-spacing:14px;text-align:center;margin:10px 0">${clsEsc(pin)}</p><p class="note">Remember it, and keep it secret!</p>` : `<p class="note">Your teacher can tell you your secret number.</p>`}
+    <div class="row"><button class="btn" data-dlgx>OK</button></div>`);
+  const b = $('#clsDlg'); if (b) b.style.zIndex = '100001';
+}
+const sibKey = (c, s) => `qs.sib.${c}.${s}`;
+function sibSwap(to, cname, teacher, school) {
+  try { store.set('log', log); } catch (e) {}   // today's reading so far, saved first
+  // 1. put this child's things away (stops if the device is full, so nothing is lost)
+  const mine = {}, keys = [];
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('qr.') && !SIB_KEEP.has(k.slice(3))) { mine[k] = localStorage.getItem(k); keys.push(k); } }
+  try { localStorage.setItem(sibKey(CLS.cid, CLS.sid), JSON.stringify(mine)); } catch (e) { toast('This device is too full to swap. Ask your teacher.', 5000); return false; }
+  // 2. take them off and put the other child's back
+  keys.forEach((k) => localStorage.removeItem(k));
+  let back = {}; try { back = JSON.parse(localStorage.getItem(sibKey(to.c, to.s)) || '{}') || {}; } catch (e) {}
+  for (const k in back) try { localStorage.setItem(k, back[k]); } catch (e) {}
+  localStorage.removeItem(sibKey(to.c, to.s));
+  // 3. the other child is now the one using this device
+  let c = {}; try { c = JSON.parse(localStorage.getItem('qr.cls') || '{}') || {}; } catch (e) {}
+  if (c.cid !== to.c || c.sid !== to.s) c = { cid: to.c, sid: to.s, name: to.n, cname: cname || to.cn || '', teacher: teacher || '', school: school || '', sig: '', mdAt: 0 };
+  try { localStorage.setItem('qr.cls', JSON.stringify(c)); localStorage.setItem('qr.pinOk', JSON.stringify(to.c + to.s)); } catch (e) {}
+  opt.role = 'student'; opt.student = c.name || to.n; try { localStorage.setItem('qr.opt', JSON.stringify(opt)); } catch (e) {}
+  window.SIB_LOCK = true;   // from now on this page saves nothing (it is reloaded for the other child straight away)
+  return true;
+}
+async function sibOpen() {
+  const fam = (CLS.fam || []).filter((x) => x && x.c && x.s);
+  if (!CLS.cid || !fam.length) return toast('No brothers or sisters are linked yet — ask your teacher.', 4000);
+  clsDlg(`<h3>👨‍👩‍👧 Who is using SchoolTilaawah now?</h3><p class="note">Now: <b>${clsEsc(CLS.name || '')}</b>. Tap your name, then type your secret number.</p>
+    <div class="nameList">${fam.map((x, i) => `<button class="nm" data-i="${i}">${clsEsc(x.n || '')}${x.cn ? `<small>${clsEsc(x.cn)}</small>` : ''}</button>`).join('')}</div>
+    <div class="row"><button class="btn alt" data-dlgx>Cancel</button></div>`, (d) => d.querySelectorAll('[data-i]').forEach((b) => b.onclick = () => sibTo(fam[+b.dataset.i])));
+  const b = $('#clsDlg'); if (b) b.style.zIndex = '100001';
+}
+async function sibTo(to) {
+  const over = () => { const b = $('#clsDlg'); if (b) b.style.zIndex = '100001'; };
+  let s, now, c;
+  try { s = await fbTok('kid'); now = fsO(await fsReq('kid', 'GET', `/classes/${to.c}/students/${to.s}`)); c = fsO(await fsReq('kid', 'GET', `/classes/${to.c}`)); }
+  catch (e) { return toast(e.code === 404 ? `${to.n} is not in SchoolTilaawah any more — ask your teacher.` : e.message, 4500); }
+  const path = `/classes/${to.c}/students/${to.s}`, nm = now.name || to.n, devs = String(now.devs || '').split(',').filter(Boolean);
+  const done = async () => { try { await clsPush(true); } catch (e) {} if (sibSwap({ ...to, n: nm }, c.name, c.teacher, c.school)) { try { sessionStorage.setItem('qr.sibHi', String(nm).split(' ')[0]); } catch (e) {} location.reload(); } };
+  // never joined before: this device becomes theirs, then they choose a secret number
+  if (!now.dev) {
+    clsDlg(`<h3>Are you ${clsEsc(nm)}?</h3><p class="note">This is the first time ${clsEsc(String(nm).split(' ')[0])} uses SchoolTilaawah. Next you choose your own secret number.</p>
+      <div class="row"><button class="btn" id="sbYes">Yes, that's me</button><button class="btn alt" id="sbNo">Back</button></div>`, (d) => {
+      d.querySelector('#sbNo').onclick = sibOpen;
+      d.querySelector('#sbYes').onclick = async () => { try { await fsPatch('kid', path, { dev: s.uid }, 1); clsPinMake(to.c, to.s, done); over(); } catch (e) { toast(e.code === 403 ? 'Not allowed — ask your teacher.' : e.message, 4000); } };
+    }); return over();
+  }
+  const mine = now.dev === s.uid || devs[0] === s.uid;
+  clsDlg(`<h3>Hello ${clsEsc(nm)}!</h3><p class="note">Type your <b>secret number</b> (4 numbers).</p>
+    <input type="password" id="sbIn" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" style="width:100%;letter-spacing:12px;font-size:30px;text-align:center"><p class="note err" id="sbErr"></p>
+    <div class="row"><button class="btn" id="sbGo">Go</button><button class="btn alt" id="sbBack">Back</button></div><p class="note">Forgotten it? Ask your teacher to remind you.</p>`, (d) => {
+    const err = (t) => { d.querySelector('#sbGo').disabled = false; d.querySelector('#sbErr').textContent = t; };
+    d.querySelector('#sbBack').onclick = sibOpen;
+    const go = async () => {
+      const pin = d.querySelector('#sbIn').value.replace(/\D/g, ''); if (pin.length !== 4) return err('Your secret number has 4 numbers.');
+      d.querySelector('#sbGo').disabled = true;
+      try {
+        if (mine) {   // this device is already one of theirs: check the number
+          let real = null; try { real = fsO(await fsReq('kid', 'GET', PIN_P(to.c, to.s))).pin || ''; } catch (e) { if (e.code === 404) real = ''; }
+          if (real === '') { clsPinMake(to.c, to.s, done); return over(); }   // no number yet: choose one now
+          if (real != null) { if (real !== pin) return err('That is not the right number. Try again, or ask your teacher.'); return done(); }
+          await fsPatch('kid', `${path}/link/${s.uid}`, { pin }); return done();   // only allowed with the right number
+        }
+        if (now.one) return err(`${nm} can use SchoolTilaawah on one device only. Ask your teacher.`);
+        if (!devFree(now, c.name) && devs.length) return err(`${nm} already uses SchoolTilaawah on two devices. Ask your teacher to unlink one first.`);
+        await fsPatch('kid', `${path}/link/${s.uid}`, { pin });   // only allowed with the right number
+        await fsPatch('kid', path, { devs: (now.devs || '') + ',' + s.uid }, 1); return done();
+      } catch (e) { err(e.code === 403 ? 'That is not the right number. Try again, or ask your teacher.' : e.message); }
+    };
+    d.querySelector('#sbGo').onclick = go; d.querySelector('#sbIn').onkeydown = (e) => { if (e.key === 'Enter') go(); }; setTimeout(() => { const i = d.querySelector('#sbIn'); if (i) i.focus(); }, 50);
+  }); over();
+}
+window.sibOpen = sibOpen;
+try { const hi = sessionStorage.getItem('qr.sibHi'); if (hi) { sessionStorage.removeItem('qr.sibHi'); setTimeout(() => toast(`Assalaamu alaykum ${hi}!`, 3000), 1200); } } catch (e) {}
 // another device of the same pupil: the pupil's own secret number lets this one in too
 const PIN_P = (cid, sid) => `/classes/${cid}/students/${sid}/pin/p`;
 function clsPinIn(cid, c, k) {
