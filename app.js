@@ -4273,10 +4273,10 @@ async function tchInFind() {
   store.set('tchIn', found); store.set('tchInAt', Date.now()); return found;
 }
 async function tchPush(force) {
-  if (!fbOn() || !FBS.tch || !navigator.onLine) return;
+  lgAt('p-start'); if (!fbOn() || !FBS.tch || !navigator.onLine) return;
   const age = Date.now() - (store.get('tchInAt', 0) || 0);
   if ((force && age > 30 * 60000) || age > 6 * 3600000) { try { await tchInFind(); } catch (e) {} }   // which classes show the teacher: looked up at most every 30 minutes
-  const o = Object.assign(myStats(), fwStats()), sig = `${o.m}|${o.mem}|${o.rd}|${o.w}|${o.wrd}|${o.wmem}|${o.f30}|${o.f60}|${o.f120}`;
+  lgAt('p-stats'); const o = Object.assign(myStats(), fwStats()), sig = `${o.m}|${o.mem}|${o.rd}|${o.w}|${o.wrd}|${o.wmem}|${o.f30}|${o.f60}|${o.f120}`;
   if (!force && store.get('tchSig', '') === sig) return;
   for (const t of tchIn()) { try { await fsPatch('tch', `/classes/${t.cid}/students/${t.sid}`, o, 1); } catch (e) { if (e.code === 404) store.set('tchIn', tchIn().filter((x) => x.cid !== t.cid)); } }
   store.set('tchSig', sig);
@@ -4795,7 +4795,7 @@ function lgProgress(kids, me, ed, ini, col) {
   return `<p class="note lgPN">This week against last week — everyone who reads more than last week moves up here. ${up ? `<b>${up} reading more</b> this week.` : ''}</p>
     <table class="lgT lgPT"><thead><tr><th></th><th>Name</th><th>Last week</th><th>This week</th><th>Change</th></tr></thead><tbody>${body || '<tr><td colspan="5" class="note">No reading yet this week or last.</td></tr>'}</tbody></table>`;
 }
-function lgWire(el, again) { LG.again = again;
+function lgWire(el, again) { LG.again = again; lgAt('w-start');
   el.querySelectorAll('[data-dk],[data-dc]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); const ED = LG.edW; if (!ED) return; if (b.dataset.dk) { const [cid, kid, ...n] = b.dataset.dk.split('|'); lgDelKid(ED, cid, kid, n.join('|')); } else { const [cid, ...n] = b.dataset.dc.split('|'); lgDelCls(ED, cid, n.join('|')); } }); el.querySelectorAll('[data-lt],[data-gm],[data-sv],[data-sc],[data-cl],[data-clx]').forEach((b) => b.onclick = () => { if (b.dataset.lt) LG.tab = b.dataset.lt; if (b.dataset.gm) LG.gm = b.dataset.gm; if (b.dataset.sv) { LG.sv = b.dataset.sv; LG.cl = ''; } if (b.dataset.sc) { LG.sc = b.dataset.sc; LG.cl = ''; } if (b.dataset.cl) LG.cl = b.dataset.cl; if (b.dataset.clx) LG.cl = ''; again(); if (b.dataset.cl || b.dataset.clx) { const t = el.closest('#lgOv') || el; t.scrollTop = 0; } }); }
 // (teacher) delete a pupil or a whole class from the league, after confirming
 function lgSure(title, msg, yes, go) {
@@ -4939,9 +4939,18 @@ async function weekTop() {
   return new Promise((done) => Celebrate.show('week', { cls: c.name, names: top, name: c.name, top: `Top class of the week – ${c.name}`, title: 'Top class of the week!',
     line: `${c.name} read for ${time} last week${top.length ? ' · ' + top.map((n, i) => ['1st', '2nd', '3rd'][i] + ' ' + n).join(', ') : ''}`, onClose: () => done(true) }));
 }
-// (temporary) where the madrasah league got to, so a freeze on one computer can be found: shown on the next start
-const lgAt = (x) => { try { localStorage.setItem('qs.lgAt', x + ' ' + new Date().toLocaleTimeString()); } catch (e) {} };
-try { const was = localStorage.getItem('qs.lgAt'); if (was && !/^end /.test(was)) { localStorage.removeItem('qs.lgAt'); setTimeout(() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:2147483600;background:#b3261e;color:#fff;padding:10px 16px;border-radius:12px;font:700 15px system-ui;box-shadow:0 4px 14px rgba(0,0,0,.3)'; d.textContent = '🔧 Last time the madrasah league stopped at: ' + was + ' — send a photo of this to Claude'; d.onclick = () => d.remove(); document.body.appendChild(d); }, 2500); } } catch (e) {}
+// (temporary) where the madrasah league got to, so a freeze on one computer can be found. A small helper running on its
+// own thread hears each step; if this page stops answering it saves the last step itself, and the next start shows it.
+const LGW = (() => { try {
+  const src = `let last='', at=0, beat=Date.now(), saved=false;
+  onmessage=(e)=>{ if(e.data==='beat'){ beat=Date.now(); return; } last=e.data; at=Date.now(); saved=false; };
+  setInterval(()=>{ if(!last||last.startsWith('end')||saved) return; if(Date.now()-beat>4000){ saved=true;
+    const r=indexedDB.open('lgdbg',1); r.onupgradeneeded=()=>r.result.createObjectStore('s'); r.onsuccess=()=>{ const tx=r.result.transaction('s','readwrite'); tx.objectStore('s').put(last+' (stuck '+Math.round((Date.now()-at)/1000)+'s)','x'); }; } },1000);`;
+  const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))); setInterval(() => w.postMessage('beat'), 500); return w; } catch (e) { return null; } })();
+const lgAt = (x) => { try { LGW && LGW.postMessage(x + ' · ' + new Date().toLocaleTimeString()); } catch (e) {} };
+try { const r = indexedDB.open('lgdbg', 1); r.onupgradeneeded = () => r.result.createObjectStore('s');
+  r.onsuccess = () => { const db = r.result, g = db.transaction('s').objectStore('s').get('x'); g.onsuccess = () => { const was = g.result; if (!was) return; db.transaction('s', 'readwrite').objectStore('s').delete('x');
+    setTimeout(() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:2147483600;background:#b3261e;color:#fff;padding:10px 16px;border-radius:12px;font:700 15px system-ui;box-shadow:0 4px 14px rgba(0,0,0,.3);max-width:90vw'; d.textContent = '🔧 Last time the madrasah league stopped at: ' + was + ' — send a photo of this to Claude (tap to close)'; d.onclick = () => d.remove(); document.body.appendChild(d); }, 2500); }; }; } catch (e) {}
 function schoolScreen() {          // tapping the madrasah's logo: the whole-madrasah league, classes first
   lgAt('1-open'); if (!fbOn()) return;
   LG.sc = 's'; LG.sv = 'c'; LG.cl = '';
