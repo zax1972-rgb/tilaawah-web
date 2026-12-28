@@ -4384,6 +4384,9 @@ async function clsMerge() {   // reads the pupil's record; if other devices shar
   // a pupil may use two devices at most: the first one and the first one added after it. Any later device takes its reading off the record and leaves.
   const free = devFree(d, CLS.cname) && !d.one;
   if (!free && uid !== d.dev && (others[0] !== uid || d.one)) { await devTooMany(path, d, dv, uid, !!d.one); MERGED = null; return null; }
+  // the first device may not have sent its own share yet (one device writes the totals straight onto the record): keep what the record
+  // already shows as that device's share, or a second device (or a brother or sister swapping on a shared one) would wipe it
+  if (d.dev && d.dev !== uid && !dv[d.dev] && (+d.rd || +d.mem || +d.wrd)) dv[d.dev] = { m: d.m, mem: +d.mem || 0, rd: +d.rd || 0, w: d.w, wrd: +d.wrd || 0, wmem: +d.wmem || 0, pw: d.pw, pwrd: +d.pwrd || 0, pwmem: +d.pwmem || 0, fm: d.fm, f30: +d.f30 || 0, f60: +d.f60 || 0, f120: +d.f120 || 0, wqd: +d.wqd || 0, wbr: +d.wbr || 0, pwqd: +d.pwqd || 0, pwbr: +d.pwbr || 0, lq: (() => { try { return JSON.parse(d.lq || '{}') || {}; } catch (e) { return {}; } })(), tm: (() => { try { return JSON.parse(d.tm || '{}') || {}; } catch (e) { return {}; } })(), up: 0, kd: 'first device (kept from the record)' };
   const o = myStats(), F = fwStats(), own = learnOwn();
   dv[uid] = { m: o.m, mem: o.mem, rd: o.rd, w: o.w, wrd: o.wrd, wmem: o.wmem, pw: o.pw, pwrd: o.pwrd, pwmem: o.pwmem, fm: F.fm, f30: F.f30, f60: F.f60, f120: F.f120,
     wqd: rdWeekOf(o.w, 'qd'), wbr: rdWeekOf(o.w, 'br'), pwqd: rdWeekOf(o.pw, 'qd'), pwbr: rdWeekOf(o.pw, 'br'), lq: own.lq, tm: own.tm, up: Date.now(), kd: devKind(), dy: days7(), mn: minsSent() };
