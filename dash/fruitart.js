@@ -221,5 +221,43 @@ window.FRUITART = (() => {
   }
 
 
-  return { FRUITS, BY, fruit };
+  /* the gold crown from the Fruitful Deeds finale */
+  let cuid = 0;
+  const crownSvg = col => {
+    const id = "cr" + (++cuid), c = String(col).toLowerCase();
+    const M = c === "#cd7f32" ? ["#4a2408", "#ffd9b3", "#b86a2c", "#ffe8cf", "#7a3e10", "#e8a467", "#5a2d0b"]
+      : (c === "#d7dde3" || c === "#e3e8ee" || c === "#c0c0c0") ? ["#4a525c", "#ffffff", "#a9b4bf", "#f7fafc", "#6f7a87", "#dbe3ea", "#3a414a"]
+      : ["#6b4200", "#fff4c2", "#d9a514", "#fffbe0", "#9a6a00", "#f6cf55", "#4d2f00"];
+    const metal = (gid, x1, y1, x2, y2) => `<linearGradient id="${gid}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="${M[0]}"/><stop offset=".18" stop-color="${M[1]}"/><stop offset=".34" stop-color="${M[2]}"/><stop offset=".5" stop-color="${M[3]}"/><stop offset=".66" stop-color="${M[4]}"/><stop offset=".82" stop-color="${M[5]}"/><stop offset="1" stop-color="${M[6]}"/></linearGradient>`;
+    const gem = (cx, cy, rx, ry, c1, c2, k) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx + 1.3}" ry="${ry + 1.3}" fill="url(#${id}b)" stroke="${M[6]}" stroke-width=".5"/>
+      <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#${id}g${k})"/>
+      <path d="M${cx - rx * .55} ${cy} L${cx} ${cy - ry * .6} L${cx + rx * .55} ${cy} L${cx} ${cy + ry * .6}Z" fill="rgba(255,255,255,.18)"/>
+      <ellipse cx="${cx - rx * .35}" cy="${cy - ry * .4}" rx="${rx * .32}" ry="${ry * .22}" fill="#fff" opacity=".85" transform="rotate(-30 ${cx - rx * .35} ${cy - ry * .4})"/>
+      <defs><radialGradient id="${id}g${k}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></radialGradient></defs>`;
+    const pearl = (cx, cy, r) => `<circle cx="${cx}" cy="${cy + .8}" r="${r}" fill="rgba(0,0,0,.25)"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#${id}p)"/><circle cx="${cx - r * .35}" cy="${cy - r * .35}" r="${r * .3}" fill="#fff"/>`;
+    const tips = [[13, 22], [30, 13], [50, 6], [70, 13], [87, 22]];
+    return `<svg viewBox="0 0 100 84" xmlns="http://www.w3.org/2000/svg" class="crown3d"><defs>
+      ${metal(id + "m", "0", "0", "1", ".25")}${metal(id + "b", "0", "0", "0", "1")}${metal(id + "v", "0", "0", "1", "0")}
+      <linearGradient id="${id}s" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".22" stop-color="#000" stop-opacity="0"/><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient>
+      <radialGradient id="${id}r" cx=".45" cy=".3" r=".75"><stop offset="0" stop-color="#ff5a6e"/><stop offset=".5" stop-color="#b3001e"/><stop offset="1" stop-color="#4a000c"/></radialGradient>
+      <radialGradient id="${id}p" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#f1ece4"/><stop offset="1" stop-color="#b9b0a4"/></radialGradient>
+      <radialGradient id="${id}sh" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>
+      <ellipse cx="50" cy="76" rx="44" ry="7" fill="url(#${id}sh)"/>
+      <ellipse cx="50" cy="58" rx="40" ry="9" fill="${M[6]}"/>
+      <path d="M16 56 C18 30 34 18 50 18 C66 18 82 30 84 56 Z" fill="url(#${id}r)"/>
+      <path d="M22 50 C26 34 38 26 50 26" stroke="rgba(255,255,255,.25)" stroke-width="2" fill="none"/>
+      <path d="M8 60 L13 22 L24 44 L30 13 L41 40 L50 6 L59 40 L70 13 L76 44 L87 22 L92 60 Z" fill="url(#${id}m)" stroke="${M[6]}" stroke-width=".8" stroke-linejoin="round"/>
+      <path d="M8 60 L13 22 L24 44 L30 13 L41 40 L50 6 L59 40 L70 13 L76 44 L87 22 L92 60 Z" fill="url(#${id}s)"/>
+      <path d="M13 24 L16 50 M30 15 L33 46 M50 9 L50 44 M70 15 L67 46 M87 24 L84 50" stroke="rgba(255,255,255,.55)" stroke-width="1.1" fill="none"/>
+      ${tips.map(([x, y]) => pearl(x, y, 4.6)).join("")}
+      <path d="M7 58 C24 68 76 68 93 58 L93 70 C76 80 24 80 7 70 Z" fill="url(#${id}b)" stroke="${M[6]}" stroke-width=".8"/>
+      <path d="M7 58 C24 68 76 68 93 58 L93 70 C76 80 24 80 7 70 Z" fill="url(#${id}s)"/>
+      <path d="M8 59 C25 69 75 69 92 59" stroke="rgba(255,255,255,.85)" stroke-width="1" fill="none"/>
+      <path d="M8 71 C25 81 75 81 92 71" stroke="${M[6]}" stroke-width="1" fill="none" opacity=".7"/>
+      ${[14, 22, 31, 41, 59, 69, 78, 86].map((x, k) => { const y = 64 + 5 * Math.sin(Math.PI * (x - 7) / 86); return `<circle cx="${x}" cy="${y.toFixed(1)}" r="1" fill="${M[1]}" opacity=".9"/>`; }).join("")}
+      ${gem(50, 70, 6, 4.6, "#ff4d6d", "#7a0018", 1)}${gem(31, 68.4, 4.2, 3.4, "#4fc3f7", "#0a3d91", 2)}${gem(69, 68.4, 4.2, 3.4, "#69f0ae", "#0b6b3a", 3)}${gem(16, 64.5, 2.8, 2.6, "#ce93d8", "#4a148c", 4)}${gem(84, 64.5, 2.8, 2.6, "#ce93d8", "#4a148c", 5)}
+      ${gem(50, 32, 3.2, 3.6, "#4fc3f7", "#0a3d91", 6)}
+      <g class="glint" fill="#fff"><path d="M57 6 l1.2 3.3 3.3 1.2 -3.3 1.2 -1.2 3.3 -1.2 -3.3 -3.3 -1.2 3.3 -1.2z"/><path d="M22 60 l.8 2.2 2.2 .8 -2.2 .8 -.8 2.2 -.8 -2.2 -2.2 -.8 2.2 -.8z" opacity=".9"/></g></svg>`;
+  };
+  return { FRUITS, BY, fruit, crown: crownSvg };
 })();

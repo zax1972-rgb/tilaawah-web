@@ -26,7 +26,7 @@ body.lk .clock{color:#5f3dc4}
 .g{display:flex;flex-direction:column;border-radius:22px;overflow:hidden;color:#fff;text-decoration:none;border:3px solid #ffd75e;background:rgba(25,15,55,.35);box-shadow:0 8px 22px rgba(0,0,0,.25);transition:transform .15s}
 .g:active{transform:scale(.97)}
 .g .hd{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--c)}
-.g .hd b{font-size:44px;line-height:1;filter:drop-shadow(0 3px 2px rgba(0,0,0,.25))}
+.g .hd b.chB{font-size:0;filter:none;padding-top:14px}.g .hd b.chB .cn{font-size:13px!important;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4)}.g .hd b{font-size:44px;line-height:1;filter:drop-shadow(0 3px 2px rgba(0,0,0,.25))}
 .g .hd span{flex:1;font:800 22px/1.1 'Baloo 2',Nunito,sans-serif}.g .hd small{display:block;font:700 13px/1.3 Nunito,sans-serif;opacity:.92;margin-top:2px}
 .g .hd i{font-style:normal;font:800 15px Nunito,sans-serif;background:#fff;color:#333;border-radius:999px;padding:6px 12px}
 .g .tp{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 6px;padding:0 4px 6px}.g .tp .t3{margin:6px 4px 2px!important;padding:6px 8px!important;font-size:12.5px}.g .tp .t3 h4{font-size:12.5px!important}
@@ -70,7 +70,7 @@ body.lk .g .hd i{display:none}
     $('sub').textContent = B.EIDDAY ? 'Eid Mubaarak! Every game is open today – play as long as you like.' : !cls ? 'The games are for pupils in a class. Join your class in SchoolTilaawah first – your teacher gives you the class code.' : open ? 'Well done for reading! Pick any game – your break time is shared between them all.' : nx ? "Read the Qaaidah, the Bridge or the Qur'an to unlock break time. Read " + Math.ceil(nx.need / 60) + ' more minute' + (Math.ceil(nx.need / 60) === 1 ? '' : 's') + ' for ' + nx.mins + ' minutes of play.' : "You have used all of today's break time – well done for all your reading!";
     $('lad').innerHTML = fr ? '' : B.STEPS.map(([n, g]) => { const ok = rd >= n, isN = nx && nx.at === n; return `<span class="${ok ? 'ok' : isN ? 'nx' : ''}">${ok ? '✓ ' : ''}${n >= 3600 ? n / 3600 + (n === 3600 ? ' hour' : ' hours') : n / 60 + ' min'}<small>reading → ${g / 60} min play</small></span>`; }).join('');
     $('lad').hidden = fr;
-    $('grid').innerHTML = G.map((g) => `<a class="g" href="${g.h}"><div class="hd" style="--c:${g.c}"><b>${g.e === 'DASH' ? B.dashIcon(46) : g.e}</b><span>${g.n}<small>${g.d}</small></span><i>Play ▸</i></div><div class="tp">${g.k.map(([k, mine, t]) => B.top3Html(k, mine(), t)).join('')}</div></a>`).join('');
+    $('grid').innerHTML = G.map((g) => `<a class="g" href="${g.h}"><div class="hd" style="--c:${g.c}"><b class="chB">${B.champ(g.k[0][0], g.k[0][1](), 46, G.indexOf(g))}</b><span>${g.n}<small>${g.d}</small></span><i>Play ▸</i></div><div class="tp">${g.k.map(([k, mine, t]) => B.top3Html(k, mine(), t)).join('')}</div></a>`).join('');
   }
   fill(); document.querySelector('.grid').classList.add('pop');
   setInterval(fill, 5000); addEventListener('pageshow', fill);
