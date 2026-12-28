@@ -95,5 +95,6 @@ select{font:inherit;font-size:16px;min-height:40px;border-radius:12px;padding:4p
   const draw = () => { const el = document.getElementById('top3'); if (!el || !window.BREAK) return; el.innerHTML = BREAK.top3Html('merge', J('qr.mf').best || 0, 'Classic') + BREAK.top3Html('mergea', J('qr.mf').bestA || 0, 'Arcade'); };
   draw(); setInterval(() => { const s = document.getElementById('sStart'); if (s && !s.hidden) draw(); }, 1500);
 })();</script>
+<script src="../whoami.js" defer></script>
 </body>
 </html>

@@ -1382,6 +1382,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
 @media (max-width:380px){#hub .hIco{width:54px;height:54px;font-size:26px}#hub .hTxt b{font-size:17px}}
 
 #hubWel{position:absolute;left:27.35%;top:90.98%;width:45.3%;height:7.18%;background:url(img/menu-band.jpg) 0 0/100% 100%;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:2}
+#hubWel.fam{pointer-events:auto;cursor:pointer}#hubWel.fam span::after{content:' ⇄';font-style:normal;opacity:.85}
 #hubWel[hidden]{display:none}
 #hubWel span{color:#fff;font:italic 700 4.1cqw/1 Georgia,'Times New Roman',serif;letter-spacing:.02em;white-space:nowrap;text-shadow:0 .25cqw .4cqw rgba(0,0,0,.6),0 0 .1cqw rgba(0,0,0,.8);margin-top:.3cqw}
 /* the madrasah's top 5s (pupils and teachers): glossy balloons in the Arabic (pink) and Islamic Studies (green) colours; a plane towing a banner with the Qur'an's top 5 */
@@ -1527,6 +1528,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
 <script src="dash/fruitart.js"></script>
 <script src="breaktime.js"></script>
 <script src="wakelock.js"></script>
+<script src="whoami.js" defer></script>
 <script src="ramadan.js" defer></script>
 </head>
 <body class="school">
@@ -1627,7 +1629,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
     var cl = {}, op = {}, fbs = {}; try { cl = JSON.parse(localStorage.getItem('qr.cls')) || {}; op = JSON.parse(localStorage.getItem('qr.opt')) || {}; fbs = JSON.parse(localStorage.getItem('qr.fbS')) || {}; } catch (e) {}
     (function () { var sb = document.getElementById('hubSib'); if (!sb) return; var fam = Array.isArray(cl.fam) ? cl.fam : [];   // brothers and sisters sharing this device
       var tf = []; try { tf = JSON.parse(localStorage.getItem('qr.tfam')) || []; } catch (e) {} var isT = op.role === 'teacher', who = isT ? (JSON.parse(localStorage.getItem('qr.tchName') || '""') || 'Ustaadh') : String(cl.name || '').split(' ')[0];
-      sb.hidden = !(isT ? tf.length : (cl.cid && op.role === 'student' && fam.length)); if (!sb.hidden) document.getElementById('hubSibNow').textContent = 'You are ' + who + ' · tap to swap'; })();
+      sb.hidden = !(isT ? tf.length : (cl.cid && op.role === 'student' && fam.length)); var wl = document.getElementById('hubWel'); if (wl) { wl.classList.toggle('fam', !sb.hidden); wl.title = sb.hidden ? '' : 'Tap to swap to someone in your family'; } if (!sb.hidden) document.getElementById('hubSibNow').textContent = 'You are ' + who + ' · tap to swap'; })();
     var tch = op.role === 'teacher' || !!fbs.tch, ex = /ex[\s-]*students?/i.test(cl.cname || ''), show = !!cl.cid || tch, open = tch || ex || NEED === 0 || (d.t || 0) - (d.qg || 0) >= NEED;   // Ex-Students: always open
     ['hubAr', 'hubIs'].forEach(function (id) { var b = document.getElementById(id); b.hidden = !show; b.classList.toggle('locked', !open); b.querySelector('em').textContent = open ? '' : '🔒'; });
     window.hubLearnLeft = Math.max(0, NEED - ((d.t || 0) - (d.qg || 0)));
@@ -1769,7 +1771,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
     if (lb) { var m2 = document.getElementById('hubLearnMsg'); if (lb.classList.contains('locked')) { var left = Math.ceil((window.hubLearnLeft || 900) / 60); m2.hidden = false; m2.innerHTML = '🔒 Read the Qaaidah, the Bridge or the Qur’an for <b>' + left + ' more minute' + (left === 1 ? '' : 's') + '</b> today to open Arabic and Islamic Studies.'; m2.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } location.href = 'learn/index.html?s=' + lb.dataset.learn; return; }
     var fdb = e.target.closest('#hubFD');
     if (fdb) { if (fdb.classList.contains('locked') && (window.hubFDLeft || 0) > 0) { var m5 = document.getElementById('hubLearnMsg'), l5 = Math.ceil(window.hubFDLeft / 60); m5.hidden = false; m5.innerHTML = '🔒 Read the Qaaidah, the Bridge or the Qur’an for <b>' + l5 + ' more minute' + (l5 === 1 ? '' : 's') + '</b> today to open Fruity Dash.'; m5.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } location.href = 'dash/index.html'; return; }
-    if (e.target.closest('#hubSib')) { if (window.sibOpen) window.sibOpen(); return; }
+    if (e.target.closest('#hubSib') || e.target.closest('#hubWel.fam')) { if (window.sibOpen) window.sibOpen(); return; }   // the swap button, or the "Welcome back" band when there is family
     var gmb = e.target.closest('#hubGm');
     if (gmb) { if (gmb.classList.contains('locked') && (window.hubGmLeft || 0) > 0) { var m3 = document.getElementById('hubLearnMsg'), l3 = Math.ceil(window.hubGmLeft / 60); m3.hidden = false; m3.innerHTML = '🔒 Read the Qaaidah, the Bridge or the Qur’an for <b>' + l3 + ' more minute' + (l3 === 1 ? '' : 's') + '</b> today to open the Qur’an games.'; m3.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } location.href = 'games/index.html'; return; }
     if (e.target.closest('#hubMicGo')) { var m = document.getElementById('hubMic'); m.open = true; m.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }

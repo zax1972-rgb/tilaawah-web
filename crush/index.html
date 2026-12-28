@@ -134,5 +134,6 @@ select{font:inherit;font-size:16px;min-height:40px;border-radius:12px;padding:4p
   const draw = () => { const el = document.getElementById('top3'); if (!el || !window.BREAK) return; el.innerHTML = [['crush', J('qr.fc').best || 0, 'Classic'], ['crusha', J('qr.fc').bestA || 0, 'Arcade']].map(([g, m, t]) => BREAK.top3Html(g, m, t)).join(''); };
   draw(); setInterval(() => { const s = document.getElementById('sStart'); if (s && !s.hidden) draw(); }, 1500);
 })();</script>
+<script src="../whoami.js" defer></script>
 </body>
 </html>
