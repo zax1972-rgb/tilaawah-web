@@ -14,7 +14,7 @@ FK.forEach((k) => { const f = FA.BY[k] || FA.FRUITS[0]; COL[k] = f.c; const svg 
 
 /* ---------- saved progress ---------- */
 const KEY = 'qr.sn';   // the app sends the best score ever to the class league (🎮 Games tab)
-let SAVE; try { SAVE = Object.assign({ best: 0, scores: [], games: 0, nm: { sel: 'shuffle', vol: 0.5 } }, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { SAVE = { best: 0, scores: [], games: 0, nm: { sel: 'shuffle', vol: 0.5 } }; }
+let SAVE; try { SAVE = Object.assign({ best: 0, scores: [], bestA: 0, scoresA: [], games: 0, nm: { sel: 'shuffle', vol: 0.5 } }, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { SAVE = { best: 0, scores: [], games: 0, nm: { sel: 'shuffle', vol: 0.5 } }; }
 SAVE.nm = Object.assign({ sel: 'shuffle', vol: 0.5 }, SAVE.nm || {});
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (e) {} };
 const MYFRUIT = (() => { try { return (JSON.parse(localStorage.getItem('qr.cls') || '{}') || {}).fruit || ''; } catch (e) { return ''; } })();
@@ -54,6 +54,8 @@ function lockCheck() {
 const R = 1700;   // the playground is a big circle
 const SKINS = [['#40c057', '#2f9e44'], ['#4dabf7', '#1c7ed6'], ['#ff922b', '#e8590c'], ['#f06595', '#c2255c'], ['#ffd43b', '#f08c00'], ['#845ef7', '#5f3dc4'], ['#20c997', '#087f5b'], ['#ff6b6b', '#c92a2a'], ['#74c0fc', '#1864ab'], ['#a9e34b', '#5c940d'], ['#e599f7', '#9c36b5'], ['#ffa94d', '#d9480f']];
 const NAMES = ['Speedy Lime', 'Cheeky Cherry', 'Mighty Mango', 'Zippy Kiwi', 'Grumpy Grape', 'Bouncy Banana', 'Sneaky Plum', 'Happy Peach', 'Wiggly Pear', 'Sunny Lemon', 'Brave Berry', 'Jolly Melon', 'Turbo Apple', 'Swirly Orange'];
+let mode = 'c', aT = 0, pts = 0;   // Classic = one life, score is your length · Arcade = 2 minutes, crash and you start again small, every fruit eaten counts
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 let state = 'menu', t = 0, snakes = [], fruits = [], parts = [], texts = [], me = null, cam = { x: 0, y: 0, z: 1 }, aim = { x: 0, y: 0, on: false }, boost = false, killedBy = '';
 const radOf = (m) => 7 + Math.sqrt(m) * 1.35, lenOf = (m) => Math.floor(10 + m * 1.1);
 function mkSnake(x, y, bot, name, skin) {
@@ -64,8 +66,8 @@ function mkSnake(x, y, bot, name, skin) {
 const randIn = (rr) => { const a = rnd(0, 6.283), d = Math.sqrt(Math.random()) * rr; return [Math.cos(a) * d, Math.sin(a) * d]; };
 function addFruit(x, y, v = 1, k) { fruits.push({ x, y, v, k: k || FK[Math.floor(Math.random() * FK.length)], ph: Math.random() * 6, born: t, sz: v > 1 ? 1 + Math.min(1.2, (v - 1) * 0.25) : 1 }); }
 function spawnBot() { let x, y, tries = 0; do { [x, y] = randIn(R - 200); tries++; } while (tries < 30 && snakes.some((s) => !s.dead && Math.hypot(s.x - x, s.y - y) < 400)); const b = mkSnake(x, y, true, NAMES[Math.floor(Math.random() * NAMES.length)], SKINS[Math.floor(Math.random() * SKINS.length)]); b.m = rnd(8, 60); snakes.push(b); }
-function startGame() {
-  if (lockCheck()) return;
+function startGame(m) {
+  if (lockCheck()) return; mode = m === 'a' ? 'a' : 'c'; aT = 120; pts = 0; $('hArc').hidden = mode !== 'a';
   snakes = []; fruits = []; parts = []; texts = []; t = 0; boost = false;
   const mySkin = MYFRUIT && COL[MYFRUIT] ? [COL[MYFRUIT], shade(COL[MYFRUIT], 0.7)] : SKINS[0];
   me = mkSnake(0, 0, false, 'You', mySkin); me.safe = 3; snakes.push(me);   // a few safe seconds at the start
@@ -75,8 +77,8 @@ function startGame() {
   state = 'play'; ['sStart', 'sEnd', 'sPause'].forEach((id) => ($(id).hidden = true)); $('hud').hidden = false; $('board').hidden = false; $('bBoost').hidden = false; audioStart(); AC?.resume?.(); hud();
 }
 function shade(hex, f) { const n = parseInt(hex.slice(1), 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255; return `rgb(${Math.round(r * f)},${Math.round(g * f)},${Math.round(b * f)})`; }
-const score = (s) => Math.floor(s.m * 10);
-function hud() { $('hScore').textContent = me ? score(me) : 0; $('hBest').textContent = '🏆 ' + Math.max(SAVE.best, me ? score(me) : 0); }
+const score = (s) => (s === me && mode === 'a' ? Math.floor(pts) : Math.floor(s.m * 10));
+function hud() { $('hScore').textContent = me ? score(me) : 0; $('hBest').textContent = '🏆 ' + Math.max(mode === 'a' ? SAVE.bestA : SAVE.best, me ? score(me) : 0); $('hArc').textContent = '⏱ ' + mmss(Math.max(0, aT)); $('hArc').classList.toggle('low', aT < 15); }
 
 /* ---------- a grid of body pieces, to find bumps quickly ---------- */
 const CELL = 80; let grid = new Map();
@@ -129,14 +131,16 @@ function eat(s) {
   const r = radOf(s.m), reach = r + 22;
   for (const f of fruits) { if (f.gone) continue; const dx = f.x - s.x, dy = f.y - s.y, d2 = dx * dx + dy * dy;
     if (d2 < reach * reach * 2.2 && t - f.born > 0.3) { f.x -= dx * 0.25; f.y -= dy * 0.25; }   // pulled into the mouth
-    if (d2 < (r + 8) * (r + 8) && t - f.born > 0.3) { f.gone = true; s.m += f.v; s.glow = 1; if (s.ate.length < 40) s.ate.push(f.k); else s.ate[Math.floor(Math.random() * 40)] = f.k;
+    if (d2 < (r + 8) * (r + 8) && t - f.born > 0.3) { f.gone = true; s.m += f.v; if (s === me) pts += f.v * 10; s.glow = 1; if (s.ate.length < 40) s.ate.push(f.k); else s.ate[Math.floor(Math.random() * 40)] = f.k;
       if (s === me) { chomp(); if (f.v >= 2) texts.push({ x: f.x, y: f.y, s: '+' + Math.round(f.v * 10), t: 0 }); } } }
 }
 function die(s, by) {
   s.dead = true; const n = s.segs.length, val = Math.max(1.5, s.m * 0.75 / Math.max(1, Math.floor(n / 3)));
   for (let i = 0; i < n; i += 3) { const p = s.segs[i]; addFruit(p.x + rnd(-8, 8), p.y + rnd(-8, 8), val, s.ate.length ? s.ate[Math.floor(Math.random() * s.ate.length)] : undefined); }
   for (let i = 0; i < 24; i++) { const a = rnd(0, 6.283), v = rnd(60, 260); parts.push({ x: s.x, y: s.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: s.skin[0], t: 0, life: rnd(0.4, 0.9), r: rnd(3, 7) }); }
-  if (s === me) { killedBy = by === 'edge' ? 'You hit the edge of the playground!' : by ? `You bumped into ${by.name}!` : 'Your snake crashed!'; crash(); setTimeout(endGame, 1200); }
+  if (s === me) { killedBy = by === 'edge' ? 'You hit the edge of the playground!' : by ? `You bumped into ${by.name}!` : 'Your snake crashed!'; crash();
+    if (mode === 'a' && aT > 1) { texts.push({ x: s.x, y: s.y, s: '💥 Crashed! Off you go again…', t: 0, big: 1 }); setTimeout(() => { if (state !== 'play' || mode !== 'a') return; let x, y, k = 0; do { [x, y] = randIn(R - 300); k++; } while (k < 30 && snakes.some((o) => !o.dead && o !== me && Math.hypot(o.x - x, o.y - y) < 350)); const n = mkSnake(x, y, false, 'You', me.skin); n.safe = 3; Object.assign(me, n); cam.x = x; cam.y = y; }, 1200); }
+    else setTimeout(endGame, 1200); }
   else { if (by === me) { texts.push({ x: s.x, y: s.y, s: `💥 ${s.name} crashed into you!`, t: 0, big: 1 }); gulp(); } setTimeout(spawnBot, rnd(1500, 4000)); }
 }
 function update(dt) {
@@ -156,17 +160,18 @@ function update(dt) {
   snakes = snakes.filter((s) => !s.dead || s === me);
   while (fruits.length < 420) { const [x, y] = randIn(R - 30); addFruit(x, y); }
   if (!me.dead) { const z = clamp(1.05 - radOf(me.m) / 90, 0.5, 1) * Math.min(1, Math.min(W, H) / 620 + 0.25); cam.x = lerp(cam.x, me.x, 1 - Math.exp(-dt * 8)); cam.y = lerp(cam.y, me.y, 1 - Math.exp(-dt * 8)); cam.z = lerp(cam.z, z, 1 - Math.exp(-dt * 2)); }
+  if (mode === 'a') { aT -= dt; if (aT <= 0) { aT = 0; killedBy = "Time's up!"; hud(); endGame(); return; } }
   hud(); board();
 }
 let boardT = 0;
 function board() { if (t - boardT < 0.5) return; boardT = t; const list = snakes.filter((s) => !s.dead).sort((a, b) => b.m - a.m), top = list.slice(0, 5); const myRank = list.indexOf(me) + 1;
   $('board').innerHTML = '<b>🏆 Longest</b><br>' + top.map((s, i) => `<span class="${s === me ? 'me' : ''}">${i + 1}. ${s.name} · ${score(s)}</span>`).join('<br>') + (myRank > 5 ? `<br><span class="me">${myRank}. You · ${score(me)}</span>` : ''); }
 function endGame() {
-  if (state !== 'play') return; state = 'menu'; const sc = score(me), isBest = sc > SAVE.best; SAVE.best = Math.max(SAVE.best, sc); SAVE.games++;
-  SAVE.scores = [...SAVE.scores, { s: sc, d: Date.now() }].sort((a, b) => b.s - a.s).slice(0, 5); persist();
+  if (state !== 'play') return; state = 'menu'; const sc = score(me), BK = mode === 'a' ? 'bestA' : 'best', SK = mode === 'a' ? 'scoresA' : 'scores', isBest = sc > SAVE[BK]; SAVE[BK] = Math.max(SAVE[BK], sc); SAVE.games++;
+  SAVE[SK] = [...(SAVE[SK] || []), { s: sc, d: Date.now() }].sort((a, b) => b.s - a.s).slice(0, 5); persist();
   $('hud').hidden = true; $('board').hidden = true; $('bBoost').hidden = true; $('eHead').textContent = killedBy; $('eScore').textContent = sc;
-  $('eInfo').innerHTML = (isBest ? '🎉 Your longest snake ever! · ' : '🏆 Best ' + SAVE.best + ' · ') + `${me.ate.length >= 40 ? 'lots of' : me.ate.length} fruit eaten`;
-  $('eTop').innerHTML = SAVE.scores.map((x, i) => `<li><span>${['🥇', '🥈', '🥉', '4', '5'][i]}</span><b>${x.s}</b><small>${new Date(x.d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</small></li>`).join('');
+  $('eInfo').innerHTML = (isBest ? '🎉 Your longest snake ever! · ' : '🏆 Best ' + SAVE[BK] + ' · ') + (mode === 'a' ? '⚡ Arcade · ' : '') + `${me.ate.length >= 40 ? 'lots of' : me.ate.length} fruit eaten`;
+  $('eTopH').textContent = (mode === 'a' ? 'Your top Arcade games' : 'Your top Classic games') + ' · your best is in the class league'; $('eTop').innerHTML = (SAVE[SK] || []).map((x, i) => `<li><span>${['🥇', '🥈', '🥉', '4', '5'][i]}</span><b>${x.s}</b><small>${new Date(x.d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</small></li>`).join('');
   $('sEnd').hidden = false;
 }
 function pause() { if (state !== 'play') return; state = 'paused'; $('sPause').hidden = false; }
@@ -224,10 +229,10 @@ let last = performance.now();
 function frame(now) { const dt = Math.min(0.033, (now - last) / 1000); last = now; if (state !== 'paused') update(dt); if (state !== 'menu' || me) draw(); else { ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = '#1b3a1d'; ctx.fillRect(0, 0, W, H); } requestAnimationFrame(frame); }
 
 /* ---------- buttons ---------- */
-const home = () => { $('sTime').textContent = BREAK.FREE ? 'No time limit for you' : (() => { const m = Math.ceil(playLeft() / 60); return `⏱ ${m} minute${m === 1 ? '' : 's'} of break time left`; })(); ['sEnd', 'sPause'].forEach((id) => ($(id).hidden = true)); $('hud').hidden = true; $('board').hidden = true; $('bBoost').hidden = true; state = 'menu'; $('sStart').hidden = false; $('sBest').textContent = SAVE.best; };
+const home = () => { $('sTime').textContent = BREAK.FREE ? 'No time limit for you' : (() => { const m = Math.ceil(playLeft() / 60); return `⏱ ${m} minute${m === 1 ? '' : 's'} of break time left`; })(); ['sEnd', 'sPause'].forEach((id) => ($(id).hidden = true)); $('hud').hidden = true; $('board').hidden = true; $('bBoost').hidden = true; state = 'menu'; $('sStart').hidden = false; $('sBest').textContent = SAVE.best + ' · Arcade ' + SAVE.bestA; };
 document.querySelectorAll('.toApp').forEach((b) => (b.onclick = () => { persist(); location.href = b.dataset.to || '../index.html'; }));
 if (BREAK.FREE) $('hClock').textContent = '⭐ no limit';
-$('bPlay').onclick = startGame; $('bAgain').onclick = startGame; $('bHome').onclick = home;
+$('bPlay').onclick = () => startGame('c'); $('bArcade').onclick = () => startGame('a'); $('bAgain').onclick = () => startGame(mode); $('bHome').onclick = home;
 $('bPause').onclick = pause; $('bResume').onclick = () => { if (!lockCheck()) resume(); }; $('bQuit').onclick = () => { $('sPause').hidden = true; state = 'play'; killedBy = 'Game ended'; me.dead = true; endGame(); };
 $('bSound').onclick = () => { soundOn = !soundOn; try { localStorage.setItem(KEY + '.snd', soundOn ? '1' : '0'); } catch (e) {} $('bSound').textContent = soundOn ? '🔊' : '🔈'; if (soundOn) audioStart(); };
 $('bSound').textContent = soundOn ? '🔊' : '🔈';

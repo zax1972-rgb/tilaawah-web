@@ -29,6 +29,7 @@ body.lk .clock{color:#5f3dc4}
 .g .hd b{font-size:44px;line-height:1;filter:drop-shadow(0 3px 2px rgba(0,0,0,.25))}
 .g .hd span{flex:1;font:800 22px/1.1 'Baloo 2',Nunito,sans-serif}.g .hd small{display:block;font:700 13px/1.3 Nunito,sans-serif;opacity:.92;margin-top:2px}
 .g .hd i{font-style:normal;font:800 15px Nunito,sans-serif;background:#fff;color:#333;border-radius:999px;padding:6px 12px}
+.g .tp{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 6px;padding:0 4px 6px}.g .tp .t3{margin:6px 4px 2px!important;padding:6px 8px!important;font-size:12.5px}.g .tp .t3 h4{font-size:12.5px!important}
 .g .t3{margin:8px 10px 10px!important;max-width:none!important;width:auto!important}
 body.lk .g{filter:grayscale(.65);opacity:.6;pointer-events:none}
 body.lk .g .hd i{display:none}
@@ -53,12 +54,12 @@ body.lk .g .hd i{display:none}
   const J = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } };
   // every break-time game: folder, name, picture, colour, top-3 key and the pupil's own best
   const G = [
-    { h: '../crush/index.html', n: 'Fruit Crush', e: '🍇', c: 'linear-gradient(120deg,#7048e8,#9c36b5)', d: 'Swap and match three', k: [['crush', () => J('qr.fc').best || 0, '']] },
+    { h: '../crush/index.html', n: 'Fruit Crush', e: '🍇', c: 'linear-gradient(120deg,#7048e8,#9c36b5)', d: 'Swap and match three', k: [['crush', () => J('qr.fc').best || 0, 'Classic'], ['crusha', () => J('qr.fc').bestA || 0, 'Arcade']] },
     { h: '../slice/index.html', n: 'Fruity Slice', e: '🍉', c: 'linear-gradient(120deg,#e03131,#f76707)', d: 'Slice the fruit, miss the bombs', k: [['slc', () => J('qr.fs').bestC || 0, 'Classic'], ['sla', () => J('qr.fs').bestA || 0, 'Arcade']] },
-    { h: '../fruity/index.html', n: 'Fruity Flight', e: '🍓', c: 'linear-gradient(120deg,#1c7ed6,#15aabf)', d: 'Fly your fruit with a cape', k: [['fly', () => J('qr.ff').best || 0, '']] },
-    { h: '../dash/index.html', n: 'Fruity Dash', e: 'DASH', c: 'linear-gradient(120deg,#2f9e44,#94d82d)', d: 'Run round the school', k: [['dash', () => J('qr.fd').best || 0, '']] },
-    { h: '../merge/index.html', n: 'Merge a Fruit', e: '🍒', c: 'linear-gradient(120deg,#c2255c,#f06595)', d: 'Two the same make a bigger fruit', k: [['merge', () => J('qr.mf').best || 0, '']] },
-    { h: '../snake/index.html', n: 'Fruit Snake', e: '🐍', c: 'linear-gradient(120deg,#087f5b,#20c997)', d: 'Grow the longest snake', k: [['snake', () => J('qr.sn').best || 0, '']] }];
+    { h: '../fruity/index.html', n: 'Fruity Flight', e: '🍓', c: 'linear-gradient(120deg,#1c7ed6,#15aabf)', d: 'Fly your fruit with a cape', k: [['fly', () => J('qr.ff').best || 0, 'Classic'], ['flya', () => J('qr.ff').bestA || 0, 'Arcade']] },
+    { h: '../dash/index.html', n: 'Fruity Dash', e: 'DASH', c: 'linear-gradient(120deg,#2f9e44,#94d82d)', d: 'Run round the school', k: [['dash', () => J('qr.fd').best || 0, 'Classic'], ['dasha', () => J('qr.fd').bestA || 0, 'Arcade']] },
+    { h: '../merge/index.html', n: 'Merge a Fruit', e: '🍒', c: 'linear-gradient(120deg,#c2255c,#f06595)', d: 'Two the same make a bigger fruit', k: [['merge', () => J('qr.mf').best || 0, 'Classic'], ['mergea', () => J('qr.mf').bestA || 0, 'Arcade']] },
+    { h: '../snake/index.html', n: 'Fruit Snake', e: '🐍', c: 'linear-gradient(120deg,#087f5b,#20c997)', d: 'Grow the longest snake', k: [['snake', () => J('qr.sn').best || 0, 'Classic'], ['snakea', () => J('qr.sn').bestA || 0, 'Arcade']] }];
   const B = window.BREAK, $ = (id) => document.getElementById(id);
   $('back').onclick = () => { location.href = '../index.html'; };
   function fill() {
@@ -69,7 +70,7 @@ body.lk .g .hd i{display:none}
     $('sub').textContent = B.EIDDAY ? 'Eid Mubaarak! Every game is open today – play as long as you like.' : !cls ? 'The games are for pupils in a class. Join your class in SchoolTilaawah first – your teacher gives you the class code.' : open ? 'Well done for reading! Pick any game – your break time is shared between them all.' : nx ? "Read the Qaaidah, the Bridge or the Qur'an to unlock break time. Read " + Math.ceil(nx.need / 60) + ' more minute' + (Math.ceil(nx.need / 60) === 1 ? '' : 's') + ' for ' + nx.mins + ' minutes of play.' : "You have used all of today's break time – well done for all your reading!";
     $('lad').innerHTML = fr ? '' : B.STEPS.map(([n, g]) => { const ok = rd >= n, isN = nx && nx.at === n; return `<span class="${ok ? 'ok' : isN ? 'nx' : ''}">${ok ? '✓ ' : ''}${n >= 3600 ? n / 3600 + (n === 3600 ? ' hour' : ' hours') : n / 60 + ' min'}<small>reading → ${g / 60} min play</small></span>`; }).join('');
     $('lad').hidden = fr;
-    $('grid').innerHTML = G.map((g) => `<a class="g" href="${g.h}"><div class="hd" style="--c:${g.c}"><b>${g.e === 'DASH' ? B.dashIcon(46) : g.e}</b><span>${g.n}<small>${g.d}</small></span><i>Play ▸</i></div>${g.k.map(([k, mine, t]) => B.top3Html(k, mine(), t)).join('')}</a>`).join('');
+    $('grid').innerHTML = G.map((g) => `<a class="g" href="${g.h}"><div class="hd" style="--c:${g.c}"><b>${g.e === 'DASH' ? B.dashIcon(46) : g.e}</b><span>${g.n}<small>${g.d}</small></span><i>Play ▸</i></div><div class="tp">${g.k.map(([k, mine, t]) => B.top3Html(k, mine(), t)).join('')}</div></a>`).join('');
   }
   fill(); document.querySelector('.grid').classList.add('pop');
   setInterval(fill, 5000); addEventListener('pageshow', fill);

@@ -15,7 +15,7 @@ addEventListener('resize', resize); resize();
 
 /* ---------- saved progress ---------- */
 const KEY = 'qr.fc';   // the app sends the best score ever to the class league (🍇 tab)
-const DEF = { stars: 0, best: 0, maxLvl: 1, own: { board: ['wicker'] }, eq: { board: 'wicker' }, pup: { rocket: 0, bomb: 0, rain: 0, moves: 0 }, games: 0, scores: [], nm: { sel: 'shuffle', vol: 0.5 } };
+const DEF = { stars: 0, best: 0, bestA: 0, scoresA: [], maxLvl: 1, own: { board: ['wicker'] }, eq: { board: 'wicker' }, pup: { rocket: 0, bomb: 0, rain: 0, moves: 0 }, games: 0, scores: [], nm: { sel: 'shuffle', vol: 0.5 } };
 let SAVE; try { SAVE = Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { SAVE = JSON.parse(JSON.stringify(DEF)); }
 SAVE.nm = Object.assign({}, DEF.nm, SAVE.nm || {}); SAVE.pup = Object.assign({}, DEF.pup, SAVE.pup || {}); SAVE.own = Object.assign({ board: ['wicker'] }, SAVE.own || {}); SAVE.eq = Object.assign({ board: 'wicker' }, SAVE.eq || {}); SAVE.scores = SAVE.scores || [];
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (e) {} };
@@ -108,6 +108,8 @@ const PUPS = [
 ];
 
 /* ---------- game state ---------- */
+let mode = 'c', aT = 0;   // Classic = levels with moves · Arcade = 90 seconds, no move limit, +10 s for each target reached
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 let state = 'menu', phase = 'idle', phaseT = 0, t = 0, score = 0, lvScore = 0, level = 1, moves = 20, target = 1000, combo = 1, shake = 0, idleT = 0, rushing = false, rushLeft = 0, rushT = 0, won = false;
 let grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null)), sel = null, swapA = null, swapB = null, hint = null;
 let parts = [], splats = [], pops = [], texts = [], rings = [], beams = [];
@@ -118,7 +120,7 @@ const randType = () => TYPES[Math.floor(Math.random() * nTypes())];
 const cellX = (c) => GX + c * S + S / 2, cellY = (r) => GY + r * S + S / 2;
 const inB = (r, c) => r >= 0 && r < ROWS && c >= 0 && c < COLS;
 const mk = (k, r, c, sp = null) => ({ k, sp, px: c, py: r, vy: 0, sc: 1, fall: false });
-function hud() { $('hScore').textContent = score; $('hLevel').textContent = level; $('hMoves').textContent = moves; }
+function hud() { $('hScore').textContent = score; $('hLevel').textContent = level; $('hMoves').textContent = mode === 'a' ? mmss(Math.max(0, aT)) : moves; $('hMovesL').textContent = mode === 'a' ? '⏱' : 'Moves'; $('hMovesP').classList.toggle('low', mode === 'a' && aT < 10); }
 
 function fillBoard() {
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
@@ -139,11 +141,12 @@ function startLevel(l) {
   level = l; lvScore = 0; moves = movesFor(l); target = targetFor(l); combo = 1; sel = null; hint = null; idleT = 0; rushing = false; won = false;
   grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null)); parts = []; splats = []; pops = []; texts = []; rings = []; beams = [];
   fillBoard(); addStartHelpers();
-  state = 'play'; phase = 'fall'; ['sStart', 'sEnd', 'sShop', 'sPause', 'sWin'].forEach((id) => ($(id).hidden = true)); $('hud').hidden = false; $('hBest').textContent = '🏆 ' + SAVE.best; resize();
+  state = 'play'; phase = 'fall'; ['sStart', 'sEnd', 'sShop', 'sPause', 'sWin'].forEach((id) => ($(id).hidden = true)); $('hud').hidden = false; $('hBest').textContent = '🏆 ' + (mode === 'a' ? SAVE.bestA : SAVE.best); resize();
   hud(); audioStart(); AC?.resume?.();
-  texts.push({ x: W / 2, y: GY + S * ROWS * 0.45, s: `Level ${l} · target ${target}`, t: 0, banner: 1 });
+  texts.push({ x: W / 2, y: GY + S * ROWS * 0.45, s: mode === 'a' ? `⚡ Arcade · 90 seconds · target ${target}` : `Level ${l} · target ${target}`, t: 0, banner: 1 });
 }
-function startRun(l) { score = 0; startLevel(l); }
+function startRun(l) { mode = 'c'; score = 0; startLevel(l); }
+function startArcade() { mode = 'a'; score = 0; aT = 90; startLevel(1); }
 
 /* ---------- finding matches ---------- */
 function runs() {
@@ -256,6 +259,7 @@ function afterSwap() {
 function backToIdle() {
   combo = 1;
   if (rushing) { const sp = []; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (grid[r][c]?.sp && grid[r][c].k !== 'rain') sp.push(id(r, c)); if (sp.length) { const s = new Set(sp); expand(s); applyClear(s); return; } return winLevel(); }
+  if (mode === 'a' && lvScore >= target) { level++; lvScore = 0; target = targetFor(level); aT += 10; hud(); texts.push({ x: W / 2, y: GY + S * ROWS * 0.45, s: `⏱ +10 seconds! Next target ${target}`, t: 0, banner: 1 }); ding(4); if (!findMove()) shuffle(); phase = 'idle'; idleT = 0; return; }
   if (lvScore >= target && !won) { won = true; rushing = true; rushLeft = Math.min(moves, 12); rushT = 0; phase = 'rush'; texts.push({ x: W / 2, y: GY + S * ROWS * 0.45, s: '🍓 Fruit Rush!', t: 0, banner: 1 }); ding(4); return; }
   if (moves <= 0) return loseLevel();
   if (!findMove()) shuffle();
@@ -269,11 +273,11 @@ function winLevel() {
 }
 function loseLevel() { state = 'menu'; phase = 'idle'; const earned = Math.floor(lvScore / 20); SAVE.stars += earned; persist(); endRun(`Out of moves on level ${level}`, earned); }
 function endRun(reason, earned = 0) {
-  $('hud').hidden = true; state = 'menu'; const isBest = score > SAVE.best; SAVE.best = Math.max(SAVE.best, score); SAVE.games++;
-  if (score > 0) SAVE.scores = [...SAVE.scores, { s: score, d: Date.now() }].sort((a, b) => b.s - a.s).slice(0, 5); persist();
+  $('hud').hidden = true; state = 'menu'; const BK = mode === 'a' ? 'bestA' : 'best', SK = mode === 'a' ? 'scoresA' : 'scores', isBest = score > SAVE[BK]; SAVE[BK] = Math.max(SAVE[BK], score); SAVE.games++;
+  if (score > 0) SAVE[SK] = [...(SAVE[SK] || []), { s: score, d: Date.now() }].sort((a, b) => b.s - a.s).slice(0, 5); persist();
   $('eHead').textContent = reason; $('eScore').textContent = score;
-  $('eInfo').innerHTML = (isBest && score > 0 ? '🎉 New high score! · ' : '🏆 Best ' + SAVE.best + ' · ') + `Level ${level} needed ${target}, you got ${lvScore}` + (earned ? ` · +${earned} ★` : '');
-  $('eTop').innerHTML = SAVE.scores.map((x, i) => `<li><span>${['🥇', '🥈', '🥉', '4', '5'][i]}</span><b>${x.s}</b><small>${new Date(x.d).toLocaleDateString()}</small></li>`).join('') || '<li>No games yet</li>';
+  $('eInfo').innerHTML = (isBest && score > 0 ? '🎉 New high score! · ' : '🏆 Best ' + SAVE[BK] + ' · ') + (mode === 'a' ? `⚡ Arcade · reached level ${level}` : `Level ${level} needed ${target}, you got ${lvScore}`) + (earned ? ` · +${earned} ★` : '');
+  $('eTopH').textContent = (mode === 'a' ? 'Your top Arcade games' : 'Your top Classic games') + ' · your best score is in the class league'; $('eTop').innerHTML = (SAVE[SK] || []).map((x, i) => `<li><span>${['🥇', '🥈', '🥉', '4', '5'][i]}</span><b>${x.s}</b><small>${new Date(x.d).toLocaleDateString()}</small></li>`).join('') || '<li>No games yet</li>';
   $('sWin').hidden = true; $('sEnd').hidden = false;
 }
 function pause() { if (state !== 'play') return; state = 'paused'; $('sPause').hidden = false; }
@@ -304,6 +308,7 @@ function update(dt) {
     f.px += clamp(c - f.px, -8 * dt, 8 * dt); }
   if (state !== 'play') return;
   if (!BREAK.FREE) { if (document.visibilityState === 'visible') BREAK.add(dt); saveT += dt; if (saveT > 3) { saveT = 0; persist(); } const l = playLeft(); $('hClock').textContent = `⏱ ${Math.floor(l / 60)}:${p2(Math.floor(l % 60))}`; $('hClock').classList.toggle('low', l < 60); if (l <= 0) { endRun("Time's up – break time is over!"); lockCheck(); return; } }
+  if (mode === 'a' && phase !== 'clear') { aT -= dt; if (aT <= 0) { aT = 0; hud(); endRun("Time's up!"); return; } if (Math.floor(aT * 4) !== Math.floor((aT + dt) * 4)) hud(); }
   phaseT += dt;
   if (phase === 'swap' && settled()) afterSwap();
   else if (phase === 'unswap' && settled()) { phase = 'idle'; }
@@ -409,9 +414,9 @@ document.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { tab 
 
 /* ---------- buttons ---------- */
 let shopBack = 'home';
-const home = () => { $('sTime').textContent = BREAK.FREE ? 'No time limit for you' : (() => { const m = Math.ceil(playLeft() / 60); return `⏱ ${m} minute${m === 1 ? '' : 's'} of break time left`; })(); ['sEnd', 'sShop', 'sPause', 'sWin'].forEach((id) => ($(id).hidden = true)); $('hud').hidden = true; state = 'menu'; $('sStart').hidden = false; $('sTot').textContent = SAVE.stars; $('sBest').textContent = SAVE.best;
-  const m = SAVE.maxLvl || 1; $('bPlay').textContent = m > 1 ? `Play level ${m} ▸` : 'Play ▸'; $('rowRestart').hidden = m <= 1; };
-$('bPlay').onclick = () => startRun(SAVE.maxLvl || 1); $('bFrom1').onclick = () => startRun(1); $('bAgain').onclick = () => startRun(level);
+const home = () => { $('sTime').textContent = BREAK.FREE ? 'No time limit for you' : (() => { const m = Math.ceil(playLeft() / 60); return `⏱ ${m} minute${m === 1 ? '' : 's'} of break time left`; })(); ['sEnd', 'sShop', 'sPause', 'sWin'].forEach((id) => ($(id).hidden = true)); $('hud').hidden = true; state = 'menu'; $('sStart').hidden = false; $('sTot').textContent = SAVE.stars; $('sBest').textContent = SAVE.best + ' · Arcade ' + SAVE.bestA;
+  const m = SAVE.maxLvl || 1; $('bPlay').textContent = m > 1 ? `Classic · level ${m} ▸` : 'Classic ▸'; $('rowRestart').hidden = m <= 1; };
+$('bPlay').onclick = () => startRun(SAVE.maxLvl || 1); $('bFrom1').onclick = () => startRun(1); $('bAgain').onclick = () => (mode === 'a' ? startArcade() : startRun(level)); $('bArcade').onclick = startArcade;
 $('bNext').onclick = () => startLevel(level + 1);
 $('bShop').onclick = () => { shopBack = 'home'; openShop(); }; $('bShop2').onclick = () => { shopBack = 'home'; openShop(); }; $('bShop3').onclick = () => { shopBack = 'win'; openShop(); };
 $('bShopBack').onclick = () => { if (shopBack === 'win') { $('sShop').hidden = true; $('sWin').hidden = false; } else home(); };

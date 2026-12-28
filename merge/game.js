@@ -27,7 +27,7 @@ const rad = (lv) => SIZE[lv] * BW;
 
 /* ---------- saved progress ---------- */
 const KEY = 'qr.mf';   // the app sends the best score ever to the class league (🎮 Games tab)
-let SAVE; try { SAVE = Object.assign({ best: 0, scores: [], games: 0, nm: { sel: 'shuffle', vol: 0.5 } }, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { SAVE = { best: 0, scores: [], games: 0, nm: { sel: 'shuffle', vol: 0.5 } }; }
+let SAVE; try { SAVE = Object.assign({ best: 0, scores: [], bestA: 0, scoresA: [], games: 0, nm: { sel: 'shuffle', vol: 0.5 } }, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { SAVE = { best: 0, scores: [], games: 0, nm: { sel: 'shuffle', vol: 0.5 } }; }
 SAVE.nm = Object.assign({ sel: 'shuffle', vol: 0.5 }, SAVE.nm || {});
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (e) {} };
 
@@ -64,19 +64,21 @@ function lockCheck() {
 }
 /* ---------- game state ---------- */
 let state = 'menu', t = 0, score = 0, fruits = [], parts = [], texts = [], rings = [], splats = [], held = null, next = 0, aimX = 0, cool = 0, over = 0, danger = 0, combo = 0, comboT = 0, idN = 0;
+let mode = 'c', aT = 0;   // Classic = until the basket is full · Arcade = 2 minutes, a full basket gets tipped out (−10 s), combos last longer
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const pickDrop = () => Math.floor(Math.random() * Math.random() * 5.2);   // small fruits come more often
 function newHeld() { held = { lv: next, sc: 0 }; next = pickDrop(); drawNext(); }
-function startGame() {
-  if (lockCheck()) return;
+function startGame(m) {
+  if (lockCheck()) return; mode = m === 'a' ? 'a' : 'c'; aT = 120; $('hArc').hidden = mode !== 'a';
   fruits = []; parts = []; texts = []; rings = []; splats = []; score = 0; over = 0; danger = 0; combo = 0; cool = 0; t = 0; next = pickDrop(); newHeld(); aimX = BX + BW / 2;
   state = 'play'; ['sStart', 'sEnd', 'sPause'].forEach((id) => ($(id).hidden = true)); $('hud').hidden = false; hud(); audioStart(); AC?.resume?.();
 }
-function hud() { $('hScore').textContent = score; $('hBest').textContent = '🏆 ' + Math.max(SAVE.best, score); }
+function hud() { $('hScore').textContent = score; $('hBest').textContent = '🏆 ' + Math.max(mode === 'a' ? SAVE.bestA : SAVE.best, score); $('hArc').textContent = '⏱ ' + mmss(Math.max(0, aT)); $('hArc').classList.toggle('low', aT < 15); }
 function drop() {
   if (state !== 'play' || !held || cool > 0) return;
   const r = rad(held.lv), x = clamp(aimX, BX + r + 2, BX + BW - r - 2);
   fruits.push({ id: idN++, lv: held.lv, x, y: BY - r * 0.2, vx: 0, vy: 60, r, rot: rnd(-0.3, 0.3), va: 0, born: t, sc: 1, merged: false });
-  held = null; cool = 0.45; dropSnd();
+  held = null; cool = mode === 'a' ? 0.3 : 0.45; dropSnd();
 }
 
 /* ---------- tilt and shake: the device's own gravity sensor moves the fruit ---------- */
@@ -131,7 +133,7 @@ function join(a, b) {
   const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2, lv = a.lv;
   for (const f of [a, b]) { burst(f.x, f.y, COL[lv], 10 + lv, 0.7 + lv * 0.05); }
   splats.push({ x, y, r: rad(lv) * 1.3, c: COL[lv], t: 0, seed: Math.random() * 99 }); if (splats.length > 30) splats.shift();
-  if (comboT > 0) combo = Math.min(5, combo + 1); else combo = 1; comboT = 0.6;
+  if (comboT > 0) combo = Math.min(5, combo + 1); else combo = 1; comboT = mode === 'a' ? 1.1 : 0.6;
   const pts = PTS[lv] * (combo > 1 ? combo : 1) + (lv === CHAIN.length - 1 ? 200 : 0); score += pts; hud();
   texts.push({ x, y: y - rad(lv), s: '+' + pts + (combo > 1 ? ' ×' + combo : ''), t: 0, big: combo > 1 || lv >= 7 });
   rings.push({ x, y, r: rad(lv), t: 0, c: COL[lv] });
@@ -168,14 +170,18 @@ function update(dt) {
   // the basket is full when a settled fruit stays above the red line
   const high = fruits.some((f) => t - f.born > 1.2 && f.y - f.r < LINE);
   danger = high && GY > 0.8 && t - shakeT > 1.5 ? danger + dt : Math.max(0, danger - dt * 2);
-  if (danger > 2.2) endGame();
+  if (mode === 'a') { const was = Math.floor(aT); aT -= dt; if (Math.floor(aT) !== was) hud(); if (aT <= 0) { aT = 0; hud(); endGame("Time's up!"); return; } }
+  if (danger > 2.2) { if (mode !== 'a') return endGame();
+    // Arcade: tip out every fruit poking over the line and carry on, 10 seconds lighter
+    for (const f of fruits) if (f.y - f.r < LINE + 30) { f.merged = true; burst(f.x, f.y, COL[f.lv], 12, 0.8); }
+    fruits = fruits.filter((f) => !f.merged); danger = 0; aT = Math.max(0, aT - 10); hud(); texts.push({ x: BX + BW / 2, y: LINE + 80, s: '🧺 Tipped out! −10 s', t: 0, banner: 1, big: 1 }); }
 }
 function endGame(reason) {
-  if (state !== 'play') return; $('eHead').textContent = reason || 'The basket is full!'; state = 'menu'; const isBest = score > SAVE.best; SAVE.best = Math.max(SAVE.best, score); SAVE.games++;
-  if (score > 0) SAVE.scores = [...SAVE.scores, { s: score, d: Date.now() }].sort((a, b) => b.s - a.s).slice(0, 5); persist();
+  if (state !== 'play') return; $('eHead').textContent = reason || 'The basket is full!'; state = 'menu'; const BK = mode === 'a' ? 'bestA' : 'best', SK = mode === 'a' ? 'scoresA' : 'scores', isBest = score > SAVE[BK]; SAVE[BK] = Math.max(SAVE[BK], score); SAVE.games++;
+  if (score > 0) SAVE[SK] = [...(SAVE[SK] || []), { s: score, d: Date.now() }].sort((a, b) => b.s - a.s).slice(0, 5); persist();
   const big = fruits.reduce((m, f) => Math.max(m, f.lv), 0);
-  $('hud').hidden = true; $('eScore').textContent = score; $('eInfo').innerHTML = (isBest && score ? '🎉 New high score! · ' : '🏆 Best ' + SAVE.best + ' · ') + 'Biggest fruit: ' + (FA.BY[CHAIN[big]] || {}).n;
-  $('eTop').innerHTML = SAVE.scores.map((x, i) => `<li><span>${['🥇', '🥈', '🥉', '4', '5'][i]}</span><b>${x.s}</b><small>${new Date(x.d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</small></li>`).join('');
+  $('hud').hidden = true; $('eScore').textContent = score; $('eInfo').innerHTML = (isBest && score ? '🎉 New high score! · ' : '🏆 Best ' + SAVE[BK] + ' · ') + (mode === 'a' ? '⚡ Arcade · ' : '') + 'Biggest fruit: ' + (FA.BY[CHAIN[big]] || {}).n;
+  $('eTopH').textContent = (mode === 'a' ? 'Your top Arcade games' : 'Your top Classic games') + ' · your best score is in the class league'; $('eTop').innerHTML = (SAVE[SK] || []).map((x, i) => `<li><span>${['🥇', '🥈', '🥉', '4', '5'][i]}</span><b>${x.s}</b><small>${new Date(x.d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</small></li>`).join('');
   $('sEnd').hidden = false; if (isBest && score) fanfare();
 }
 function pause() { if (state !== 'play') return; state = 'paused'; $('sPause').hidden = false; }
@@ -224,8 +230,8 @@ let last = performance.now();
 function frame(now) { const dt = Math.min(0.033, (now - last) / 1000); last = now; if (state !== 'paused') update(dt); draw(); requestAnimationFrame(frame); }
 
 /* ---------- buttons ---------- */
-const home = () => { $('sTime').textContent = BREAK.FREE ? 'No time limit for you' : (() => { const m = Math.ceil(playLeft() / 60); return `⏱ ${m} minute${m === 1 ? '' : 's'} of break time left`; })(); ['sEnd', 'sPause'].forEach((id) => ($(id).hidden = true)); $('hud').hidden = true; state = 'menu'; $('sStart').hidden = false; $('sBest').textContent = SAVE.best; };
-$('bPlay').onclick = () => { askMotion(); startGame(); }; $('bAgain').onclick = () => { askMotion(); startGame(); };
+const home = () => { $('sTime').textContent = BREAK.FREE ? 'No time limit for you' : (() => { const m = Math.ceil(playLeft() / 60); return `⏱ ${m} minute${m === 1 ? '' : 's'} of break time left`; })(); ['sEnd', 'sPause'].forEach((id) => ($(id).hidden = true)); $('hud').hidden = true; state = 'menu'; $('sStart').hidden = false; $('sBest').textContent = SAVE.best + ' · Arcade ' + SAVE.bestA; };
+$('bPlay').onclick = () => { askMotion(); startGame('c'); }; $('bArcade').onclick = () => { askMotion(); startGame('a'); }; $('bAgain').onclick = () => { askMotion(); startGame(mode); };
 $('bShake').onclick = () => { if (state === 'play') shake(rnd(-1, 1), -1, 1.4); }; $('bHome').onclick = home;
 $('bPause').onclick = pause; $('bResume').onclick = resume; $('bQuit').onclick = () => { $('sPause').hidden = true; state = 'play'; endGame(); };
 $('bSound').onclick = () => { soundOn = !soundOn; try { localStorage.setItem(KEY + '.snd', soundOn ? '1' : '0'); } catch (e) {} $('bSound').textContent = soundOn ? '🔊' : '🔈'; if (soundOn) audioStart(); };

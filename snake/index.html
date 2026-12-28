@@ -14,6 +14,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 button{font:inherit;color:inherit;cursor:pointer}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (max-width:520px){#sStart>.box{padding-top:46px}}
 </style>
 </head>
 <body>
@@ -28,6 +29,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <div id="hud" hidden>
   <span class="pill">🐍 <b id="hScore">0</b></span>
   <span class="pill" id="hBest"></span>
+  <span class="pill" id="hArc" hidden></span>
   <span class="pill" id="hClock" style="font-size:16px"></span>
   <span class="sp"></span>
   <button class="pill" id="bNash" aria-label="Nasheeds on or off">🎙️ on</button>
@@ -66,7 +68,7 @@ select{font:inherit;font-size:16px;min-height:40px;border-radius:12px;padding:4p
   <div class="box">
     <h1 class="title">Fruit Snake</h1>
     <p class="sub">Eat fruit to grow longer and thicker – don't bump into the other snakes!</p>
-    <div class="row" style="margin-top:0"><button class="big" id="bPlay">Play ▸</button></div>
+    <div class="row mrow" style="margin-top:0"><button class="big" id="bPlay">Classic ▸</button><button class="big alt" id="bArcade">Arcade 2 min ▸</button></div>
     <div id="top3"></div>
     <p class="small" id="sTime"></p>
     <p class="tot">🏆 Longest snake <b id="sBest">0</b></p>
@@ -84,7 +86,7 @@ select{font:inherit;font-size:16px;min-height:40px;border-radius:12px;padding:4p
     <p class="sub" id="eInfo"></p>
     <div class="row"><button class="big" id="bAgain">Play again</button></div>
     <div class="row"><button class="ghost" id="bHome">Home</button><button class="ghost toApp" style="position:static" data-to="../break/index.html">‹ Games</button></div>
-    <p class="small" style="margin:12px 0 0">Your longest snakes · your best is in the class league</p><ol class="top5" id="eTop"></ol>
+    <p class="small" style="margin:12px 0 0" id="eTopH">Your longest snakes · your best is in the class league</p><ol class="top5" id="eTop"></ol>
   </div>
 </section>
 <script src="../breaktime.js"></script>
@@ -92,7 +94,7 @@ select{font:inherit;font-size:16px;min-height:40px;border-radius:12px;padding:4p
 <script src="game.js"></script>
 <script>(function () {   // the top 3 pupils, kept for good
   const J = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } };
-  const draw = () => { const el = document.getElementById('top3'); if (!el || !window.BREAK) return; el.innerHTML = BREAK.top3Html('snake', J('qr.sn').best || 0, ''); };
+  const draw = () => { const el = document.getElementById('top3'); if (!el || !window.BREAK) return; el.innerHTML = BREAK.top3Html('snake', J('qr.sn').best || 0, 'Classic') + BREAK.top3Html('snakea', J('qr.sn').bestA || 0, 'Arcade'); };
   draw(); setInterval(() => { const s = document.getElementById('sStart'); if (s && !s.hidden) draw(); }, 1500);
 })();</script>
 </body>

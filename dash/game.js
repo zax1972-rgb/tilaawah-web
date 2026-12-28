@@ -102,6 +102,9 @@ const gy = (z) => HZ + (YB - HZ + camH * UNIT()) * P(z) - UNIT() * P(z) * rel(HI
 const pt = (l, z, h) => { const zz = Math.max(z, -0.9), p = P(zz); return [lx(l, zz), gy(zz) - UNIT() * p * h]; };
 
 /* ---------- state ---------- */
+let mode = 'c', aT = 0;   // Classic = run until your hearts are gone · Arcade = 90 seconds, faster, a crash costs 5 seconds instead of a heart
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+function arcHud() { const e = $('hArc'); e.hidden = mode !== 'a'; e.textContent = '⏱ ' + mmss(Math.max(0, aT)); e.classList.toggle('low', aT < 15); $('hHearts').hidden = mode === 'a'; }
 let saveT = 0, state = 'menu', t = 0, dist = 0, speed = 12, runT = 0, stars = 0, hearts = 3, inv = 0, shake = 0;
 let pl = { lane: 0, x: 0, h: 0, vh: 0, slide: 0, step: 0, floor: 0 }, obs = [], items = [], side = [], parts = [], floats = [], act = {};
 let nextRow = 0, nextSide = 0, nextPup = 0, route = [], lastPlace = '';
@@ -109,8 +112,8 @@ const LEG = 450;   // distance spent in each place
 const placeAt = (d) => { const n = route.length || 1, i = Math.floor(d / LEG); return route[((i % n) + n) % n] || PLACES[0]; };
 const blend = (d) => { const n = route.length || 1, i = Math.floor(d / LEG), u = (d - i * LEG) / LEG, a = route[((i % n) + n) % n] || PLACES[0], b = route[(((i + 1) % n) + n) % n] || PLACES[0]; return { a, b, t: clamp((u - 0.9) / 0.1, 0, 1) }; };
 
-function startRun() {
-  if (lockCheck()) return;
+function startRun(m) {
+  if (lockCheck()) return; mode = m === 'a' ? 'a' : 'c'; aT = 90;
   route = PLACES.filter((p) => SAVE.own.place.includes(p.id));
   t = 0; dist = 0; speed = 14; runT = 0; stars = 0; hearts = 3 + pupLv('heart'); inv = 0; shake = 0; act = {};
   pl = { lane: 0, x: 0, h: 0, vh: 0, slide: 0, step: 0, floor: 0 }; camX = 0; camH = 0; obs = []; items = []; side = []; parts = []; floats = []; lastPlace = '';
@@ -118,20 +121,21 @@ function startRun() {
   for (let z = 0; z < ZMAX; z += 5) spawnSide(z);
   state = 'run'; ['sStart', 'sEnd', 'sShop', 'sPause'].forEach((id) => ($(id).hidden = true));
   $('hud').hidden = false; $('hint').hidden = false; $('hint').style.opacity = 1; setTimeout(() => ($('hint').style.opacity = 0), 4500);
-  drawHearts(); drawPups(); audioStart(); AC?.resume?.();
+  if (mode === 'a') speed = 18;
+  drawHearts(); drawPups(); arcHud(); audioStart(); AC?.resume?.();
 }
 const score = () => Math.floor(dist) + stars * 5;
-function endRun(caught, timeUp) {
+function endRun(caught, timeUp, arcEnd) {
   if (state !== 'run' && state !== 'over') return;
-  state = 'menu'; const sc = score(), isBest = sc > SAVE.best;
-  SAVE.stars += stars; SAVE.best = Math.max(SAVE.best, sc); SAVE.runs++;
-  if (sc > 0) SAVE.scores = [...(SAVE.scores || []), { s: sc, d: Date.now() }].sort((a, b) => b.s - a.s).slice(0, 5);
+  state = 'menu'; const sc = score(), BK = mode === 'a' ? 'bestA' : 'best', SK = mode === 'a' ? 'scoresA' : 'scores', isBest = sc > (SAVE[BK] || 0);
+  SAVE.stars += stars; SAVE[BK] = Math.max(SAVE[BK] || 0, sc); SAVE.runs++;
+  if (sc > 0) SAVE[SK] = [...(SAVE[SK] || []), { s: sc, d: Date.now() }].sort((a, b) => b.s - a.s).slice(0, 5);
   persist();
   $('hud').hidden = true; $('hint').hidden = true; $('place').classList.remove('on');
-  $('eHead').textContent = timeUp ? "Time's up for today!" : caught ? 'Out of hearts!' : 'Run finished';
+  $('eHead').textContent = timeUp ? "Time's up for today!" : arcEnd ? "⚡ Arcade over – time's up!" : caught ? 'Out of hearts!' : 'Run finished';
   $('eScore').textContent = sc.toLocaleString('en-GB');
-  $('eInfo').textContent = `${Math.floor(dist)} m · ★ ${stars}` + (isBest && sc ? ' · 🏆 New high score!' : ` · best ${SAVE.best.toLocaleString('en-GB')}`);
-  $('eTop').innerHTML = (SAVE.scores || []).map((r, i) => `<li><span>${['🥇', '🥈', '🥉', '4', '5'][i]}</span><b>${r.s.toLocaleString('en-GB')}</b><small>${new Date(r.d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</small></li>`).join('');
+  $('eInfo').textContent = `${Math.floor(dist)} m · ★ ${stars}` + (isBest && sc ? ' · 🏆 New high score!' : ` · best ${(SAVE[BK] || 0).toLocaleString('en-GB')}`);
+  $('eTopH').textContent = `Your top ${mode === 'a' ? 'Arcade' : 'Classic'} runs – your best ever stays in the class league`; $('eTop').innerHTML = (SAVE[SK] || []).map((r, i) => `<li><span>${['🥇', '🥈', '🥉', '4', '5'][i]}</span><b>${r.s.toLocaleString('en-GB')}</b><small>${new Date(r.d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</small></li>`).join('');
   $('sEnd').hidden = false; lockCheck();
 }
 function pause() { if (state !== 'run') return; state = 'paused'; $('sPause').hidden = false; }
@@ -202,12 +206,13 @@ addEventListener('keydown', (e) => { const m = { ArrowLeft: 'L', KeyA: 'L', Arro
 
 /* ---------- update ---------- */
 function update(dt) {
+  if (mode === 'a' && state === 'run') { const was = Math.floor(aT); aT -= dt; if (Math.floor(aT) !== was) arcHud(); if (aT <= 0) { aT = 0; arcHud(); endRun(false, false, true); return; } }
   t += dt;
   if (state === 'menu') { dist += 4 * dt; return; }
   if (state === 'over') { inv += dt; if (inv > 1.2) endRun(true); return; }
   if (state !== 'run') return;
   if (!FREE) { if (document.visibilityState === 'visible') BREAK.add(dt); saveT += dt; if (saveT > 3) { saveT = 0; persist(); } const l = playLeft(); $('hClock').textContent = `⏱ ${Math.floor(l / 60)}:${p2(Math.floor(l % 60))}`; $('hClock').classList.toggle('low', l < 60); if (l <= 0) { endRun(false, true); return; } }
-  runT += dt; speed = Math.min(32, 14 + runT * 0.1);   // gets faster the longer you run
+  runT += dt; speed = mode === 'a' ? Math.min(36, 18 + runT * 0.15) : Math.min(32, 14 + runT * 0.1);   // gets faster the longer you run
   for (const k in act) { act[k] -= dt; if (act[k] <= 0) delete act[k]; } drawPups();
   const v = speed * dt; dist += v; $('hDist').textContent = Math.floor(dist);
   // player
@@ -242,7 +247,7 @@ function update(dt) {
     if (o.k === 'roof') { if (FLY()) { pl.h = Math.max(pl.h, o.top); continue; } }
     if (act.shield || FLY()) { o.smash = 1; tone(220, 0.2, 0.12, 'square', 0.5); burst(lx(o.lane, 0.5), gy(0.5) - UNIT() * 0.6, '#ffe07a'); continue; }
     if (inv > 0) continue;
-    hearts--; inv = 1.6; shake = 0.4; thud(); drawHearts(); burst(lx(pl.x, 0), gy(0) - UNIT() * (pl.h + 0.6), '#ffffff');
+    if (mode === 'a') { aT = Math.max(0, aT - 5); arcHud(); floats.push({ x: W / 2, y: H * 0.4, life: 1, s: '−5 seconds' }); } else hearts--; inv = 1.6; shake = 0.4; thud(); drawHearts(); burst(lx(pl.x, 0), gy(0) - UNIT() * (pl.h + 0.6), '#ffffff');
     if (o.plat && o.len > 1) pl.lane = pl.lane === near ? (near === 1 ? 0 : near === -1 ? 0 : (Math.random() < 0.5 ? -1 : 1)) : pl.lane;   // bounced to a free lane
     if (hearts <= 0) { state = 'over'; inv = 0; tone(300, 0.9, 0.15, 'triangle', 0.3); return; }
   }
@@ -636,8 +641,8 @@ $('grid').addEventListener('click', (e) => {
 document.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; renderShop(); }));
 
 /* ---------- buttons ---------- */
-const home = () => { $('sTime').textContent = FREE ? 'No time limit for you' : (() => { const m = Math.ceil(playLeft() / 60); return `⏱ ${m} minute${m === 1 ? '' : 's'} of break time left`; })(); ['sEnd', 'sShop', 'sPause'].forEach((id) => ($(id).hidden = true)); $('sStart').hidden = false; $('sTot').textContent = SAVE.stars; $('sBest').textContent = SAVE.best.toLocaleString('en-GB'); };
-$('bPlay').onclick = startRun; $('bAgain').onclick = startRun; $('bShop').onclick = openShop; $('bShop2').onclick = openShop; $('bShopBack').onclick = home; $('bHome').onclick = home;
+const home = () => { $('sTime').textContent = FREE ? 'No time limit for you' : (() => { const m = Math.ceil(playLeft() / 60); return `⏱ ${m} minute${m === 1 ? '' : 's'} of break time left`; })(); ['sEnd', 'sShop', 'sPause'].forEach((id) => ($(id).hidden = true)); $('sStart').hidden = false; $('sTot').textContent = SAVE.stars; $('sBest').textContent = SAVE.best.toLocaleString('en-GB') + ' · Arcade ' + (SAVE.bestA || 0).toLocaleString('en-GB'); };
+$('bPlay').onclick = () => startRun('c'); $('bArcade').onclick = () => startRun('a'); $('bAgain').onclick = () => startRun(mode); $('bShop').onclick = openShop; $('bShop2').onclick = openShop; $('bShopBack').onclick = home; $('bHome').onclick = home;
 $('bPause').onclick = pause; $('bResume').onclick = resume; $('bQuit').onclick = () => { state = 'run'; endRun(false); };
 if (FREE) $('hClock').textContent = '⭐ no limit';
 $('bSound').onclick = () => { soundOn = !soundOn; try { localStorage.setItem(KEY + '.snd', soundOn ? '1' : '0'); } catch (e) {} $('bSound').textContent = soundOn ? '🔊' : '🔈'; if (soundOn) audioStart(); };

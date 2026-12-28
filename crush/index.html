@@ -14,6 +14,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 button{font:inherit;color:inherit;cursor:pointer}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.big.alt{color:#fff;background:linear-gradient(#ff8a8a,#e03131);box-shadow:0 6px 0 #8a1c1c,0 10px 30px rgba(255,80,80,.4)}
+.mrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.mrow .big{flex:1 1 140px;max-width:220px}.mrow .big{white-space:nowrap;padding-left:14px;padding-right:14px}@media (max-width:520px){#sStart>.box{padding-top:46px}}
+#hud .low,#hud .low b{color:#ff8a8a}
 </style>
 </head>
 <body>
@@ -28,7 +31,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <div id="hud" hidden>
   <span class="pill">⭐ <b id="hScore">0</b></span>
   <span class="pill">Level <b id="hLevel">1</b></span>
-  <span class="pill">Moves <b id="hMoves">20</b></span>
+  <span class="pill" id="hMovesP"><span id="hMovesL">Moves</span> <b id="hMoves">20</b></span>
   <span class="pill" id="hBest"></span>
   <span class="pill" id="hClock" style="font-size:16px"></span>
   <span class="sp"></span>
@@ -63,7 +66,7 @@ select{font:inherit;font-size:16px;min-height:40px;border-radius:12px;padding:4p
   <div class="box">
     <h1 class="title">Fruit Crush</h1>
     <p class="sub">Swap fruits to line up 3 or more!</p>
-    <button class="big" id="bPlay">Play ▸</button>
+    <div class="row mrow" style="margin-top:0"><button class="big" id="bPlay">Classic ▸</button><button class="big alt" id="bArcade">Arcade 90s ▸</button></div>
     <div class="row" id="rowRestart"><button class="ghost" id="bFrom1" style="min-height:40px;font-size:15px">Start again from level 1</button></div>
     <div class="row"><button class="ghost" id="bShop">✨ Star shop</button></div>
     <div class="how"><div><b>👆</b>Swipe a fruit to swap it with its neighbour</div><div><b>💥</b>Line up 3 or more of the same fruit to pop them</div><div><b>🎯</b>Reach the target before your moves run out</div></div>
@@ -94,7 +97,7 @@ select{font:inherit;font-size:16px;min-height:40px;border-radius:12px;padding:4p
     <p class="sub" id="eInfo"></p>
     <div class="row"><button class="big" id="bAgain">Play again</button></div>
     <div class="row"><button class="ghost" id="bShop2">✨ Star shop</button><button class="ghost" id="bHome">Home</button><button class="ghost toApp" style="position:static">Back to SchoolTilaawah</button></div>
-    <p class="small" style="margin:12px 0 0">Your top games · your best score is in the class league</p><ol class="top5" id="eTop"></ol>
+    <p class="small" style="margin:12px 0 0" id="eTopH">Your top games · your best score is in the class league</p><ol class="top5" id="eTop"></ol>
   </div>
 </section>
 
@@ -128,7 +131,7 @@ select{font:inherit;font-size:16px;min-height:40px;border-radius:12px;padding:4p
 <script src="game.js"></script>
 <script>(function () {   // the top 3 pupils, kept for good
   const J = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } };
-  const draw = () => { const el = document.getElementById('top3'); if (!el || !window.BREAK) return; el.innerHTML = [['crush', J('qr.fc').best || 0, '']].map(([g, m, t]) => BREAK.top3Html(g, m, t)).join(''); };
+  const draw = () => { const el = document.getElementById('top3'); if (!el || !window.BREAK) return; el.innerHTML = [['crush', J('qr.fc').best || 0, 'Classic'], ['crusha', J('qr.fc').bestA || 0, 'Arcade']].map(([g, m, t]) => BREAK.top3Html(g, m, t)).join(''); };
   draw(); setInterval(() => { const s = document.getElementById('sStart'); if (s && !s.hidden) draw(); }, 1500);
 })();</script>
 </body>

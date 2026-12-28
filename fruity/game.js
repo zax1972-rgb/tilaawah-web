@@ -13,7 +13,7 @@ const OPT = J('qr.opt', {}), CLS = J('qr.cls', {}), FBS = J('qr.fbS', {}), TEACH
 const readToday = () => { const d = (J('qr.log', {})[today()]) || {}; return Math.max(0, (d.t || 0) - (d.qg || 0)); };
 /* ---------- saved progress: stars, shop, high scores; the app sends this month's best to the class league ---------- */
 const KEY = 'qr.ff';
-const DEF = { stars: 0, best: 0, fruit: 'apple', own: { trail: ['glow'], place: ['desert'] }, eq: { trail: 'glow' }, pup: {}, flights: 0, scores: [] };
+const DEF = { stars: 0, best: 0, bestA: 0, scoresA: [], fruit: 'apple', own: { trail: ['glow'], place: ['desert'] }, eq: { trail: 'glow' }, pup: {}, flights: 0, scores: [] };
 let SAVE;
 try { SAVE = Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { SAVE = JSON.parse(JSON.stringify(DEF)); }
 SAVE.pup = SAVE.pup || {};
@@ -165,8 +165,11 @@ for (let i = 0; i < 140; i++) skyStars.push({ x: Math.random(), y: Math.random()
 // the fruit grows as it collects stars: from 1× to 2.2× (at 80 stars)
 const size = () => (34 + Math.min(80, flight) * 0.45) * S * sizeMul;
 
-function startFlight() {
-  if (playLeft() <= 0) return lockCheck();
+let mode = 'c', aT = 0;   // Classic = fly until your energy runs out · Arcade = 90 seconds, a bump costs 5 seconds instead of energy
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+function arcHud() { const e = $('hArc'); e.hidden = mode !== 'a'; e.textContent = '⏱ ' + mmss(Math.max(0, aT)); e.classList.toggle('low', aT < 15); document.querySelector('#hud .en').hidden = mode === 'a'; }
+function startFlight(m) {
+  if (playLeft() <= 0) return lockCheck(); mode = m === 'a' ? 'a' : 'c'; aT = 90; arcHud();
   route = PLACES.filter((p) => SAVE.own.place.includes(p.id));
   cam = 0; t = 0; flight = 0; stk = 0; stkShow(); items = []; obs = []; parts = []; lastPlace = ''; energy = maxE(); hurt = 0; shake = 0; speed = 150 * S; endT = 0; flyT = 0; act = {}; sizeMul = 1; leaves = []; devils = []; bombs = []; floats = []; bombCd = 0; nextDevil = W * 0.8; nextFire = W * 5;
   $('bBomb').hidden = false;
@@ -179,19 +182,19 @@ function startFlight() {
   $('hStars').textContent = 0; drawEnergy();
   audioStart(); AC?.resume?.();
 }
-function finish(out, timeUp) {
+function finish(out, timeUp, arcEnd) {
   if (state !== 'fly' && state !== 'falling') return;
   state = 'menu';
-  const isBest = flight > SAVE.best; SAVE.mb = Math.max(SAVE.mb || 0, flight);
-  SAVE.stars += flight; SAVE.best = Math.max(SAVE.best, flight); SAVE.flights++;
-  if (flight > 0) SAVE.scores = [...(SAVE.scores || []), { s: flight, d: Date.now() }].sort((a, b) => b.s - a.s).slice(0, 5);
+  const BK = mode === 'a' ? 'bestA' : 'best', SK = mode === 'a' ? 'scoresA' : 'scores', isBest = flight > SAVE[BK]; SAVE.mb = Math.max(SAVE.mb || 0, flight);
+  SAVE.stars += flight; SAVE[BK] = Math.max(SAVE[BK], flight); SAVE.flights++;
+  if (flight > 0) SAVE[SK] = [...(SAVE[SK] || []), { s: flight, d: Date.now() }].sort((a, b) => b.s - a.s).slice(0, 5);
   persist();
   $('hud').hidden = true; $('hint').hidden = true; $('bBomb').hidden = true; $('place').classList.remove('on');
-  $('eHead').textContent = timeUp ? "Time's up for today!" : out ? 'Out of energy!' : 'Safe landing';
+  $('eHead').textContent = timeUp ? "Time's up for today!" : arcEnd ? "⚡ Arcade over – time's up!" : out ? 'Out of energy!' : 'Safe landing';
   $('eStars').textContent = flight;
-  $('eInfo').textContent = isBest && flight ? '🏆 New high score!' : `Your best: ★ ${SAVE.best}`;
-  $('eTop').innerHTML = (SAVE.scores || []).map((r, i) => `<li><span>${['🥇', '🥈', '🥉', '4', '5'][i]}</span><b>★ ${r.s}</b><small>${new Date(r.d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</small></li>`).join('');
-  $('eTop').previousElementSibling.textContent = `Your best ever: ★ ${SAVE.best} – it stays in the class league`;
+  $('eInfo').textContent = isBest && flight ? '🏆 New high score!' : `Your best${mode === 'a' ? ' (Arcade)' : ''}: ★ ${SAVE[BK]}`;
+  $('eTop').innerHTML = (SAVE[SK] || []).map((r, i) => `<li><span>${['🥇', '🥈', '🥉', '4', '5'][i]}</span><b>★ ${r.s}</b><small>${new Date(r.d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</small></li>`).join('');
+  $('eTop').previousElementSibling.textContent = `Your top ${mode === 'a' ? 'Arcade' : 'Classic'} flights · best ever ★ ${SAVE[BK]} – it stays in the class league`;
   $('sEnd').hidden = false; lockCheck();
 }
 
@@ -276,8 +279,9 @@ function clockTick(dt) {
   const l = playLeft(); $('hClock').textContent = `⏱ ${Math.floor(l / 60)}:${p2(Math.floor(l % 60))}`; $('hClock').classList.toggle('low', l < 60);
   if (l <= 0) finish(false, true);
 }
+function arcTick(dt) { if (mode !== 'a' || state !== 'fly') return; const was = Math.floor(aT); aT -= dt; if (Math.floor(aT) !== was) arcHud(); if (aT <= 0) { aT = 0; arcHud(); finish(false, false, true); } }
 function update(dt) {
-  t += dt;
+  t += dt; arcTick(dt);
   if (state === 'fly' || state === 'falling') clockTick(dt);
   if (state === 'menu') { cam += 40 * dt; return; }
   if (state === 'falling') { pl.vy += 500 * S * dt; pl.y += pl.vy * dt; pl.rot += dt * 4; cam += speed * 0.4 * dt; endT += dt; if (endT > 1.4) finish(true); updParts(dt); return; }
@@ -323,7 +327,7 @@ function update(dt) {
       if (Math.hypot(cx - pl.x, cy - pl.y) < cr + R * 0.72) {
         if (act.rocket) { o.smash = 1; o.hit = 1; tone(200, 0.25, 0.15, 'square', 0.5); for (let i = 0; i < 14; i++) parts.push({ x: cx, y: cy, vx: rnd(-200, 200), vy: rnd(-200, 200), life: 0.7, k: 'bump' }); break; }
         if (act.shield) { o.hit = 1; tone(900, 0.2, 0.08, 'sine', 0.6); for (let i = 0; i < 10; i++) parts.push({ x: pl.x, y: pl.y, vx: rnd(-160, 160), vy: rnd(-160, 160), life: 0.6, k: 'water' }); break; }
-        o.hit = 1; energy -= COST[o.k]; hurt = 1.3; shake = 0.35; pl.vy = 120 * S * (cy < pl.y ? 1 : -1); thud(); drawEnergy();
+        o.hit = 1; if (mode === 'a') { aT = Math.max(0, aT - 5); arcHud(); floats.push({ x: pl.x, y: pl.y - R * 1.4, life: 1, k: 'txt', s: '−5 seconds' }); } else energy -= COST[o.k]; hurt = 1.3; shake = 0.35; pl.vy = 120 * S * (cy < pl.y ? 1 : -1); thud(); drawEnergy();
         for (let i = 0; i < 12; i++) parts.push({ x: pl.x, y: pl.y, vx: rnd(-160, 160), vy: rnd(-160, 160), life: 0.6, k: 'bump' });
         if (BIRDS.has(o.k)) o.vy = -140;
         if (energy <= 0) { energy = 0; drawEnergy(); state = 'falling'; holding = false; endT = 0; tone(300, 0.9, 0.15, 'triangle', 0.3); }
@@ -691,8 +695,8 @@ $('grid').addEventListener('click', (e) => {
 document.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; renderShop(); }));
 
 /* ---------- buttons ---------- */
-const home = () => { $('sTime').textContent = TEACHER ? 'No time limit for you' : (() => { const m = Math.ceil(playLeft() / 60); return `⏱ ${m} minute${m === 1 ? '' : 's'} of break time left`; })(); ['sEnd', 'sShop'].forEach((id) => ($(id).hidden = true)); $('sStart').hidden = false; $('sTot').textContent = SAVE.stars; $('sBest').textContent = SAVE.best; };
-$('bPlay').onclick = startFlight; $('bAgain').onclick = startFlight; $('bLand').onclick = () => finish(false);
+const home = () => { $('sTime').textContent = TEACHER ? 'No time limit for you' : (() => { const m = Math.ceil(playLeft() / 60); return `⏱ ${m} minute${m === 1 ? '' : 's'} of break time left`; })(); ['sEnd', 'sShop'].forEach((id) => ($(id).hidden = true)); $('sStart').hidden = false; $('sTot').textContent = SAVE.stars; $('sBest').textContent = SAVE.best + ' · Arcade ' + SAVE.bestA; };
+$('bPlay').onclick = () => startFlight('c'); $('bArcade').onclick = () => startFlight('a'); $('bAgain').onclick = () => startFlight(mode); $('bLand').onclick = () => finish(false);
 $('bShop').onclick = openShop; $('bShop2').onclick = openShop; $('bShopBack').onclick = home; $('bHome').onclick = home; document.querySelectorAll('.toApp').forEach((b) => (b.onclick = () => { persist(); location.href = /menu/i.test(b.textContent) ? '../break/index.html' : '../index.html'; }));
 addEventListener('pagehide', persist);
 $('bSound').onclick = () => setSound(!soundOn);
