@@ -4516,10 +4516,10 @@ async function clsJoined(cid, c, k) {
 // The menu shows "Swap to my brother or sister"; swapping always asks for that child's secret number. Each child's own
 // things on this device (reading log, plans, games, quizzes…) are put away under qs.sib.<class>.<pupil> and the other
 // child's put back, so nothing mixes. Settings that belong to the device (sign-in, mushaf, voice, sizes) stay.
-const SIB_KEEP = new Set(['opt', 'fbS', 'voice', 'modelOnce', 'gpuBad', 'oneCore', 'devAnd', 'tfSz', 'trSz', 'tjSz', 'tjRing', 'tjRules', 'tjArOnly', 'tfOn', 'setTab', 'ilmSet', 'ilmLine', 'ilmS', 'ilmN', 'ilmLO', 'ilmLA', 'engDef2', 'engDef3', 'engDef4', 'scanFirst', 'printFirst', 'helpSeen', 'diaryFirst', 'railFit', 'posW', 'fx', 'annSet', 'imports', 'kids', 'tchName', 'tchSch', 'tchIn', 'tchSig', 'tchInAt', 'staffDay', 'schLook', 'learnMin', 'fbTest', 'vlReset5', 'tmFresh2']);
+const SIB_KEEP = new Set(['opt', 'fbS', 'voice', 'modelOnce', 'gpuBad', 'oneCore', 'devAnd', 'tfSz', 'trSz', 'tjSz', 'tjRing', 'tjRules', 'tjArOnly', 'tfOn', 'setTab', 'ilmSet', 'ilmLine', 'ilmS', 'ilmN', 'ilmLO', 'ilmLA', 'engDef2', 'engDef3', 'engDef4', 'scanFirst', 'printFirst', 'helpSeen', 'diaryFirst', 'railFit', 'posW', 'fx', 'annSet', 'imports', 'kids', 'schLook', 'learnMin', 'fbTest', 'vlReset5', 'tmFresh2']);
 function sibSeen(d) {
   let f = []; try { f = JSON.parse(d.fam || '[]'); } catch (e) {}
-  f = (Array.isArray(f) ? f : []).filter((x) => x && x.c && x.s && !(x.c === CLS.cid && x.s === CLS.sid));
+  f = (Array.isArray(f) ? f : []).filter((x) => x && ((x.c && x.s && !(x.c === CLS.cid && x.s === CLS.sid)) || (x.t && x.e)));
   if (JSON.stringify(f) !== JSON.stringify(CLS.fam || [])) { CLS.fam = f; store.set('cls', CLS); }
   const rem = +d.pinRem || 0; if (rem && rem > store.get('pinRemSeen', 0)) { store.set('pinRemSeen', rem); setTimeout(sibPinReminder, 1500); }
 }
@@ -4530,12 +4530,15 @@ async function sibPinReminder() {   // the teacher tapped "Remind" in Fruitful D
   const b = $('#clsDlg'); if (b) b.style.zIndex = '100001';
 }
 const sibKey = (c, s) => `qs.sib.${c}.${s}`;
+const sibKeyT = (e) => `qs.sib.T.${String(e || '').toLowerCase()}`;
 function sibSwap(to, cname, teacher, school) {
   try { store.set('log', log); } catch (e) {}   // today's reading so far, saved first
   // 1. put this child's things away (stops if the device is full, so nothing is lost)
   const mine = {}, keys = [];
   for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('qr.') && !SIB_KEEP.has(k.slice(3))) { mine[k] = localStorage.getItem(k); keys.push(k); } }
-  try { localStorage.setItem(sibKey(CLS.cid, CLS.sid), JSON.stringify(mine)); } catch (e) { toast('This device is too full to swap. Ask your teacher.', 5000); return false; }
+  const meKey = opt.role === 'teacher' ? sibKeyT(saMail() || store.get('tfamMe', '')) : sibKey(CLS.cid, CLS.sid);
+  try { localStorage.setItem(meKey, JSON.stringify(mine)); } catch (e) { toast('This device is too full to swap. Ask your teacher.', 5000); return false; }
+  if (FBS.tch) { delete FBS.tch; try { localStorage.setItem('qr.fbS', JSON.stringify(FBS)); } catch (e) {} }   // the teacher's sign-in never stays for a child
   // 2. take them off and put the other child's back
   keys.forEach((k) => localStorage.removeItem(k));
   let back = {}; try { back = JSON.parse(localStorage.getItem(sibKey(to.c, to.s)) || '{}') || {}; } catch (e) {}
@@ -4549,16 +4552,18 @@ function sibSwap(to, cname, teacher, school) {
   window.SIB_LOCK = true;   // from now on this page saves nothing (it is reloaded for the other child straight away)
   return true;
 }
+const sibList = () => (opt.role === 'teacher' ? store.get('tfam', []) : (CLS.cid ? CLS.fam : [])) || [];
 async function sibOpen() {
-  const fam = (CLS.fam || []).filter((x) => x && x.c && x.s);
-  if (!CLS.cid || !fam.length) return toast('No brothers or sisters are linked yet — ask your teacher.', 4000);
-  clsDlg(`<h3>👨‍👩‍👧 Who is using SchoolTilaawah now?</h3><p class="note">Now: <b>${clsEsc(CLS.name || '')}</b>. Tap your name, then type your secret number.</p>
-    <div class="nameList">${fam.map((x, i) => `<button class="nm" data-i="${i}">${clsEsc(x.n || '')}${x.cn ? `<small>${clsEsc(x.cn)}</small>` : ''}</button>`).join('')}</div>
+  const fam = sibList().filter((x) => x && ((x.c && x.s) || (x.t && x.e)));
+  if (!fam.length) return toast('No family is linked yet — ask your teacher.', 4000);
+  clsDlg(`<h3>👨‍👩‍👧 Who is using SchoolTilaawah now?</h3><p class="note">Now: <b>${clsEsc(opt.role === 'teacher' ? (store.get('tchName', '') || saMail() || 'teacher') : CLS.name || '')}</b>. Tap your name, then type your secret number.</p>
+    <div class="nameList">${fam.map((x, i) => `<button class="nm" data-i="${i}">${x.t ? '👤 ' : ''}${clsEsc(x.n || '')}${x.t ? '<small>teacher · signs in with their password</small>' : x.cn ? `<small>${clsEsc(x.cn)}</small>` : ''}</button>`).join('')}</div>
     <div class="row"><button class="btn alt" data-dlgx>Cancel</button></div>`, (d) => d.querySelectorAll('[data-i]').forEach((b) => b.onclick = () => sibTo(fam[+b.dataset.i])));
   const b = $('#clsDlg'); if (b) b.style.zIndex = '100001';
 }
 async function sibTo(to) {
   const over = () => { const b = $('#clsDlg'); if (b) b.style.zIndex = '100001'; };
+  if (to.t) return sibToTeacher(to, over);
   let s, now, c;
   try { s = await fbTok('kid'); now = fsO(await fsReq('kid', 'GET', `/classes/${to.c}/students/${to.s}`)); c = fsO(await fsReq('kid', 'GET', `/classes/${to.c}`)); }
   catch (e) { return toast(e.code === 404 ? `${to.n} is not in SchoolTilaawah any more — ask your teacher.` : e.message, 4500); }
@@ -4597,7 +4602,56 @@ async function sibTo(to) {
     d.querySelector('#sbGo').onclick = go; d.querySelector('#sbIn').onkeydown = (e) => { if (e.key === 'Enter') go(); }; setTimeout(() => { const i = d.querySelector('#sbIn'); if (i) i.focus(); }, 50);
   }); over();
 }
+// a teacher in the family: their own password, checked before anything is swapped
+function sibToTeacher(to, over) {
+  clsDlg(`<h3>👤 ${clsEsc(to.n || 'Teacher')}</h3><p class="note">Type the password you use for SchoolTilaawah (or Fruitful Deeds).</p>
+    <input type="email" id="stEm" value="${clsEsc(to.e)}" readonly style="width:100%;opacity:.8"><input type="password" id="stPw" autocomplete="current-password" placeholder="Password" style="width:100%;margin-top:8px">
+    <p class="note err" id="stErr"></p><div class="row"><button class="btn" id="stGo">Sign in</button><button class="btn alt" id="stBack">Back</button></div>`, (d) => {
+    d.querySelector('#stBack').onclick = sibOpen;
+    const err = (t) => { d.querySelector('#stGo').disabled = false; d.querySelector('#stErr').textContent = t; };
+    const go = async () => {
+      const pw = d.querySelector('#stPw').value; if (!pw) return err('Type your password.'); d.querySelector('#stGo').disabled = true;
+      let j = null, fd = null;
+      try { j = await fbPost(`${FB.auth}/accounts:signInWithPassword?key=${FB.apiKey}`, { email: to.e, password: pw, returnSecureToken: true }); } catch (e) {}
+      if (!j) { try { fd = NOOR_MAIL(to.e) && pw.length >= 6 ? await fdTeacher(to.e, pw) : null; } catch (e) { return err(e.message); } }
+      if (!j && !fd) return err('That password is not right. Try again.');
+      // the family as the teacher will see it: everyone else, and the child who was using the device
+      const fam = sibList().filter((x) => !(x.t && String(x.e).toLowerCase() === String(to.e).toLowerCase()));
+      if (opt.role !== 'teacher' && CLS.cid) fam.unshift({ c: CLS.cid, s: CLS.sid, n: CLS.name || '', cn: CLS.cname || '' });
+      try { await clsPush(true); } catch (e) {}
+      if (!sibSwapTeacher(to, fam)) return err('This device is too full to swap.');
+      if (j) fbKeep('tch', j);   // signed in straight away; a Fruitful Deeds login finishes signing in on the teacher page
+      try { sessionStorage.setItem('qr.sibHi', String(to.n || '').split(' ')[0] || 'Ustaadh'); if (!j) sessionStorage.setItem('qr.sibTch', to.e); } catch (e) {}
+      location.reload();
+    };
+    d.querySelector('#stGo').onclick = go; d.querySelector('#stPw').onkeydown = (e) => { if (e.key === 'Enter') go(); }; setTimeout(() => { const i = d.querySelector('#stPw'); if (i) i.focus(); }, 50);
+  }); over();
+}
+function sibSwapTeacher(to, fam) {
+  try { store.set('log', log); } catch (e) {}
+  const mine = {}, keys = [];
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('qr.') && !SIB_KEEP.has(k.slice(3))) { mine[k] = localStorage.getItem(k); keys.push(k); } }
+  const meKey = opt.role === 'teacher' ? sibKeyT(saMail() || store.get('tfamMe', '')) : sibKey(CLS.cid, CLS.sid);
+  try { localStorage.setItem(meKey, JSON.stringify(mine)); } catch (e) { return false; }
+  keys.forEach((k) => localStorage.removeItem(k));
+  const tk = sibKeyT(to.e); let back = {}; try { back = JSON.parse(localStorage.getItem(tk) || '{}') || {}; } catch (e) {}
+  for (const k in back) try { localStorage.setItem(k, back[k]); } catch (e) {}
+  localStorage.removeItem(tk);
+  try { localStorage.setItem('qr.tfam', JSON.stringify(fam)); localStorage.setItem('qr.tfamMe', JSON.stringify(String(to.e).toLowerCase())); } catch (e) {}
+  opt.role = 'teacher'; try { localStorage.setItem('qr.opt', JSON.stringify(opt)); } catch (e) {}
+  window.SIB_LOCK = true; return true;
+}
+// a teacher's family list also comes from their /staff record (written by Fruitful Deeds)
+async function sibStaffFam() {
+  if (opt.role !== 'teacher' || !FBS.tch) return;
+  try { const s = await fbTok('tch'), d = fsO(await fsReq('tch', 'GET', `/staff/${s.uid}`)); if (d.fam == null) return;
+    let f = []; try { f = JSON.parse(d.fam || '[]'); } catch (e) {} f = (Array.isArray(f) ? f : []).filter((x) => x && x.c && x.s);
+    const keep = (store.get('tfam', []) || []).filter((x) => x && x.t);   // other grown-ups in the family stay
+    store.set('tfam', [...f, ...keep]); store.set('tfamMe', saMail()); } catch (e) {}
+}
 window.sibOpen = sibOpen;
+setTimeout(() => sibStaffFam(), 5000);
+try { const te = sessionStorage.getItem('qr.sibTch'); if (te) { sessionStorage.removeItem('qr.sibTch'); setTimeout(() => { try { tchOpen(); const i = $('#tEmail'); if (i) i.value = te; } catch (e) {} }, 1500); } } catch (e) {}
 try { const hi = sessionStorage.getItem('qr.sibHi'); if (hi) { sessionStorage.removeItem('qr.sibHi'); setTimeout(() => toast(`Assalaamu alaykum ${hi}!`, 3000), 1200); } } catch (e) {}
 // another device of the same pupil: the pupil's own secret number lets this one in too
 const PIN_P = (cid, sid) => `/classes/${cid}/students/${sid}/pin/p`;
@@ -5096,6 +5150,7 @@ const saOwner = () => !!FBS.tch && saIsOwnerMail(saMail()), saIs = () => saOwner
 async function saCfg() { try { SA.cfg = fsO(await fsReq('tch', 'GET', '/admin/cfg')); } catch (e) { SA.cfg = { emails: '' }; } return SA.cfg; }
 // each teacher's sign-in is noted (once a day) so super admins can see who uses the app
 async function staffNote() {
+  sibStaffFam();
   if (!FBS.tch || store.get('staffDay', '') === today()) return;
   try { const s = await fbTok('tch'), path = `/staff/${s.uid}`; let first = 0; try { first = fsO(await fsReq('tch', 'GET', path)).first || 0; } catch (e) {}
     await fsPatch('tch', path, { email: saMail(), name: store.get('tchName', ''), last: Date.now(), first: first || Date.now() }); store.set('staffDay', today()); } catch (e) {}

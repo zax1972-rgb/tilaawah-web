@@ -1555,7 +1555,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
     <div class="hbLad" id="hubBrkLad"></div>
     <a class="hbOpen" href="break/index.html"><span class="hbE" id="hubChamps">🍇🍉🍓🍋🍒🐍</span><span class="hbTx" id="hubBrkGo">Open the games ›</span></a>
   </section>
-  <button class="hSib" id="hubSib" type="button" hidden><b>👨‍👩‍👧</b><span>Swap to my brother or sister<small id="hubSibNow"></small></span><em>⇄</em></button>
+  <button class="hSib" id="hubSib" type="button" hidden><b>👨‍👩‍👧</b><span>Swap to someone in my family<small id="hubSibNow"></small></span><em>⇄</em></button>
   <button class="hGames" id="hubGm" type="button" hidden><span>Quraan Quizzes <span class="ar">اختبارات القرآن</span><small id="hubGmSub">Next Āyah Race · Which Surah? · Missing Word</small></span><em id="hubGmTag"></em></button>
   <div class="hOrd" id="hubOrd" hidden>
     <h2><img src="img/icon-192.png" alt="" onerror="this.remove()">SchoolTilaawah</h2>
@@ -1626,7 +1626,8 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
     var NEED = lm * 60;
     var cl = {}, op = {}, fbs = {}; try { cl = JSON.parse(localStorage.getItem('qr.cls')) || {}; op = JSON.parse(localStorage.getItem('qr.opt')) || {}; fbs = JSON.parse(localStorage.getItem('qr.fbS')) || {}; } catch (e) {}
     (function () { var sb = document.getElementById('hubSib'); if (!sb) return; var fam = Array.isArray(cl.fam) ? cl.fam : [];   // brothers and sisters sharing this device
-      sb.hidden = !(cl.cid && op.role === 'student' && fam.length); if (!sb.hidden) document.getElementById('hubSibNow').textContent = 'You are ' + String(cl.name || '').split(' ')[0] + ' · tap to swap'; })();
+      var tf = []; try { tf = JSON.parse(localStorage.getItem('qr.tfam')) || []; } catch (e) {} var isT = op.role === 'teacher', who = isT ? (JSON.parse(localStorage.getItem('qr.tchName') || '""') || 'Ustaadh') : String(cl.name || '').split(' ')[0];
+      sb.hidden = !(isT ? tf.length : (cl.cid && op.role === 'student' && fam.length)); if (!sb.hidden) document.getElementById('hubSibNow').textContent = 'You are ' + who + ' · tap to swap'; })();
     var tch = op.role === 'teacher' || !!fbs.tch, ex = /ex[\s-]*students?/i.test(cl.cname || ''), show = !!cl.cid || tch, open = tch || ex || NEED === 0 || (d.t || 0) - (d.qg || 0) >= NEED;   // Ex-Students: always open
     ['hubAr', 'hubIs'].forEach(function (id) { var b = document.getElementById(id); b.hidden = !show; b.classList.toggle('locked', !open); b.querySelector('em').textContent = open ? '' : '🔒'; });
     window.hubLearnLeft = Math.max(0, NEED - ((d.t || 0) - (d.qg || 0)));
