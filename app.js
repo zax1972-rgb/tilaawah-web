@@ -4273,10 +4273,10 @@ async function tchInFind() {
   store.set('tchIn', found); store.set('tchInAt', Date.now()); return found;
 }
 async function tchPush(force) {
-  lgAt('p-start'); if (!fbOn() || !FBS.tch || !navigator.onLine) return;
+  if (!fbOn() || !FBS.tch || !navigator.onLine) return;
   const age = Date.now() - (store.get('tchInAt', 0) || 0);
   if ((force && age > 30 * 60000) || age > 6 * 3600000) { try { await tchInFind(); } catch (e) {} }   // which classes show the teacher: looked up at most every 30 minutes
-  lgAt('p-stats'); const o = Object.assign(myStats(), fwStats()), sig = `${o.m}|${o.mem}|${o.rd}|${o.w}|${o.wrd}|${o.wmem}|${o.f30}|${o.f60}|${o.f120}`;
+  const o = Object.assign(myStats(), fwStats()), sig = `${o.m}|${o.mem}|${o.rd}|${o.w}|${o.wrd}|${o.wmem}|${o.f30}|${o.f60}|${o.f120}`;
   if (!force && store.get('tchSig', '') === sig) return;
   for (const t of tchIn()) { try { await fsPatch('tch', `/classes/${t.cid}/students/${t.sid}`, o, 1); } catch (e) { if (e.code === 404) store.set('tchIn', tchIn().filter((x) => x.cid !== t.cid)); } }
   store.set('tchSig', sig);
@@ -4795,8 +4795,7 @@ function lgProgress(kids, me, ed, ini, col) {
   return `<p class="note lgPN">This week against last week — everyone who reads more than last week moves up here. ${up ? `<b>${up} reading more</b> this week.` : ''}</p>
     <table class="lgT lgPT"><thead><tr><th></th><th>Name</th><th>Last week</th><th>This week</th><th>Change</th></tr></thead><tbody>${body || '<tr><td colspan="5" class="note">No reading yet this week or last.</td></tr>'}</tbody></table>`;
 }
-function lgWire(el, again) { LG.again = again; lgAt('w-start');
-  el.querySelectorAll('[data-dk],[data-dc]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); const ED = LG.edW; if (!ED) return; if (b.dataset.dk) { const [cid, kid, ...n] = b.dataset.dk.split('|'); lgDelKid(ED, cid, kid, n.join('|')); } else { const [cid, ...n] = b.dataset.dc.split('|'); lgDelCls(ED, cid, n.join('|')); } }); el.querySelectorAll('[data-lt],[data-gm],[data-sv],[data-sc],[data-cl],[data-clx]').forEach((b) => b.onclick = () => { if (b.dataset.lt) LG.tab = b.dataset.lt; if (b.dataset.gm) LG.gm = b.dataset.gm; if (b.dataset.sv) { LG.sv = b.dataset.sv; LG.cl = ''; } if (b.dataset.sc) { LG.sc = b.dataset.sc; LG.cl = ''; } if (b.dataset.cl) LG.cl = b.dataset.cl; if (b.dataset.clx) LG.cl = ''; again(); if (b.dataset.cl || b.dataset.clx) { const t = el.closest('#lgOv') || el; t.scrollTop = 0; } }); }
+function lgWire(el, again) { LG.again = again;   el.querySelectorAll('[data-dk],[data-dc]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); const ED = LG.edW; if (!ED) return; if (b.dataset.dk) { const [cid, kid, ...n] = b.dataset.dk.split('|'); lgDelKid(ED, cid, kid, n.join('|')); } else { const [cid, ...n] = b.dataset.dc.split('|'); lgDelCls(ED, cid, n.join('|')); } }); el.querySelectorAll('[data-lt],[data-gm],[data-sv],[data-sc],[data-cl],[data-clx]').forEach((b) => b.onclick = () => { if (b.dataset.lt) LG.tab = b.dataset.lt; if (b.dataset.gm) LG.gm = b.dataset.gm; if (b.dataset.sv) { LG.sv = b.dataset.sv; LG.cl = ''; } if (b.dataset.sc) { LG.sc = b.dataset.sc; LG.cl = ''; } if (b.dataset.cl) LG.cl = b.dataset.cl; if (b.dataset.clx) LG.cl = ''; again(); if (b.dataset.cl || b.dataset.clx) { const t = el.closest('#lgOv') || el; t.scrollTop = 0; } }); }
 // (teacher) delete a pupil or a whole class from the league, after confirming
 function lgSure(title, msg, yes, go) {
   clsDlg(`<h3>${clsEsc(title)}</h3><p class="note">${msg}</p><p class="note err" id="lgSErr"></p><div class="row"><button class="btn danger" id="lgSYes">${clsEsc(yes)}</button><button class="btn alt" data-dlgx>Cancel</button></div>`, (d) => {
@@ -4860,8 +4859,10 @@ async function schFetch(k, sid, want = {}) {
 }
 // loads what a view needs in the background, then draws again
 function schEnsure(S, kids) {
-  if (S._busy) return; Object.defineProperty(S, '_busy', { value: true, writable: true, enumerable: false, configurable: true });
-  lgAt('f-fetch'); schFetch(S.k, S.sid, { S, kids }).then(() => { S.err = ''; lgAt('f-got ' + ((S.cls || []).length)); }).catch((e) => { S.err = e.message; })
+  if (S._busy) return;
+  if (S._fail && Date.now() - S._fail < 60000) return;   // it just failed (no connection, or this device's reads for today are used up): wait a minute rather than asking again and again — that froze the page
+  Object.defineProperty(S, '_busy', { value: true, writable: true, enumerable: false, configurable: true });
+  schFetch(S.k, S.sid, { S, kids }).then(() => { S.err = ''; S._fail = 0; }).catch((e) => { S.err = e.message; Object.defineProperty(S, '_fail', { value: Date.now(), writable: true, enumerable: false, configurable: true }); })
     .finally(() => { S._busy = false; if (S.k === 'kid') { const L = store.get('lgCache', null); if (L && L.S && L.S.sid === S.sid) { L.S = S; store.set('lgCache', L); } } if (LG.again) LG.again(); });
 }
 function schView(S, myCid, mySid) {
@@ -4880,13 +4881,12 @@ function schView(S, myCid, mySid) {
   }
   if (LG.tab === 'a' || LG.tab === 'i' || LG.tab === 'g') LG.tab = 't';
   const m = monKey(), key = LG.tab === 'm' ? 'mem' : 'rd', val = (k) => (k.m === m ? (k[key] || 0) : 0), byC = LG.sv === 'c';
-  lgAt('v-rows'); S = { ...S, cls: S.cls.filter((c) => (!c.hid || lgTch() || c.id === myCid) && (lgSaf(c) ? c.id === myCid : !lgMeSaf())) };   // classes a teacher has hidden; Safar Academy (seen only by its own members, who see only it)
+  S = { ...S, cls: S.cls.filter((c) => (!c.hid || lgTch() || c.id === myCid) && (lgSaf(c) ? c.id === myCid : !lgMeSaf())) };   // classes a teacher has hidden; Safar Academy (seen only by its own members, who see only it)
   const rows = byC
     ? S.cls.map((c) => { const hidT = c.hid && lgTch(); const j = c.kids ? c.kids.filter((k) => k.dev) : { length: (c.agg && c.agg.n) || 0 }, tot = c.kids ? c.kids.reduce((a, k) => a + val(k), 0) : ((c.agg && c.agg[key]) || 0), avg = j.length ? Math.round(tot / j.length) : 0; return { id: c.id, own: !!(LG.ed && LG.ed.own.has(c.id)), n: c.name + (hidT ? ' (hidden from pupils)' : ''), sub: `${c.teacher ? c.teacher + ' · ' : ''}${j.length} pupil${j.length === 1 ? '' : 's'}${j.length ? ' · ' + (LG.tab === 't' ? fmtRd(avg).replace(/<[^>]+>/g, '') : avg + ' āyāt') + ' each' : ''}`, v: tot, me: c.id === myCid }; })
     : S.cls.filter((c) => !lgEx(c) || lgTch() || c.id === myCid).flatMap((c) => c.kids.filter((k) => !k.teacher && (k.dev || val(k))).map((k) => ({ n: k.name, sub: c.name, v: val(k), me: c.id === myCid && k.id === mySid, f: k.fruit, dk: LG.ed && LG.ed.own.has(c.id) ? c.id + '|' + k.id + '|' + k.name : '' })));
-  lgAt('v-sort ' + rows.length); rows.sort((a, b) => b.v - a.v || a.n.localeCompare(b.n));
-  const show = byC ? rows : lgTop(rows); lgAt('v-html');
-  const pupils = S.cls.reduce((a, c) => a + (c.kids ? c.kids.filter((k) => k.dev).length : (c.agg && c.agg.n) || 0), 0);
+  rows.sort((a, b) => b.v - a.v || a.n.localeCompare(b.n));
+  const show = byC ? rows : lgTop(rows);   const pupils = S.cls.reduce((a, c) => a + (c.kids ? c.kids.filter((k) => k.dev).length : (c.agg && c.agg.n) || 0), 0);
   const ini = (n) => n.split(/\s+/).map((w) => w[0] || '').join('').slice(0, 2).toUpperCase(), col = (n) => AVC[[...n].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % AVC.length];
   const when = new Date(S.at || Date.now()).toLocaleString(undefined, { weekday: 'long', month: 'long', day: '2-digit', hour: 'numeric', minute: '2-digit' });
   return `<div class="lgTitle"><h2>${S.sch.logo ? `<img class="lgLogo" src="${clsEsc(S.sch.logo)}" alt="">` : ''}${clsEsc(S.sch.name || 'Whole school')}</h2><span class="cnt"><svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="3"/><circle cx="5" cy="18" r="3"/><circle cx="19" cy="18" r="3"/><path d="M12 9v4M12 13l-6 4M12 13l6 4" stroke="currentColor" stroke-width="2" fill="none"/></svg>${pupils}</span></div>
@@ -4939,20 +4939,8 @@ async function weekTop() {
   return new Promise((done) => Celebrate.show('week', { cls: c.name, names: top, name: c.name, top: `Top class of the week – ${c.name}`, title: 'Top class of the week!',
     line: `${c.name} read for ${time} last week${top.length ? ' · ' + top.map((n, i) => ['1st', '2nd', '3rd'][i] + ' ' + n).join(', ') : ''}`, onClose: () => done(true) }));
 }
-// (temporary) where the madrasah league got to, so a freeze on one computer can be found. A small helper running on its
-// own thread hears each step; if this page stops answering it saves the last step itself, and the next start shows it.
-const LGW = (() => { try {
-  const src = `let last='', at=0, beat=Date.now(), saved=false;
-  onmessage=(e)=>{ if(e.data==='beat'){ beat=Date.now(); return; } last=e.data; at=Date.now(); saved=false; };
-  setInterval(()=>{ if(!last||last.startsWith('end')||saved) return; if(Date.now()-beat>4000){ saved=true;
-    const r=indexedDB.open('lgdbg',1); r.onupgradeneeded=()=>r.result.createObjectStore('s'); r.onsuccess=()=>{ const tx=r.result.transaction('s','readwrite'); tx.objectStore('s').put(last+' (stuck '+Math.round((Date.now()-at)/1000)+'s)','x'); }; } },1000);`;
-  const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))); setInterval(() => w.postMessage('beat'), 500); return w; } catch (e) { return null; } })();
-const lgAt = (x) => { try { LGW && LGW.postMessage(x + ' · ' + new Date().toLocaleTimeString()); } catch (e) {} };
-try { const r = indexedDB.open('lgdbg', 1); r.onupgradeneeded = () => r.result.createObjectStore('s');
-  r.onsuccess = () => { const db = r.result, g = db.transaction('s').objectStore('s').get('x'); g.onsuccess = () => { const was = g.result; if (!was) return; db.transaction('s', 'readwrite').objectStore('s').delete('x');
-    setTimeout(() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:2147483600;background:#b3261e;color:#fff;padding:10px 16px;border-radius:12px;font:700 15px system-ui;box-shadow:0 4px 14px rgba(0,0,0,.3);max-width:90vw'; d.textContent = '🔧 Last time the madrasah league stopped at: ' + was + ' — send a photo of this to Claude (tap to close)'; d.onclick = () => d.remove(); document.body.appendChild(d); }, 2500); }; }; } catch (e) {}
 function schoolScreen() {          // tapping the madrasah's logo: the whole-madrasah league, classes first
-  lgAt('1-open'); if (!fbOn()) return;
+  if (!fbOn()) return;
   LG.sc = 's'; LG.sv = 'c'; LG.cl = '';
   if (CLS.cid && opt.role !== 'teacher') return leagueScreen(true);
   const L = schLook(); if (!L || !L.id || !FBS.tch) return;
@@ -4960,10 +4948,10 @@ function schoolScreen() {          // tapping the madrasah's logo: the whole-mad
   ov.innerHTML = `<div class="lgBar"><button class="lgBack" aria-label="Back">‹</button><h1>League</h1></div><div class="lgv" id="lgOvBody"><p class="note" style="text-align:center;margin-top:30vh">Loading the league…</p></div>`;
   ov.classList.add('open'); ov.querySelector('.lgBack').onclick = () => ov.classList.remove('open');
   const body = $('#lgOvBody'), mine = tchIn(), sid = store.get('tchSch', '') || L.id;   // the madrasah the Teacher page found (it may have been made again)
-  const draw = (S) => { try { const me = (Array.isArray(mine) ? mine : []).find((t) => (S.cls || []).some((c) => c.id === t.cid && LG.cl === c.id)); lgAt('d-view'); const h = schView(S, me ? me.cid : '', me ? me.sid : ''); lgAt('d-html ' + h.length); body.innerHTML = h; lgAt('d-wire'); lgWire(body, () => draw(S)); lgAt('d-ok'); }
+  const draw = (S) => { try { const me = (Array.isArray(mine) ? mine : []).find((t) => (S.cls || []).some((c) => c.id === t.cid && LG.cl === c.id)); const h = schView(S, me ? me.cid : '', me ? me.sid : ''); body.innerHTML = h; lgWire(body, () => draw(S)); }
     catch (e) { body.innerHTML = `<p class="note" style="text-align:center;margin-top:20vh">The madrasah league couldn't be shown: ${clsEsc(e.message || String(e))}</p><div class="row" style="justify-content:center"><button class="btn" id="lgRetry">Try again</button></div>`; $('#lgRetry').onclick = () => { schoolScreen.S = null; schoolScreen(); }; } };
   const S = (schoolScreen.S && schoolScreen.S.sid === sid) ? schoolScreen.S : (schoolScreen.S = { k: 'tch', sid });
-  lgAt('2-push'); tchPush(true).then(() => { if (Date.now() - (S.at || 0) > 2 * 60000) { S.at = 0; S.kat = 0; } lgAt('5-draw2'); draw(S); lgAt('6-after-draw2'); }, () => {}); lgAt('3-draw'); draw(S); lgAt('4-after-draw'); setTimeout(() => lgAt('end'), 4000);   // reload the whole school only if it is more than 2 minutes old
+  tchPush(true).then(() => { if (Date.now() - (S.at || 0) > 2 * 60000) { S.at = 0; S.kat = 0; } draw(S); }, () => {}); draw(S);    // reload the whole school only if it is more than 2 minutes old
 }
 // items from the teacher's plan, grouped by their label (Hifdth mode: "New juz · Juz 28", "Old hifdh · Juz 30 · 1st half" …)
 function rvGroups(items) {
@@ -5026,7 +5014,7 @@ function openMad() {
   const lg = fbOn() && ((CLS.cid && opt.role !== 'teacher') || (opt.role === 'teacher' && L && L.id && FBS.tch));
   h.innerHTML = (L && (L.logo || L.name) ? `${L.logo ? `<img src="${clsEsc(L.logo)}" alt="">` : ''}<div><h3>${clsEsc(L.name || '')}</h3>${L.teacher ? `<span class="note">${clsEsc(L.teacher)}</span>` : ''}</div>` : '')
     + (lg ? `<button class="btn" id="madLg" style="margin-inline-start:auto">Madrasah league</button>` : '');
-  if (lg) $('#madLg').onclick = () => { lgAt('0-click'); document.querySelectorAll('.sheet.open').forEach((x) => x.classList.remove('open')); schoolScreen(); };
+  if (lg) $('#madLg').onclick = () => { document.querySelectorAll('.sheet.open').forEach((x) => x.classList.remove('open')); schoolScreen(); };
 }
 function setLook(s, teacher) {
   const o = s ? { id: s.id, name: s.name || '', logo: s.logo || '', stamp: s.stamp || '', teacher: teacher || '' } : null, cur = store.get('schLook', null);
