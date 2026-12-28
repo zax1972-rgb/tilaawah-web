@@ -1484,7 +1484,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
 #hub .hbOpen{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 16px;border-radius:16px;background:#fff;color:#c2255c;text-decoration:none;font:800 19px/1.1 'Baloo 2',Nunito,system-ui,sans-serif;box-shadow:0 5px 0 rgba(0,0,0,.18)}
 #hub .hbOpen:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.18)}
 #hub .hbOpen .hbE{font-size:26px;letter-spacing:2px}
-#hub .hbOpen .hbE{display:flex;gap:4px;align-items:flex-end;padding-top:8px}#hub .hbOpen .champ .cn{color:#7a2348}#hub .hBreak.lk .hbOpen .champ .cn{color:#5f3dc4}
+#hub .hbOpen .hbE{display:flex;gap:6px;align-items:flex-end;padding-top:10px;letter-spacing:0;font-size:0}#hub .hbOpen .hbE .champ{width:auto;min-width:calc(var(--s)*1.6)}#hub .hbOpen .hbE .champ .cn{font-size:11.5px;letter-spacing:0}#hub .hbOpen .champ .cn{color:#7a2348}#hub .hBreak.lk .hbOpen .champ .cn{color:#5f3dc4}
 #hub .hBreak.lk .hbOpen{color:#5f3dc4;background:#f1ecff}
 #hub .hbLad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 12px}
 #hub .hbLad span{display:block;text-align:center;border-radius:12px;padding:6px 4px;background:#fff2;border:1.5px dashed #fff8;font:800 13px/1.2 Nunito,system-ui,sans-serif}
@@ -1501,7 +1501,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
 #hub .hbSub{margin:4px 0 8px;font-size:12px}
 #hub .hbOpen{margin-top:8px;flex-wrap:nowrap;padding:7px 12px;border-radius:13px;font-size:15px;box-shadow:0 3px 0 rgba(0,0,0,.18)}
 #hub .hbOpen .hbE{font-size:18px;letter-spacing:0;white-space:nowrap}
-#hub .hbOpen .hbE{display:flex;gap:0;align-items:flex-end;padding-top:5px;min-width:0}#hub .hbOpen .champ{width:calc(var(--s)*1.65)}#hub .hbOpen .champ .cn{font-size:7px}#hub .hbOpen{padding:6px 8px 6px 6px}#hub .hbTx{font-size:13.5px;flex:none}#hub .hbOpen .champ .cn{color:#7a2348}
+#hub .hbOpen .hbE{display:flex;gap:3px;align-items:flex-end;padding-top:5px;min-width:0}#hub .hbOpen .hbE .champ{width:auto;min-width:calc(var(--s)*1.4)}#hub .hbOpen .hbE .champ .cn{font-size:7.5px}#hub .hbOpen{padding:6px 8px 6px 6px}#hub .hbTx{font-size:13.5px;flex:none}#hub .hbOpen .champ .cn{color:#7a2348}
 #hub .hbTx{white-space:nowrap}
 #hub .hbLad{margin:0 0 6px;gap:4px}#hub .hbLad span{padding:4px 2px;font-size:11.5px}#hub .hbLad span small{font-size:10px}
 #hub .hGames{margin:8px auto 2px;padding:8px 12px;gap:8px;border-width:2px;border-radius:16px}
@@ -1637,7 +1637,7 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
       (function () { var bb = document.getElementById('hubBreak'); if (!bb || !window.BREAK) return; var fr = tch || ex || BREAK.EIDDAY, lf = BREAK.left(), open = fr || lf > 0, was = !bb.hidden, wasOpen = !bb.classList.contains('lk');
         bb.hidden = !show; bb.classList.toggle('lk', !open); if (show && open && (!was || !wasOpen)) { bb.classList.remove('pop'); void bb.offsetWidth; bb.classList.add('pop'); }
         var nx = BREAK.next(), rd = BREAK.read();
-        bb.querySelector('.hbT').textContent = open ? '🎉 Break time!' : '🔒 Games'; var hc = document.getElementById('hubChamps'); if (hc && BREAK.champs) { var chH = BREAK.champs(innerWidth < 560 ? 19 : 26); if (hc.dataset.h !== chH) { hc.dataset.h = chH; hc.innerHTML = chH; } } document.getElementById('hubBrkGo').textContent = open ? 'Open the games ›' : 'See the games ›';
+        bb.querySelector('.hbT').textContent = open ? '🎉 Break time!' : '🔒 Games'; var hc = document.getElementById('hubChamps'); if (hc && BREAK.champs) { var chH = BREAK.champs(innerWidth < 560 ? 19 : innerWidth < 900 ? 26 : 34); if (hc.dataset.h !== chH || hc.dataset.w != innerWidth) { hc.dataset.h = chH; hc.dataset.w = innerWidth; hc.innerHTML = chH; requestAnimationFrame(hubChampFit); } } document.getElementById('hubBrkGo').textContent = innerWidth < 440 ? 'Games ›' : open ? 'Open the games ›' : 'See the games ›';
         document.getElementById('hubBrkLeft').textContent = BREAK.EIDDAY ? '🌙 Eid – no time limit' : fr ? '⭐ No time limit' : open ? '⏱ ' + (lf >= 60 ? Math.ceil(lf / 60) + ' min' : Math.ceil(lf) + ' s') + ' to play' : nx ? '📖 ' + Math.ceil(nx.need / 60) + ' min to go' : '🌙 See you tomorrow';
         document.getElementById('hubBrkSub').textContent = BREAK.EIDDAY ? 'Eid Mubaarak! Every game is open today – play as long as you like.' : open ? 'Well done for reading! Pick any game – your break time is shared between them all.' : nx ? 'Read the Qaaidah, the Bridge or the Qur\'an to unlock break time. Read ' + Math.ceil(nx.need / 60) + ' more minute' + (Math.ceil(nx.need / 60) === 1 ? '' : 's') + ' for ' + nx.mins + ' minutes of play.' : 'You have used all of today\'s break time – well done for all your reading!';
         document.getElementById('hubBrkLad').innerHTML = BREAK.STEPS.map(function (s, i) { var n = s[0], g = s[1] / 60, ok = rd >= n, isN = nx && nx.at === n; return '<span class="' + (ok ? 'ok' : isN ? 'nx' : '') + '">' + (ok ? '✓ ' : '') + (n >= 3600 ? n / 3600 + (n === 3600 ? ' hour' : ' hours') : n / 60 + ' min') + '<small>reading → ' + g + ' min play</small></span>'; }).join(''); })();
@@ -1663,6 +1663,14 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
     var b = document.getElementById('hubLg'); if (b) b.onclick = function () { if (window.hubLeague) window.hubLeague(); };
   }
   window.hubCapsSet = hubCapsSet;
+  // every champion's full name must show: shrink the name text a little until the whole row fits the banner
+  function hubChampFit() {
+    var hc = document.getElementById('hubChamps'), row = hc && hc.parentNode; if (!hc || !row || !row.clientWidth) return;
+    var tx = document.getElementById('hubBrkGo'), cns = hc.querySelectorAll('.cn'), f = innerWidth < 560 ? 8 : innerWidth < 900 ? 11 : 12.5, room = function () { return row.clientWidth - (tx ? tx.offsetWidth : 0) - 22; };
+    hc.style.gap = innerWidth < 560 ? '3px' : '6px';
+    for (var k = 0; k < 30; k++) { cns.forEach(function (e) { e.style.fontSize = f + 'px'; }); if (hc.scrollWidth <= room() || f <= 5.5) break; f -= 0.25; if (f < 7 && hc.style.gap !== '1px') hc.style.gap = '1px'; }
+  }
+  window.hubChampFit = hubChampFit;
   window.hubTopDraw = function (T) {
     var el = document.getElementById('hubTop'); if (!el) return;
     if (T && T.msg && !(T.ar.length || T.is.length || T.qn.length)) { el.dataset.k = ''; el.innerHTML = '<span class="msg">' + String(T.msg).replace(/[&<>]/g, '') + '</span>'; el.hidden = false; return; }   // (teachers) why nothing shows
