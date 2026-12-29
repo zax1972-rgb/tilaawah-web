@@ -70,11 +70,12 @@
   }
   function ownStamp(oldS, newS) {   // this device's share written on each day it read (other devices' shares already here are kept)
     const a = J(oldS, {}) || {}, b = J(newS, null); if (!b || typeof b !== 'object') return newS;
-    for (const d in M.own || {}) { const e = b[d]; if (!e) continue; e.ds = { ...((a[d] || {}).ds || {}), ...(e.ds || {}), [M.dev]: { ...M.own[d] } }; }
+    for (const d in M.own || {}) { const e = b[d]; if (!e) continue; e.ds = { ...((a[d] || {}).ds || {}), ...(e.ds || {}), [M.dev]: { ...M.own[d] } };
+      for (const f of LF) { let n = 0; for (const dv in e.ds) n += (e.ds[dv] || {})[f] || 0; if (n > (e[f] || 0)) e[f] = n; } }   // the day's total never drops below all the devices' shares
     return JSON.stringify(b);
   }
   function ownCount(oldS, newS) {   // this device's own new reading, day by day
-    if (oldS == null) return;   // the log put back (a brother or sister swap, or a new device): nothing new was read
+    if (oldS == null && Object.keys(J(newS, {}) || {}).length > 1) return;   // a whole log put back (a brother or sister swap): nothing new was read
     const a = J(oldS, {}) || {}, b = J(newS, {}) || {}, ow = M.own || (M.own = {});
     for (const d in b) { const x = a[d] || {}, y = b[d] || {}; for (const f of LF) { const n = (y[f] || 0) - (x[f] || 0); if (n > 0 && n < 4 * 3600) (ow[d] || (ow[d] = {}))[f] = (ow[d][f] || 0) + n; } }
     const ks = Object.keys(ow).sort(); while (ks.length > 70) delete ow[ks.shift()];
@@ -132,7 +133,7 @@
       for (const k in remote) {
         if (LOCAL.has(k) || (only && !only.includes(k))) continue;
         const r = remote[k], lt = M.t[k] || 0, mine = localStorage.getItem('qr.' + k);
-        if (MERGED.has(k)) { const v = merge(k, mine, r.v); if (v !== mine) { rawSet.call(localStorage, 'qr.' + k, v); changed++; } if (r.t > lt) M.t[k] = r.t; if (v !== r.v) M.t[k] = Math.max(Date.now(), r.t + 1); }
+        if (MERGED.has(k)) { const v = merge(k, mine, r.v); if (v !== mine) { rawSet.call(localStorage, 'qr.' + k, v); changed++; got.push(k); } if (r.t > lt) M.t[k] = r.t; if (v !== r.v) M.t[k] = Math.max(Date.now(), r.t + 1); }
         else if (r.t > lt) { if (r.v == null) rawRemove.call(localStorage, 'qr.' + k); else { const v = k === 'opt' ? merge('opt', mine, r.v) : r.v; if (v !== mine) { rawSet.call(localStorage, 'qr.' + k, v); changed++; got.push(k); } } M.t[k] = r.t; M.p[k] = r.t; }
       }
     } finally { applying = false; }
@@ -142,24 +143,29 @@
     if (!M.s || busy || kidNow()) return; busy = true;
     try {
       for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (synced(k) && !M.t[k.slice(3)]) M.t[k.slice(3)] = 1; }
-      M.r = M.r || {}; const done = {}; let idx;
+      M.r = M.r || {}; const done = {}, gotIn = new Set();
       const pending = Object.keys(M.t).some((k) => !LOCAL.has(k) && (M.p[k] || 0) < M.t[k]);
       if (!pending) { M.last = Date.now(); saveM(); render(); return; }
-      if (Object.keys(M.t).some((k) => MERGED.has(k) && (M.p[k] || 0) < M.t[k])) idx = await getIdx().catch(() => null);
+      // (added-together data is always fetched and added in before it is sent, below)
       for (const k in M.t) {
         if (LOCAL.has(k) || (M.p[k] || 0) >= M.t[k]) continue;
-        const v = localStorage.getItem('qr.' + k), t = M.t[k] || Date.now();
+        const v = localStorage.getItem('qr.' + k), t = MERGED.has(k) ? Math.max(Date.now(), M.t[k] || 0) : M.t[k] || Date.now();   // added-together data is stamped when sent, so the other devices always see it as new
         for (const [id, part] of parts(k, v)) {
           if (part != null && part.length > 900000) continue;   // too big for one document: kept on this device
           const h = hash(part); if (M.h && M.h[id] === h) continue;   // that part has not changed
           let out = part;
-          if (MERGED.has(k) && part != null && (!idx || (idx[id] || 0) > (M.r[id] || 0))) { try { const d = await req('GET', `${base()}/${encodeURIComponent(id)}`); const rv = d.fields && d.fields.v && d.fields.v.stringValue; if (rv) out = merge(k, part, rv); } catch (e) { if (e.code !== 404) throw e; } }
+          if (MERGED.has(k) && part != null) {   // always add in what the other devices sent (never overwrite it)
+             try { const d = await req('GET', `${base()}/${encodeURIComponent(id)}`); const rv = d.fields && d.fields.v && d.fields.v.stringValue; if (rv) out = merge(k, part, rv); } catch (e) { if (e.code !== 404) throw e; } }
           await req('PATCH', `${base()}/${encodeURIComponent(id)}`, { fields: { v: out == null ? { nullValue: null } : { stringValue: out }, t: { integerValue: String(t) } } });
           (M.h = M.h || {})[id] = h; done[id] = t; M.r[id] = Math.max(M.r[id] || 0, t);
+          if (MERGED.has(k) && out != null && out !== part) {   // what came in from the other devices is kept here too
+            applying = true; try { if (k === 'log') { const L = J(localStorage.getItem('qr.log'), {}) || {}; Object.assign(L, J(out, {})); rawSet.call(localStorage, 'qr.log', JSON.stringify(L)); } else rawSet.call(localStorage, 'qr.' + k, out); } finally { applying = false; }
+            gotIn.add(k); }
         }
         M.p[k] = t; saveM();
       }
       await putIdx(done).catch(() => {});
+      if (gotIn.size) window.dispatchEvent(new CustomEvent('qh-sync', { detail: { keys: [...gotIn] } }));
       M.last = Date.now(); saveM(); render();
     } finally { busy = false; }
   }
@@ -242,7 +248,7 @@
 
   // on opening: fetch anything newer from the other devices first (up to 4 s), then start the app
   const start = async () => {
-    if (M.s && navigator.onLine) { const P = pull().then(() => { if (late && pull.got.length) window.dispatchEvent(new CustomEvent('qh-sync', { detail: { keys: pull.got } })); }).catch(() => {}); let late = false; try { await Promise.race([P, new Promise((r) => setTimeout(r, 4000))]); } catch (e) {} late = true; }   // a slow fetch that ends after the app has started still reaches it
+    if (M.s && navigator.onLine) { const P = pull().then(() => { if (pull.got.length && (late || pull.got.includes('log'))) window.dispatchEvent(new CustomEvent('qh-sync', { detail: { keys: pull.got } })); }).catch(() => {}); let late = false; try { await Promise.race([P, new Promise((r) => setTimeout(r, 4000))]); } catch (e) {} late = true; }   // a slow fetch that ends after the app has started still reaches it
     boot().then(() => { render(); push().catch(() => {}); });
   };
   const leave = () => { if (M.s) { clearTimeout(T); T = 0; push().catch(() => {}); } };
@@ -251,7 +257,7 @@
     if (!M.s) return;
     if (document.hidden) return leave();
     if (Date.now() - (M.chk || 0) < 60000) return; M.chk = Date.now();
-    try { await pull(['posW', 'rvPlan']); if (pull.got.length) window.dispatchEvent(new CustomEvent('qh-sync', { detail: { keys: pull.got } })); } catch (e) {}   // the place you were reading and the revision plan
+    try { await pull(['posW', 'rvPlan', 'log']); if (pull.got.length) window.dispatchEvent(new CustomEvent('qh-sync', { detail: { keys: pull.got } })); } catch (e) {}   // the place you were reading, the revision plan and the reading time from your other devices
   });
   window.addEventListener('pagehide', leave);
   window.addEventListener('online', () => { if (M.s) push().catch(() => {}); });

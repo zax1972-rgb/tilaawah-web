@@ -2420,7 +2420,8 @@ function renderRail() {
 
 // ---------- progress / log ----------
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-let log = store.get('log', {});          // { 'YYYY-MM-DD': { t: seconds, v: [verse ids] } }
+let log = store.get('log', {});
+if (localStorage.getItem('qrsync.test')) window.__log = () => log;   // the sync test only          // { 'YYYY-MM-DD': { t: seconds, v: [verse ids] } }
 const day = () => (log[today()] ||= { t: 0, v: [] });
 // the minutes of the day in which there was reading (mn), so reading done on two devices at the same time is counted once
 function markMin(d) { const n = new Date(), mi = n.getHours() * 60 + n.getMinutes(); d.mn = d.mn || []; if (d.mn[d.mn.length - 1] !== mi && !d.mn.includes(mi)) d.mn.push(mi); }
@@ -6934,7 +6935,17 @@ function onOpt(k) {
 const _sl = startListening; startListening = async () => { await _sl(); if (listening && opt.engine === 'model') store.set('modelOnce', true); };
 
 // with sync on: coming back to the app opens the page you last had open on another device
-window.addEventListener('qh-sync', async () => {
+window.addEventListener('qh-sync', (e) => {   // reading time from your other devices arrived while the app is open: take it in
+  if (e.detail && e.detail.keys && !e.detail.keys.includes('log')) return;
+  const L = store.get('log', {});
+  for (const d in L) { const a = log[d], b = L[d]; if (!a) { log[d] = b; continue; }
+    for (const f of ['t', 'qd', 'br', 'qg', 'ar', 'is']) if ((b[f] || 0) > (a[f] || 0)) a[f] = b[f];
+    if (b.ds) a.ds = b.ds; if (b.v) a.v = [...new Set([...(a.v || []), ...b.v])]; }
+  try { if (window.hubRefill) window.hubRefill(); } catch (er) {}
+  try { if (typeof renderStatus === 'function') renderStatus(); } catch (er) {}
+});
+window.addEventListener('qh-sync', async (e) => {
+  if (e.detail && e.detail.keys && !e.detail.keys.includes('posW')) return;   // only when the reading place came from another device
   const pw = store.get('posW', null); if (pw == null || !W[pw]) return;
   const p = W[pw].p; if (shown.includes(p) || listening) return;
   page = p; ptr = firstEOnPage(p); lastHeardW = -1; await render(); toast('Opened where you left off on your other device', 3000);

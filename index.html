@@ -1784,7 +1784,8 @@ body.celebrating #celeb{z-index:100001}   /* the daily-reading fireworks play ov
   addEventListener('pageshow', function (e) { if (e.persisted && !hub.hidden) fill(); });
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#bHub')) show(); });
   window.hubShow = show; window.hubGo = function () { quran(true); };
-  window.hubRefill = function () { if (!hub.hidden) fill(); };   // the unlock time changed (Fruitful Deeds)
+  window.hubRefill = function () { if (!hub.hidden) fill(); };
+  window.addEventListener('qh-sync', function () { if (!hub.hidden) fill(); });   // reading time from your other devices arrived   // the unlock time changed (Fruitful Deeds)
   // Microphone and voice recognition for the Qaaidah and Bridge pages (reading.js reads "qr.vr")
   (function () {
     var web = !!(window.SpeechRecognition || window.webkitSpeechRecognition), $ = function (id) { return document.getElementById(id); };
