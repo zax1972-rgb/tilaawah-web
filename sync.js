@@ -18,7 +18,10 @@
 
   // every change the app saves is stamped, so only newer data is sent or taken
   const rawSet = Storage.prototype.setItem, rawRemove = Storage.prototype.removeItem; let applying = false;
-  Storage.prototype.setItem = function (k, v) { rawSet.call(this, k, v); if (this === localStorage && !applying && synced(k)) { M.t[k.slice(3)] = Date.now(); saveM(); soon(); } };
+  // a pupil using a shared device (the school app's brother/sister swap) never syncs into the grown-up's account
+  const kidNow = () => school && (J(localStorage.getItem('qr.opt'), {}) || {}).role === 'student';
+  if (!M.dev) { M.dev = Math.random().toString(36).slice(2, 10); saveM(); }   // this device, for its own share of each day's reading
+  Storage.prototype.setItem = function (k, v) { if (k === 'qr.log' && this === localStorage && !applying && !kidNow()) { try { const o = localStorage.getItem(k); ownCount(o, v); v = ownStamp(o, v); } catch (e) {} } rawSet.call(this, k, v); if (this === localStorage && !applying && synced(k) && !kidNow()) { M.t[k.slice(3)] = Date.now(); saveM(); soon(); } };
   Storage.prototype.removeItem = function (k) { rawRemove.call(this, k); if (this === localStorage && !applying && synced(k)) { M.t[k.slice(3)] = Date.now(); saveM(); soon(); } };
 
   async function post(url, body, form) {
@@ -48,9 +51,37 @@
   // the recitation log is stored a month per document; these keys are combined from both sides instead of replaced
   const parts = (k, s) => { if (k !== 'log') return [[k, s]]; const L = J(s, {}), by = {}; for (const d in L) (by[d.slice(0, 7)] = by[d.slice(0, 7)] || {})[d] = L[d]; return Object.entries(by).map(([m, o]) => ['log~' + m, JSON.stringify(o)]); };
   const uniq = (a, b) => [...new Set([...(a || []), ...(b || [])])];
+  // A day's reading is added up across devices: each device keeps a count of its own reading (M.own, counted as the app saves it)
+  // and sends it as its share (ds), so reading on the phone and then on the laptop the same day gives the total of both
+  // (it used to keep only the bigger of the two)
+  const LF = ['t', 'qd', 'br', 'qg', 'ar', 'is'];
+  function logDay(d, x, y) {
+    const o = { ...x, ...y, v: uniq(x.v, y.v) }; if (x.mn || y.mn) o.mn = uniq(x.mn, y.mn).sort((p, q) => p - q);
+    const ds = {}, own = (M.own || {})[d] || {};
+    for (const S of [x.ds || {}, y.ds || {}]) for (const dv in S) { const a = ds[dv] || (ds[dv] = {}); for (const f of LF) a[f] = Math.max(a[f] || 0, (S[dv] || {})[f] || 0); }
+    if (Object.keys(own).length) { const a = ds[M.dev] || (ds[M.dev] = {}); for (const f of LF) a[f] = Math.max(a[f] || 0, own[f] || 0); }
+    // reading from before shares were kept (or from a device not updated yet) is kept as one 'old' share: the bigger of the two sides
+    const left = (e, f) => { let n = e[f] || 0; for (const dv in (e.ds || {})) n -= (e.ds[dv] || {})[f] || 0; return n; };   // a side's reading not in any share
+    { const a = ds.old || (ds.old = {}); for (const f of LF) a[f] = Math.max(a[f] || 0, left(x, f), left(y, f)); }
+    for (const dv in ds) { for (const f of LF) if (!(ds[dv][f] > 0)) delete ds[dv][f]; if (!Object.keys(ds[dv]).length) delete ds[dv]; }
+    for (const f of LF) { let n = 0; for (const dv in ds) n += ds[dv][f] || 0; if (n) o[f] = n; else delete o[f]; }
+    if (Object.keys(ds).length) o.ds = ds; else delete o.ds;
+    return o;
+  }
+  function ownStamp(oldS, newS) {   // this device's share written on each day it read (other devices' shares already here are kept)
+    const a = J(oldS, {}) || {}, b = J(newS, null); if (!b || typeof b !== 'object') return newS;
+    for (const d in M.own || {}) { const e = b[d]; if (!e) continue; e.ds = { ...((a[d] || {}).ds || {}), ...(e.ds || {}), [M.dev]: { ...M.own[d] } }; }
+    return JSON.stringify(b);
+  }
+  function ownCount(oldS, newS) {   // this device's own new reading, day by day
+    if (oldS == null) return;   // the log put back (a brother or sister swap, or a new device): nothing new was read
+    const a = J(oldS, {}) || {}, b = J(newS, {}) || {}, ow = M.own || (M.own = {});
+    for (const d in b) { const x = a[d] || {}, y = b[d] || {}; for (const f of LF) { const n = (y[f] || 0) - (x[f] || 0); if (n > 0 && n < 4 * 3600) (ow[d] || (ow[d] = {}))[f] = (ow[d][f] || 0) + n; } }
+    const ks = Object.keys(ow).sort(); while (ks.length > 70) delete ow[ks.shift()];
+  }
   function merge(k, mine, theirs) {
     const a = J(mine, null), b = J(theirs, null); if (a == null) return theirs; if (b == null) return mine;
-    if (k === 'log') { const o = { ...a }; for (const d in b) { const x = o[d], y = b[d]; o[d] = !x ? y : { ...x, ...y, t: Math.max(x.t || 0, y.t || 0), v: uniq(x.v, y.v) }; } return JSON.stringify(o); }
+    if (k === 'log') { const o = { ...a }; for (const d in b) { const x = o[d], y = b[d]; o[d] = !x ? y : logDay(d, x, y); } return JSON.stringify(o); }
     if (k === 'mem' && Array.isArray(a) && Array.isArray(b)) return JSON.stringify(uniq(a, b).sort((x, y) => x - y));
     if (k === 'memMon') { const o = { ...a }; for (const m in b) o[m] = Math.max(o[m] || 0, b[m] || 0); return JSON.stringify(o); }
     if (k === 'rvPlan' && b && typeof b === 'object') {
@@ -77,6 +108,7 @@
   async function putIdx(o) { const ids = Object.keys(o); if (!ids.length) return; const fields = {}; for (const id of ids) fields[id] = { integerValue: String(o[id]) };
     await req('PATCH', IDX() + '?' + ids.map(fp).join('&'), { fields: { t: { mapValue: { fields } } } }); }
   async function pull(only) {
+    if (kidNow()) { pull.got = []; return false; }
     let out = []; M.r = M.r || {};
     const idx = (M.full && Date.now() - M.full < 864e5) ? await getIdx() : null;
     if (idx) {
@@ -107,7 +139,7 @@
     saveM(); pull.got = got; return changed;
   }
   async function push() {
-    if (!M.s || busy) return; busy = true;
+    if (!M.s || busy || kidNow()) return; busy = true;
     try {
       for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (synced(k) && !M.t[k.slice(3)]) M.t[k.slice(3)] = 1; }
       M.r = M.r || {}; const done = {}; let idx;
@@ -132,6 +164,7 @@
     } finally { busy = false; }
   }
   async function syncNow(reload) {
+    if (kidNow()) return false;
     const ch = await pull(); await push(); M.last = Date.now(); saveM();
     if (ch && reload) location.reload(); return ch;
   }
