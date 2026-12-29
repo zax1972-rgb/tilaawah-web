@@ -2891,7 +2891,8 @@ const NATIVE = IN_APP && !!(window.QRApp && QRApp.speechAvailable && QRApp.speec
 // the default recogniser: the phone's own speech recognition in the Android app; in a browser that has it (Chrome, Edge,
 // Safari), the browser's speech recognition; otherwise (Windows/Linux app, iPhone app, Firefox) the Qur'an model.
 // Everyone is moved to it once; after that their own choice stays.
-const WEB_SR = !IN_APP && !IS_IOS && !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+// (desktop apps such as the Linux/Windows School Tilaawah app, and Brave, have the speech recognition object but it never returns any words)
+const WEB_SR = !IN_APP && !IS_IOS && !/Electron\//.test(navigator.userAgent) && !navigator.brave && !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 { const want = NATIVE ? 'native' : WEB_SR ? 'web' : '';
   if (want && !store.get('engDef2', 0)) { opt.engine = want; store.set('engDef2', 1); store.set('opt', opt); }
   if (!store.get('engDef3', 0)) { opt.engine = 'model'; opt.quality = 'accurate'; store.set('engDef3', 1); store.set('opt', opt); }   // once: the larger Qur'an model (Accurate) for everyone
@@ -6896,6 +6897,7 @@ function onOpt(k) {
   buildThemes(); applyTheme(); opt.pray = Object.assign({ city: 'London', method: 'MWL', asr: 'std', high: 'angle' }, opt.pray || {}); bindPrayer();
   // iPhone app: the Qur'an model only; with the app's isolation headers it runs on several cores like Android
   if (WEB_IOS) { opt.device = 'wasm'; if ($('#optDevice')) $('#optDevice').remove(); }   // iPhone browser: the processor (its graphics path runs out of memory)
+  if (!WEB_SR && !NATIVE) { const o = document.querySelector('#optEngine option[value="web"]'); if (o) o.remove(); }   // no browser speech where it can't work
   if (IS_IOS) { opt.engine = 'model'; if ($('#optEngine')) $('#optEngine').remove(); if (self.crossOriginIsolated) { opt.device = 'wasm'; if ($('#optDevice')) $('#optDevice').remove(); } }
   if (!IN_APP && $('#optEngine')) { const o = $('#optEngine').querySelector('option[value="web"]'); if (o) { if (!WEB_SR) o.remove(); else o.textContent = 'Browser speech recognition (Chrome/Edge/Safari, very fast, needs internet)'; } }   // a browser without speech recognition: the Qur'an model only
   // multi-threaded recognition needs cross-origin isolation; a small service worker provides it
