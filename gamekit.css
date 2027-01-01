@@ -1,0 +1,34 @@
+/* shared look of the newer break-time games (Hole Fruit, Fruity Tiles) – the same as the other games */
+:root{color-scheme:dark;--gold:#ffc85a;--ink:#fff7e6;--glass:rgba(20,14,40,.55)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#1d1236;color:var(--ink);font:16px/1.4 'Baloo 2',system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;cursor:pointer}
+[hidden]{display:none!important}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none;z-index:5}
+#hud .pill{pointer-events:auto;display:flex;align-items:center;gap:6px;background:var(--glass);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.15);border-radius:999px;padding:4px 14px;font-weight:800;font-size:20px;white-space:nowrap}
+#hud .pill b{color:var(--gold)}#hud #bNash{margin-left:auto}
+#hud button.pill{min-width:44px;min-height:44px;justify-content:center;padding:4px 12px;font-size:16px}
+#hud .low{color:#ff8a8a}
+@media (max-width:520px){#hud{gap:6px}#hud .pill{font-size:17px;padding:4px 11px}}
+#tools{position:fixed;left:0;right:0;bottom:max(34px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:12px;z-index:5;pointer-events:none}
+#tools button{pointer-events:auto;min-height:48px;padding:6px 18px;border-radius:999px;border:2px solid rgba(255,230,180,.6);background:var(--glass);font-size:17px;font-weight:800}#tools button:disabled{opacity:.4}
+@media (max-height:520px) and (orientation:landscape){#tools{left:auto;right:max(14px,env(safe-area-inset-right));flex-direction:column}body.barTop #hBest{display:none}}/* a phone on its side: the bar goes into the top row, the buttons down the side */
+.scr{position:fixed;inset:0;display:grid;place-items:center;padding:max(20px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom));z-index:10;background:radial-gradient(ellipse at 50% 30%,rgba(24,12,40,.74),rgba(15,8,24,.88))}
+.box{width:min(560px,100%);max-height:100%;overflow:auto;text-align:center;touch-action:pan-y}
+.title{font-size:clamp(46px,11vw,76px);font-weight:800;line-height:1;margin:0;color:#ffe3a0;text-shadow:0 0 30px rgba(255,190,80,.55),0 4px 0 rgba(120,50,10,.35)}
+.sub{font-size:18px;opacity:.9;margin:8px 0 18px}
+.big{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:56px;padding:10px 30px;border:0;border-radius:999px;font-size:22px;font-weight:800;color:#3a1c00;background:linear-gradient(#ffe08a,#ffb547);box-shadow:0 6px 0 #b86a12,0 10px 30px rgba(255,170,60,.45)}
+.big.alt{color:#fff;background:linear-gradient(#ff8a8a,#e03131);box-shadow:0 6px 0 #8a1c1c,0 10px 30px rgba(255,80,80,.4)}
+.big:active{transform:translateY(4px)}
+.ghost{min-height:48px;padding:8px 22px;border-radius:999px;border:2px solid rgba(255,230,180,.6);background:rgba(255,255,255,.06);font-size:18px;font-weight:700}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:14px;padding-bottom:6px}
+.mrow{margin-top:0}.mrow .big{flex:1 1 140px;max-width:220px;white-space:nowrap;padding-left:14px;padding-right:14px}
+.tot{margin-top:16px;font-weight:700;opacity:.9}.tot b{color:var(--gold)}
+.small{font-size:14px;opacity:.85;margin-top:12px}
+select{font:inherit;font-size:16px;min-height:40px;border-radius:12px;padding:4px 8px;background:#3b2414;color:#fff;border:1px solid rgba(255,255,255,.3)}
+.nash{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;align-items:center;margin-top:12px;font-weight:700}.nash small{width:100%;opacity:.75;font-weight:600}.nash input{width:120px;accent-color:#ffcf6b;vertical-align:middle}
+.top5{list-style:none;padding:0;margin:10px auto 0;max-width:300px;text-align:left}.top5 li{display:flex;gap:10px;align-items:center;padding:4px 12px;border-radius:12px}.top5 li:nth-child(odd){background:rgba(255,255,255,.06)}.top5 span{width:28px;text-align:center}.top5 b{flex:1;color:var(--gold)}.top5 small{opacity:.7}
+.toApp.fix{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));z-index:11;min-height:44px}
+@media (max-width:760px),(max-height:620px){#sStart>.box{padding-top:46px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

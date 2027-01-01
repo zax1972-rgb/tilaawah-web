@@ -4294,7 +4294,7 @@ function learnOwn() {   // this device's Arabic / Islamic Studies points and its
   let L = {}; try { L = JSON.parse(localStorage.getItem('qr.lrn') || '{}'); } catch (e) {}
   const sub = (k) => { const re = k === 'is' ? /^is/ : /^(?!is)/, b = Object.entries(L.best || {}).filter(([id]) => re.test(id)).map(([, v]) => v);
     return { p: (L.sp || {})[k] || 0, n: Object.keys(L.pass || {}).filter((id) => re.test(id)).length, t: b.length, b: b.length ? Math.round(b.reduce((x, y) => x + y, 0) / b.length) : 0 }; };
-  return { lq: { p: L.p || 0, ps: Object.keys(L.pass || {}), bs: L.best || {}, s: { ar: sub('ar'), is: sub('is') }, d: duaOwn(), j: tjOwn(), g: gmOwn(), f: ffOwn(), r: fdOwn(), z: fsOwn(), x: fcOwn(), w: mfOwn(), k: snOwn() }, tm: { m: monKey(), mo: timeSplit(monKey()), all: timeSplit('') } };
+  return { lq: { p: L.p || 0, ps: Object.keys(L.pass || {}), bs: L.best || {}, s: { ar: sub('ar'), is: sub('is') }, d: duaOwn(), j: tjOwn(), g: gmOwn(), f: ffOwn(), r: fdOwn(), z: fsOwn(), x: fcOwn(), w: mfOwn(), k: snOwn(), hl: bOwn('qr.hl'), tl: bOwn('qr.ft'), pl: plOwn() }, tm: { m: monKey(), mo: timeSplit(monKey()), all: timeSplit('') } };
 }
 // the Qur'an games (games/): right answers ever (no Fruitful Deeds points) and each game's best score this month (the league's Quraan Quizzes tab)
 function gmOwn() { let G = {}; try { G = JSON.parse(localStorage.getItem('qr.gm') || '{}') || {}; } catch (e) {}
@@ -4303,11 +4303,14 @@ function gmOwn() { let G = {}; try { G = JSON.parse(localStorage.getItem('qr.gm'
 const LGG = [
   { k: 'nar', n: '🏁 Next Āyah Race', v: (l) => ((l.g || {}).b || {}).nar || 0 }, { k: 'wsr', n: '🧭 Which Surah?', v: (l) => ((l.g || {}).b || {}).wsr || 0 }, { k: 'mis', n: '🧩 Missing Word', v: (l) => ((l.g || {}).b || {}).mis || 0 },
   { k: 'crush', n: '🍇 Fruit Crush · Classic', v: (l) => (l.x || {}).b || 0 }, { k: 'crusha', n: '🍇 Fruit Crush · Arcade', v: (l) => (l.x || {}).a || 0 }, { k: 'slc', n: '🍉 Fruity Slice · Classic', v: (l) => (l.z || {}).c || 0 }, { k: 'sla', n: '🍉 Fruity Slice · Arcade', v: (l) => (l.z || {}).a || 0 },
-  { k: 'fly', n: '🍓 Fruity Flight · Classic', v: (l) => (l.f || {}).b || 0 }, { k: 'flya', n: '🍓 Fruity Flight · Arcade', v: (l) => (l.f || {}).a || 0 }, { k: 'dash', n: '🍋 Fruity Dash · Classic', v: (l) => (l.r || {}).b || 0 }, { k: 'dasha', n: '🍋 Fruity Dash · Arcade', v: (l) => (l.r || {}).a || 0 }, { k: 'merge', n: '🍒 Merge a Fruit · Classic', v: (l) => (l.w || {}).b || 0 }, { k: 'mergea', n: '🍒 Merge a Fruit · Arcade', v: (l) => (l.w || {}).a || 0 }, { k: 'snake', n: '🐍 Fruit Snake · Classic', v: (l) => (l.k || {}).b || 0 }, { k: 'snakea', n: '🐍 Fruit Snake · Arcade', v: (l) => (l.k || {}).a || 0 }];
+  { k: 'fly', n: '🍓 Fruity Flight · Classic', v: (l) => (l.f || {}).b || 0 }, { k: 'flya', n: '🍓 Fruity Flight · Arcade', v: (l) => (l.f || {}).a || 0 }, { k: 'dash', n: '🍋 Fruity Dash · Classic', v: (l) => (l.r || {}).b || 0 }, { k: 'dasha', n: '🍋 Fruity Dash · Arcade', v: (l) => (l.r || {}).a || 0 }, { k: 'merge', n: '🍒 Merge a Fruit · Classic', v: (l) => (l.w || {}).b || 0 }, { k: 'mergea', n: '🍒 Merge a Fruit · Arcade', v: (l) => (l.w || {}).a || 0 }, { k: 'snake', n: '🐍 Fruit Snake · Classic', v: (l) => (l.k || {}).b || 0 }, { k: 'snakea', n: '🐍 Fruit Snake · Arcade', v: (l) => (l.k || {}).a || 0 },
+  { k: 'hole', n: '🕳️ Hole Fruit · Classic', v: (l) => (l.hl || {}).b || 0 }, { k: 'holea', n: '🕳️ Hole Fruit · Arcade', v: (l) => (l.hl || {}).a || 0 }, { k: 'tiles', n: '🥝 Fruity Tiles · Classic', v: (l) => (l.tl || {}).b || 0 }, { k: 'tilesa', n: '🥝 Fruity Tiles · Arcade', v: (l) => (l.tl || {}).a || 0 }];
 const lqParse = (k) => { let l = k && k.lq; try { if (typeof l === 'string') l = JSON.parse(l); } catch (e) { l = null; } return l || {}; };
 // the top 3 pupils of each game, kept for good (qr.rec), shown on each game's menu: from every class this device has seen, and the school's list a teacher's device saves
-function recMerge(lists) {
-  const R = store.get('rec', {}); R.g = R.g || {};
+// (p: how many times each class has played each game – the numbers only go up – so the menu can show the most popular games)
+function recMerge(lists, plays) {
+  const R = store.get('rec', {}); R.g = R.g || {}; R.p = R.p || {};
+  for (const [c, o] of Object.entries(plays || {})) { const a = R.p[c] || (R.p[c] = {}); for (const g in o) a[g] = Math.max(a[g] || 0, +o[g] || 0); }
   for (const [g, add] of Object.entries(lists)) {
     const all = [...(R.g[g] || []), ...add].filter((x) => x && x.s > 0 && x.n), by = new Map();
     for (const x of all) { const id = x.n.trim().toLowerCase() + '|' + (x.y || ''); if (!by.has(id) || by.get(id).s < x.s) by.set(id, x); }
@@ -4316,11 +4319,14 @@ function recMerge(lists) {
   R.at = Date.now(); store.set('rec', R); return R;
 }
 function recFrom(classes) {   // classes: [{ name, kids }] → each game's best pupils (not teachers, not hidden groups)
-  const out = {}; for (const G of LGG) out[G.k] = [];
+  const out = {}, plays = {}; for (const G of LGG) out[G.k] = [];
   for (const c of classes) { if (!c || !c.kids || lgEx(c) || lgSaf(c) || c.hid) continue;
-    for (const k of c.kids) { if (k.teacher || !k.name) continue; const l = lqParse(k); for (const G of LGG) { const v = G.v(l); if (v > 0) out[G.k].push({ s: v, n: k.name, y: c.name || '', f: k.fruit || '' }); } } }
-  return recMerge(out);
+    for (const k of c.kids) { if (k.teacher || !k.name) continue; const l = lqParse(k); if (c.id && l.pl) { const P = plays[c.id] || (plays[c.id] = {}); for (const g in l.pl) P[g] = (P[g] || 0) + (+l.pl[g] || 0); } for (const G of LGG) { const v = G.v(l); if (v > 0) out[G.k].push({ s: v, n: k.name, y: c.name || '', f: k.fruit || '' }); } } }
+  return recMerge(out, plays);
 }
+// Hole Fruit (hole/) and Fruity Tiles (tiles/): the best Classic and Arcade scores ever
+function bOwn(key) { let F = {}; try { F = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) {} return { b: F.best || 0, a: F.bestA || 0 }; }
+function plOwn() { const o = {}; for (const [g, n] of Object.entries(store.get('pl', {}) || {})) if (+n > 0) o[g] = +n; return o; }   // how many times each game was played on this device
 // Merge a Fruit (merge/): the best score ever
 // Fruit Snake (snake/): the longest snake ever
 function snOwn() { let F = {}; try { F = JSON.parse(localStorage.getItem('qr.sn') || '{}') || {}; } catch (e) {} return { b: F.best || 0, a: F.bestA || 0 }; }
@@ -4355,14 +4361,16 @@ function dvSum(dv) {
   const m = monKey(), w = wkKey(), pw = wkKey(1), E = Object.values(dv);
   const S = { m, mem: 0, rd: 0, w, wrd: 0, wmem: 0, pw, pwrd: 0, pwmem: 0, up: Date.now() }, F = { fm: m, f30: 0, f60: 0, f120: 0 }, Q = { wqd: 0, wbr: 0, pwqd: 0, pwbr: 0 };
   const wk = (e, X, f, pf) => e.w === X ? (e[f] || 0) : e.pw === X ? (e[pf] || 0) : 0;
-  const lq = { p: 0, ps: new Set(), bs: {}, s: { ar: { p: 0, n: 0, t: 0, b: 0 }, is: { p: 0, n: 0, t: 0, b: 0 } }, d: {}, g: { p: 0, m, b: {} }, f: { b: 0 }, r: { b: 0 }, z: { c: 0, a: 0 }, x: { b: 0 }, w: { b: 0 } }, tm = { m, mo: { q: 0, qd: 0, br: 0, ar: 0, is: 0 }, all: { q: 0, qd: 0, br: 0, ar: 0, is: 0 } }, bw = { ar: 0, is: 0 };
+  const lq = { p: 0, ps: new Set(), bs: {}, s: { ar: { p: 0, n: 0, t: 0, b: 0 }, is: { p: 0, n: 0, t: 0, b: 0 } }, d: {}, g: { p: 0, m, b: {} }, f: { b: 0 }, r: { b: 0 }, z: { c: 0, a: 0 }, x: { b: 0 }, w: { b: 0 }, pl: {} }, tm = { m, mo: { q: 0, qd: 0, br: 0, ar: 0, is: 0 }, all: { q: 0, qd: 0, br: 0, ar: 0, is: 0 } }, bw = { ar: 0, is: 0 };
   for (const e of E) {
     if (e.m === m) { S.mem += e.mem || 0; S.rd += e.rd || 0; }
     S.wrd += wk(e, w, 'wrd', 'pwrd'); S.wmem += wk(e, w, 'wmem', 'pwmem'); S.pwrd += wk(e, pw, 'wrd', 'pwrd'); S.pwmem += wk(e, pw, 'wmem', 'pwmem');
     Q.wqd += wk(e, w, 'wqd', 'pwqd'); Q.wbr += wk(e, w, 'wbr', 'pwbr'); Q.pwqd += wk(e, pw, 'wqd', 'pwqd'); Q.pwbr += wk(e, pw, 'wbr', 'pwbr');
     if (e.fm === m) { F.f30 += e.f30 || 0; F.f60 += e.f60 || 0; F.f120 += e.f120 || 0; }
     const l = e.lq || {}; lq.p += l.p || 0; (l.ps || []).forEach((x) => lq.ps.add(x)); for (const [id, v] of Object.entries(l.bs || {})) lq.bs[id] = Math.max(lq.bs[id] || 0, v || 0);
-    { const f = l.f || {}; lq.f.b = Math.max(lq.f.b, f.b || 0); const r = l.r || {}; lq.r.b = Math.max(lq.r.b, r.b || 0); const z = l.z || {}; lq.z.c = Math.max(lq.z.c, z.c || 0); lq.z.a = Math.max(lq.z.a, z.a || 0); const x = l.x || {}; lq.x.b = Math.max(lq.x.b, x.b || 0); const w2 = l.w || {}; lq.w.b = Math.max(lq.w.b, w2.b || 0); }   // Fruity Flight: the best on any device, never reset
+    { const f = l.f || {}; lq.f.b = Math.max(lq.f.b, f.b || 0); const r = l.r || {}; lq.r.b = Math.max(lq.r.b, r.b || 0); const z = l.z || {}; lq.z.c = Math.max(lq.z.c, z.c || 0); lq.z.a = Math.max(lq.z.a, z.a || 0); const x = l.x || {}; lq.x.b = Math.max(lq.x.b, x.b || 0); const w2 = l.w || {}; lq.w.b = Math.max(lq.w.b, w2.b || 0);
+      for (const [q, h] of [['f', 'a'], ['r', 'a'], ['x', 'a'], ['w', 'a'], ['k', 'b'], ['k', 'a'], ['hl', 'b'], ['hl', 'a'], ['tl', 'b'], ['tl', 'a']]) { const o = lq[q] || (lq[q] = {}); o[h] = Math.max(o[h] || 0, (l[q] || {})[h] || 0); }   // the Arcade bests and the newer games too
+      for (const [q, n] of Object.entries(l.pl || {})) lq.pl[q] = (lq.pl[q] || 0) + (+n || 0); }   // Fruity Flight: the best on any device, never reset
     { const g = l.g || {}; lq.g.p += g.p || 0; for (const [k, v] of Object.entries(g.b || {})) lq.g.b[k] = Math.max(lq.g.b[k] || 0, v || 0); }   // games: right answers add up, best scores are the best on any device
     for (const [id, v] of Object.entries(l.d || {})) lq.d[id] = lq.d[id] ? Math.min(lq.d[id], v) : v;   // a duaa passed on any of the pupil's devices, first day it was passed
     for (const k of ['ar', 'is']) { const a = (l.s || {})[k] || {}; lq.s[k].p += a.p || 0; lq.s[k].t += a.t || 0; bw[k] += (a.b || 0) * (a.t || 0); }
@@ -4860,7 +4868,7 @@ async function schFetch(k, sid, want = {}) {
   if (want.kids && (!S.kat || now - S.kat > LG_KIDS_TTL || want.force || S.cls.some((c) => !c.kids))) {
     await Promise.all(S.cls.map(async (c) => { try { c.kids = await fsList(k, `/classes/${c.id}/students`); } catch (e) { c.kids = c.kids || []; } }));
     S.kat = now;
-    try { const R = recFrom(S.cls), js = JSON.stringify({ g: R.g });
+    try { const R = recFrom(S.cls), js = JSON.stringify({ g: R.g, p: R.p });
       if (k === 'tch' && lgTch() && S.sch && S.sch.rec !== js) { await fsPatch('tch', `/schools/${sid}`, { rec: js }).then(() => { S.sch.rec = js; }).catch(() => {}); } } catch (e) {}
   }
   return S;
@@ -4916,11 +4924,11 @@ async function lgFetch(force) {
   if (C0 && C0.c && C0.cid === CLS.cid && Date.now() - (C0.at || 0) < (force ? 2 : 10) * 60000) return C0;   // Refresh: at most every 2 minutes   // looked in the last 10 minutes: no need to read the whole class again
   await clsPush(true);
   const c = fsO(await fsReq('kid', 'GET', `/classes/${CLS.cid}`)), kids = await fsList('kid', `/classes/${CLS.cid}/students`);
-  const L = { cid: CLS.cid, c, kids, at: Date.now() }; try { recFrom([{ ...c, kids }]); } catch (e) {}
+  const L = { cid: CLS.cid, c, kids, at: Date.now() }; try { recFrom([{ ...c, id: CLS.cid, kids }]); } catch (e) {}
   if (c.school) {
     const S = C0 && C0.S && C0.S.sid === c.school ? C0.S : { k: 'kid', sid: c.school };
     if (force) { S.at = 0; S.kat = 0; }
-    try { if (!S.sch || Date.now() - (S.lat || 0) > 864e5) { S.sch = fsO(await fsReq('kid', 'GET', `/schools/${c.school}`)); S.lat = Date.now(); } setLook(S.sch, c.teacher); if (S.sch && S.sch.rec) { try { recMerge(JSON.parse(S.sch.rec).g || {}); } catch (e) {} } } catch (e) {}   // name and logo: once a day; the madrasah league loads when it is opened
+    try { if (!S.sch || Date.now() - (S.lat || 0) > 864e5) { S.sch = fsO(await fsReq('kid', 'GET', `/schools/${c.school}`)); S.lat = Date.now(); } setLook(S.sch, c.teacher); if (S.sch && S.sch.rec) { try { const jr = JSON.parse(S.sch.rec); recMerge(jr.g || {}, jr.p); } catch (e) {} } } catch (e) {}   // name and logo: once a day; the madrasah league loads when it is opened
     L.S = S;
   }
   store.set('lgCache', L); if (c.name && c.name !== CLS.cname) { CLS.cname = c.name; store.set('cls', CLS); } return L;

@@ -145,8 +145,8 @@ function startLevel(l) {
   hud(); audioStart(); AC?.resume?.();
   texts.push({ x: W / 2, y: GY + S * ROWS * 0.45, s: mode === 'a' ? `⚡ Arcade · 90 seconds · target ${target}` : `Level ${l} · target ${target}`, t: 0, banner: 1 });
 }
-function startRun(l) { mode = 'c'; score = 0; startLevel(l); }
-function startArcade() { mode = 'a'; score = 0; aT = 90; startLevel(1); }
+function startRun(l) { mode = 'c'; score = 0; if (BREAK.left() > 0) BREAK.play('crush'); startLevel(l); }
+function startArcade() { mode = 'a'; score = 0; aT = 90; if (BREAK.left() > 0) BREAK.play('crush'); startLevel(1); }
 
 /* ---------- finding matches ---------- */
 function runs() {

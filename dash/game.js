@@ -113,7 +113,7 @@ const placeAt = (d) => { const n = route.length || 1, i = Math.floor(d / LEG); r
 const blend = (d) => { const n = route.length || 1, i = Math.floor(d / LEG), u = (d - i * LEG) / LEG, a = route[((i % n) + n) % n] || PLACES[0], b = route[(((i + 1) % n) + n) % n] || PLACES[0]; return { a, b, t: clamp((u - 0.9) / 0.1, 0, 1) }; };
 
 function startRun(m) {
-  if (lockCheck()) return; mode = m === 'a' ? 'a' : 'c'; aT = 90;
+  if (lockCheck()) return; BREAK.play('dash'); mode = m === 'a' ? 'a' : 'c'; aT = 90;
   route = PLACES.filter((p) => SAVE.own.place.includes(p.id));
   t = 0; dist = 0; speed = 14; runT = 0; stars = 0; hearts = 3 + pupLv('heart'); inv = 0; shake = 0; act = {};
   pl = { lane: 0, x: 0, h: 0, vh: 0, slide: 0, step: 0, floor: 0 }; camX = 0; camH = 0; obs = []; items = []; side = []; parts = []; floats = []; lastPlace = '';

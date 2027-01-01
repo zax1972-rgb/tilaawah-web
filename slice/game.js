@@ -77,7 +77,7 @@ let objs = [], halves = [], splats = [], drops = [], pops = [], trail = [], comb
 const G = () => H * 1.35;   // gravity (pixels per second²) so throws feel the same on any screen
 
 function startGame(m) {
-  if (lockCheck()) return;
+  if (lockCheck()) return; BREAK.play('slc');
   mode = m; t = 0; gameT = 0; score = 0; lives = 3; timeLeft = 60; slow = 0; frenzy = 0; dbl = 0; nextWave = 0.8; shake = 0; flash = 0;
   objs = []; halves = []; splats = []; drops = []; pops = []; trail = []; combo = []; sliced = 0; best = 0;
   state = 'play'; ['sStart', 'sEnd', 'sShop', 'sPause'].forEach((id) => ($(id).hidden = true)); $('hud').hidden = false;

@@ -59,7 +59,9 @@ body.lk .g .hd i{display:none}
     { h: '../fruity/index.html', n: 'Fruity Flight', e: '🍓', c: 'linear-gradient(120deg,#1c7ed6,#15aabf)', d: 'Fly your fruit with a cape', k: [['fly', () => J('qr.ff').best || 0, 'Classic'], ['flya', () => J('qr.ff').bestA || 0, 'Arcade']] },
     { h: '../dash/index.html', n: 'Fruity Dash', e: 'DASH', c: 'linear-gradient(120deg,#2f9e44,#94d82d)', d: 'Run round the school', k: [['dash', () => J('qr.fd').best || 0, 'Classic'], ['dasha', () => J('qr.fd').bestA || 0, 'Arcade']] },
     { h: '../merge/index.html', n: 'Merge a Fruit', e: '🍒', c: 'linear-gradient(120deg,#c2255c,#f06595)', d: 'Two the same make a bigger fruit', k: [['merge', () => J('qr.mf').best || 0, 'Classic'], ['mergea', () => J('qr.mf').bestA || 0, 'Arcade']] },
-    { h: '../snake/index.html', n: 'Fruit Snake', e: '🐍', c: 'linear-gradient(120deg,#087f5b,#20c997)', d: 'Grow the longest snake', k: [['snake', () => J('qr.sn').best || 0, 'Classic'], ['snakea', () => J('qr.sn').bestA || 0, 'Arcade']] }];
+    { h: '../snake/index.html', n: 'Fruit Snake', e: '🐍', c: 'linear-gradient(120deg,#087f5b,#20c997)', d: 'Grow the longest snake', k: [['snake', () => J('qr.sn').best || 0, 'Classic'], ['snakea', () => J('qr.sn').bestA || 0, 'Arcade']] },
+    { h: '../hole/index.html', n: 'Hole Fruit', e: '🕳️', c: 'linear-gradient(120deg,#6b3e1d,#c77b30)', d: 'Swallow fruit, not rubbish', k: [['hole', () => J('qr.hl').best || 0, 'Classic'], ['holea', () => J('qr.hl').bestA || 0, 'Arcade']] },
+    { h: '../tiles/index.html', n: 'Fruity Tiles', e: '🥝', c: 'linear-gradient(120deg,#d9480f,#ffa94d)', d: 'Match three tiles, clear the board', k: [['tiles', () => J('qr.ft').best || 0, 'Classic'], ['tilesa', () => J('qr.ft').bestA || 0, 'Arcade']] }];
   const B = window.BREAK, $ = (id) => document.getElementById(id);
   $('back').onclick = () => { location.href = '../index.html'; };
   function fill() {
@@ -70,7 +72,7 @@ body.lk .g .hd i{display:none}
     $('sub').textContent = B.EIDDAY ? 'Eid Mubaarak! Every game is open today – play as long as you like.' : !cls ? 'The games are for pupils in a class. Join your class in SchoolTilaawah first – your teacher gives you the class code.' : open ? 'Well done for reading! Pick any game – your break time is shared between them all.' : nx ? "Read the Qaaidah, the Bridge or the Qur'an to unlock break time. Read " + Math.ceil(nx.need / 60) + ' more minute' + (Math.ceil(nx.need / 60) === 1 ? '' : 's') + ' for ' + nx.mins + ' minutes of play.' : "You have used all of today's break time – well done for all your reading!";
     $('lad').innerHTML = fr ? '' : B.STEPS.map(([n, g]) => { const ok = rd >= n, isN = nx && nx.at === n; return `<span class="${ok ? 'ok' : isN ? 'nx' : ''}">${ok ? '✓ ' : ''}${n >= 3600 ? n / 3600 + (n === 3600 ? ' hour' : ' hours') : n / 60 + ' min'}<small>reading → ${g / 60} min play</small></span>`; }).join('');
     $('lad').hidden = fr;
-    $('grid').innerHTML = G.map((g) => `<a class="g" href="${g.h}"><div class="hd" style="--c:${g.c}"><b class="chB">${B.champ(g.k[0][0], g.k[0][1](), 46, G.indexOf(g))}</b><span>${B.gameTitle(g.k[0][0], false, true)}<small>${g.d}</small></span><i>Play ▸</i></div><div class="tp">${g.k.map(([k, mine, t]) => B.top3Html(k, mine(), t)).join('')}</div></a>`).join('');
+    const rank = B.popular().map((x) => x[0]); $('grid').innerHTML = G.slice().sort((a, b) => rank.indexOf(a.k[0][0]) - rank.indexOf(b.k[0][0])).map((g) => `<a class="g" href="${g.h}"><div class="hd" style="--c:${g.c}"><b class="chB">${B.champ(g.k[0][0], g.k[0][1](), 46, G.indexOf(g))}</b><span>${B.gameTitle(g.k[0][0], false, true)}<small>${g.d}</small></span><i>Play ▸</i></div><div class="tp">${g.k.map(([k, mine, t]) => B.top3Html(k, mine(), t)).join('')}</div></a>`).join('');
   }
   fill(); document.querySelector('.grid').classList.add('pop');
   setInterval(fill, 5000); addEventListener('pageshow', fill);

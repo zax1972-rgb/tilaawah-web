@@ -69,7 +69,7 @@ const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart
 const pickDrop = () => Math.floor(Math.random() * Math.random() * 5.2);   // small fruits come more often
 function newHeld() { held = { lv: next, sc: 0 }; next = pickDrop(); drawNext(); }
 function startGame(m) {
-  if (lockCheck()) return; mode = m === 'a' ? 'a' : 'c'; aT = 120; $('hArc').hidden = mode !== 'a';
+  if (lockCheck()) return; BREAK.play('merge'); mode = m === 'a' ? 'a' : 'c'; aT = 120; $('hArc').hidden = mode !== 'a';
   fruits = []; parts = []; texts = []; rings = []; splats = []; score = 0; over = 0; danger = 0; combo = 0; cool = 0; t = 0; next = pickDrop(); newHeld(); aimX = BX + BW / 2;
   state = 'play'; ['sStart', 'sEnd', 'sPause'].forEach((id) => ($(id).hidden = true)); $('hud').hidden = false; hud(); audioStart(); AC?.resume?.();
 }

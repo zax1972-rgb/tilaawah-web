@@ -9,7 +9,7 @@
   if (!SY.apiKey || !SY.projectId) { const b = document.getElementById('syncBox'); if (b) b.hidden = true; boot(); return; }
 
   // what is kept per device rather than synced
-  const LOCAL = new Set(['fbS', 'cls', 'tchName', 'fbTest', 'init', 'gpuBad', 'oneCore', 'modelOnce', 'scanFirst', 'imports', 'rtimer', 'ptab', 'ptabM', 'tfSz', 'tjSz', 'page', 'ptr', 'voice', 'lgCache', 'tchIn', 'tchSch', 'clsAt', 'tchSig']);   // (the school's own sign-in and caches stay on each device)
+  const LOCAL = new Set(['fbS', 'cls', 'tchName', 'fbTest', 'init', 'gpuBad', 'oneCore', 'modelOnce', 'scanFirst', 'imports', 'rtimer', 'ptab', 'ptabM', 'tfSz', 'tjSz', 'page', 'ptr', 'voice', 'lgCache', 'tchIn', 'tchSch', 'clsAt', 'tchSig', 'pl']);   // (the school's own sign-in and caches stay on each device)
   const synced = (k) => k.startsWith('qr.') && !LOCAL.has(k.slice(3));
   const M = (() => { try { return JSON.parse(localStorage.getItem('qrsync') || '{}'); } catch (e) { return {}; } })();
   M.t = M.t || {}; M.p = M.p || {};

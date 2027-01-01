@@ -67,7 +67,7 @@ const randIn = (rr) => { const a = rnd(0, 6.283), d = Math.sqrt(Math.random()) *
 function addFruit(x, y, v = 1, k) { fruits.push({ x, y, v, k: k || FK[Math.floor(Math.random() * FK.length)], ph: Math.random() * 6, born: t, sz: v > 1 ? 1 + Math.min(1.2, (v - 1) * 0.25) : 1 }); }
 function spawnBot() { let x, y, tries = 0; do { [x, y] = randIn(R - 200); tries++; } while (tries < 30 && snakes.some((s) => !s.dead && Math.hypot(s.x - x, s.y - y) < 400)); const b = mkSnake(x, y, true, NAMES[Math.floor(Math.random() * NAMES.length)], SKINS[Math.floor(Math.random() * SKINS.length)]); b.m = rnd(8, 60); snakes.push(b); }
 function startGame(m) {
-  if (lockCheck()) return; mode = m === 'a' ? 'a' : 'c'; aT = 120; pts = 0; $('hArc').hidden = mode !== 'a';
+  if (lockCheck()) return; BREAK.play('snake'); mode = m === 'a' ? 'a' : 'c'; aT = 120; pts = 0; $('hArc').hidden = mode !== 'a';
   snakes = []; fruits = []; parts = []; texts = []; t = 0; boost = false;
   const mySkin = MYFRUIT && COL[MYFRUIT] ? [COL[MYFRUIT], shade(COL[MYFRUIT], 0.7)] : SKINS[0];
   me = mkSnake(0, 0, false, 'You', mySkin); me.safe = 3; snakes.push(me);   // a few safe seconds at the start

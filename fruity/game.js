@@ -169,7 +169,7 @@ let mode = 'c', aT = 0;   // Classic = fly until your energy runs out · Arcade 
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 function arcHud() { const e = $('hArc'); e.hidden = mode !== 'a'; e.textContent = '⏱ ' + mmss(Math.max(0, aT)); e.classList.toggle('low', aT < 15); document.querySelector('#hud .en').hidden = mode === 'a'; }
 function startFlight(m) {
-  if (playLeft() <= 0) return lockCheck(); mode = m === 'a' ? 'a' : 'c'; aT = 90; arcHud();
+  if (playLeft() <= 0) return lockCheck(); BREAK.play('fly'); mode = m === 'a' ? 'a' : 'c'; aT = 90; arcHud();
   route = PLACES.filter((p) => SAVE.own.place.includes(p.id));
   cam = 0; t = 0; flight = 0; stk = 0; stkShow(); items = []; obs = []; parts = []; lastPlace = ''; energy = maxE(); hurt = 0; shake = 0; speed = 150 * S; endT = 0; flyT = 0; act = {}; sizeMul = 1; leaves = []; devils = []; bombs = []; floats = []; bombCd = 0; nextDevil = W * 0.8; nextFire = W * 5;
   $('bBomb').hidden = false;
