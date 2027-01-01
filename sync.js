@@ -21,8 +21,9 @@
   // a pupil using a shared device (the school app's brother/sister swap) never syncs into the grown-up's account
   const kidNow = () => school && (J(localStorage.getItem('qr.opt'), {}) || {}).role === 'student';
   if (!M.dev) { M.dev = Math.random().toString(36).slice(2, 10); saveM(); }   // this device, for its own share of each day's reading
-  Storage.prototype.setItem = function (k, v) { if (k === 'qr.log' && this === localStorage && !applying && !kidNow()) { try { const o = localStorage.getItem(k); ownCount(o, v); v = ownStamp(o, v); } catch (e) {} } rawSet.call(this, k, v); if (this === localStorage && !applying && synced(k) && !kidNow()) { M.t[k.slice(3)] = Date.now(); saveM(); soon(); } };
-  Storage.prototype.removeItem = function (k) { rawRemove.call(this, k); if (this === localStorage && !applying && synced(k)) { M.t[k.slice(3)] = Date.now(); saveM(); soon(); } };
+  Storage.prototype.setItem = function (k, v) { if (window.__qrSwap) return rawSet.call(this, k, v);   // a different person's things being put back: not new reading
+    if (k === 'qr.log' && this === localStorage && !applying && !kidNow()) { try { const o = localStorage.getItem(k); ownCount(o, v); v = ownStamp(o, v); } catch (e) {} } rawSet.call(this, k, v); if (this === localStorage && !applying && synced(k) && !kidNow()) { M.t[k.slice(3)] = Date.now(); saveM(); soon(); } };
+  Storage.prototype.removeItem = function (k) { rawRemove.call(this, k); if (window.__qrSwap) return; if (this === localStorage && !applying && synced(k)) { M.t[k.slice(3)] = Date.now(); saveM(); soon(); } };
 
   async function post(url, body, form) {
     let r; try { r = await fetch(url, { method: 'POST', headers: { 'Content-Type': form ? 'application/x-www-form-urlencoded' : 'application/json' }, body: form ? body : JSON.stringify(body) }); }
@@ -190,6 +191,7 @@
     if (ch) { render('Your data from your other devices is here — reopening…'); if (note) note('Your data from your other devices is here — reopening…'); setTimeout(() => location.reload(), 1500); }
     return ch;
   }
+  window.qhSyncOff = () => { if (!M.s) return; delete M.s; M.p = {}; M.h = {}; M.own = {}; saveM(); };   // the teacher signed out on a shared device
   window.qhSyncWith = async (email, pw, note) => {   // called after a teacher signs in
     email = String(email || '').trim(); if (!email || !pw || (M.s && String(M.s.email || '').toLowerCase() === email.toLowerCase())) return false;
     try { return await startWith(await withLogin(email, pw, true), note); } catch (e) { if (note) note('Sync: ' + e.message); return false; }

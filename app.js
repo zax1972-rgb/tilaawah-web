@@ -2421,7 +2421,7 @@ function renderRail() {
 // ---------- progress / log ----------
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 let log = store.get('log', {});
-if (localStorage.getItem('qrsync.test')) window.__log = () => log;   // the sync test only          // { 'YYYY-MM-DD': { t: seconds, v: [verse ids] } }
+if (localStorage.getItem('qrsync.test')) { window.__log = () => log; setTimeout(() => { window.__p = { tchOut, tchPerson, clsJoined, meNow }; }); }   // the tests only          // { 'YYYY-MM-DD': { t: seconds, v: [verse ids] } }
 const day = () => (log[today()] ||= { t: 0, v: [] });
 // the minutes of the day in which there was reading (mn), so reading done on two devices at the same time is counted once
 function markMin(d) { const n = new Date(), mi = n.getHours() * 60 + n.getMinutes(); d.mn = d.mn || []; if (d.mn[d.mn.length - 1] !== mi && !d.mn.includes(mi)) d.mn.push(mi); }
@@ -4520,10 +4520,17 @@ async function clsScan() {
   } catch (e) { scanStop(); const m = d.querySelector('#scanMsg'); if (m) m.textContent = /Permission|NotAllowed/i.test(e.name + e.message) ? 'The camera is not allowed — allow it, or type the code instead.' : 'The camera could not start — type the code instead.'; }
 }
 async function clsJoined(cid, c, k) {
+  if (personTo(sibKey(cid, k.id))) {   // someone else was using this device: their reading is put away, this pupil's comes back
+    let C = {}; try { C = JSON.parse(localStorage.getItem('qr.cls') || '{}') || {}; } catch (e) {}
+    C = { ...C, cid, sid: k.id, name: k.name, cname: c.name, teacher: c.teacher || '', sig: '', mdAt: 0 };
+    const o = { ...store.get('opt', {}), role: 'student', student: k.name };
+    try { localStorage.setItem('qr.cls', JSON.stringify(C)); localStorage.setItem('qr.opt', JSON.stringify(o)); sessionStorage.setItem('qr.sibHi', k.name); } catch (e) {}
+    setTimeout(() => location.reload(), 300); return;
+  }
   Object.assign(CLS, { cid, sid: k.id, name: k.name, cname: c.name, teacher: c.teacher || '', sig: '', mdAt: 0 }); store.set('cls', CLS);
   opt.role = 'student'; store.set('opt', opt); roleUi();
   if (c.school) { try { setLook(fsO(await fsReq('kid', 'GET', `/schools/${c.school}`)), c.teacher); } catch (e) {} } else setLook(null);
-  if (!(opt.student || '').trim()) { opt.student = k.name; store.set('opt', opt); const i = $('#optStudent'); if (i) i.value = k.name; }
+  opt.student = k.name; store.set('opt', opt); { const i = $('#optStudent'); if (i) i.value = k.name; }   // the pupil's own name (never the last person's)
   clsDlgClose(); clsRender(); clsPush(true); toast(`Welcome to ${c.name}, ${k.name}!`, 3500);
 }
 // ---- brothers and sisters sharing one device ----
@@ -4547,6 +4554,26 @@ async function sibPinReminder() {   // the teacher tapped "Remind" in Fruitful D
 }
 const sibKey = (c, s) => `qs.sib.${c}.${s}`;
 const sibKeyT = (e) => `qs.sib.T.${String(e || '').toLowerCase()}`;
+// Whose reading, settings and place are on this device now. Signing in as someone else (a teacher, or a pupil joining with their
+// class code) puts the last person's things away and brings out this person's, so a parent and child on one computer never mix.
+function meNow() { let k = ''; try { k = JSON.parse(localStorage.getItem('qs.me') || '""'); } catch (e) {}
+  if (k) return k; if (opt.role === 'teacher' && FBS.tch && FBS.tch.email) return sibKeyT(FBS.tch.email); if (CLS.cid && CLS.sid) return sibKey(CLS.cid, CLS.sid); return 'qs.sib.U'; }
+function meSet(k) { try { localStorage.setItem('qs.me', JSON.stringify(k)); } catch (e) {} }
+function personTo(to) {   // true when the device changed person (the page is then reloaded)
+  const from = meNow(); if (!to || to === from) { meSet(to || from); return false; }
+  try { store.set('log', log); } catch (e) {}
+  window.__qrSwap = true;
+  try {
+    const mine = {}, keys = [];
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('qr.') && !SIB_KEEP.has(k.slice(3))) { mine[k] = localStorage.getItem(k); keys.push(k); } }
+    try { localStorage.setItem(from, JSON.stringify(mine)); } catch (e) { toast('This device is too full to keep two people apart.', 5000); return false; }
+    keys.forEach((k) => localStorage.removeItem(k));
+    let back = {}; try { back = JSON.parse(localStorage.getItem(to) || '{}') || {}; } catch (e) {}
+    for (const k in back) try { localStorage.setItem(k, back[k]); } catch (e) {}
+    localStorage.removeItem(to); meSet(to);
+  } finally { window.__qrSwap = false; }
+  window.SIB_LOCK = true; return true;
+}
 function sibSwap(to, cname, teacher, school) {
   try { store.set('log', log); } catch (e) {}   // today's reading so far, saved first
   // 1. put this child's things away (stops if the device is full, so nothing is lost)
@@ -4565,6 +4592,7 @@ function sibSwap(to, cname, teacher, school) {
   if (c.cid !== to.c || c.sid !== to.s) c = { cid: to.c, sid: to.s, name: to.n, cname: cname || to.cn || '', teacher: teacher || '', school: school || '', sig: '', mdAt: 0 };
   try { localStorage.setItem('qr.cls', JSON.stringify(c)); localStorage.setItem('qr.pinOk', JSON.stringify(to.c + to.s)); } catch (e) {}
   opt.role = 'student'; opt.student = c.name || to.n; try { localStorage.setItem('qr.opt', JSON.stringify(opt)); } catch (e) {}
+  meSet(sibKey(to.c, to.s));
   window.SIB_LOCK = true;   // from now on this page saves nothing (it is reloaded for the other child straight away)
   return true;
 }
@@ -4655,6 +4683,7 @@ function sibSwapTeacher(to, fam) {
   localStorage.removeItem(tk);
   try { localStorage.setItem('qr.tfam', JSON.stringify(fam)); localStorage.setItem('qr.tfamMe', JSON.stringify(String(to.e).toLowerCase())); } catch (e) {}
   opt.role = 'teacher'; opt.student = ''; try { localStorage.setItem('qr.opt', JSON.stringify(opt)); } catch (e) {}   // the child's name never stays with the teacher
+  meSet(sibKeyT(to.e));
   window.SIB_LOCK = true; return true;
 }
 // a teacher's family list also comes from their /staff record (written by Fruitful Deeds)
@@ -5364,6 +5393,7 @@ async function tchRender() {
           try { await fbPost(`${FB.auth}/accounts:sendOobCode?key=${FB.apiKey}`, { requestType: 'VERIFY_EMAIL', idToken: j.idToken }); } catch (e) {}
         } else fbKeep('tch', j);
         if (window.mineOpts) mineOpts();
+        if (tchPerson(em(), pw())) return;
         if (window.qhSyncWith) window.qhSyncWith(em(), pw(), (m) => toast(m, 5000));   // the same email and password also sync this teacher's devices
         clsRender(); tchRender(); return;
       }
@@ -5491,7 +5521,20 @@ async function tchNameSet(n) {
   n = String(n || '').trim().replace(/\s+/g, ' ').slice(0, 40); store.set('tchName', n);
   for (const t of tchIn()) await fsPatch('tch', `/classes/${t.cid}/students/${t.sid}`, { name: n || 'Teacher' }, 1).catch((e) => { if (e.code !== 404) throw e; });
 }
-function tchOut() { delete FBS.tch; store.set('fbS', FBS); TC = { cls: [], cur: null, kids: [] }; clsRender(); tchRender(); if (window.mineOpts) mineOpts(); }
+function tchOut() {
+  const e = (FBS.tch && FBS.tch.email) || ''; delete FBS.tch; store.set('fbS', FBS); TC = { cls: [], cur: null, kids: [] };
+  // a teacher signing out puts their reading away (it comes back when they sign in again) and stops syncing on this device
+  if (e && opt.role === 'teacher') { if (window.qhSyncOff) window.qhSyncOff(); meSet(sibKeyT(e));
+    if (personTo('qs.sib.U')) { const o = { ...store.get('opt', {}), role: '', student: '' }; try { localStorage.setItem('qr.opt', JSON.stringify(o)); } catch (er) {} toast('Signed out. Your reading is kept for when you sign in again.', 2500); setTimeout(() => location.reload(), 900); return; } }
+  clsRender(); tchRender(); if (window.mineOpts) mineOpts();
+}
+function tchPerson(email, pw) {   // a teacher signed in on a device someone else was using: bring out their things
+  if (!personTo(sibKeyT(email))) return false;
+  opt.role = 'teacher'; opt.student = ''; try { localStorage.setItem('qr.opt', JSON.stringify(opt)); } catch (e) {}
+  const go = () => location.reload();
+  if (window.qhSyncWith) Promise.race([Promise.resolve(window.qhSyncWith(email, pw, () => {})), new Promise((r) => setTimeout(r, 8000))]).then(go, go); else go();
+  toast('Welcome back — opening your own reading…', 3000); return true;
+}
 // This app is for Noor ul Islam only: no new madrasahs can be set up. A new teacher joins it with its code.
 const NOOR_NAME = 'Noor Ul Islam Primary School', isNoorSch = (x) => !!x && /noor\s*ul\s*islam/i.test(x.name || ''), NOOR_DOMAIN = 'noorulislam.org.uk', NOOR_MAIL = (e) => /@noorulislam\.org\.uk$/i.test(String(e || '').trim());
 async function tchStaffOk(b) {
