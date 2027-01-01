@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading time on this device</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #f4f1e8; color: #1d2b22; margin: 0; padding: 18px; }
+  main { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 22px; color: #0b2350; margin: 4px 0 6px; }
+  p.note { color: #555; font-size: 14px; line-height: 1.45; }
+  .who { background: #fff; border-radius: 14px; padding: 12px 14px; margin: 12px 0; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .who h2 { font-size: 17px; margin: 0 0 6px; }
+  .who h2 small { color: #777; font-weight: 500; }
+  .now { border: 2px solid #1f7a4d; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td { padding: 6px 4px; border-top: 1px solid #eee; vertical-align: middle; }
+  td.m { font-weight: 700; white-space: nowrap; }
+  select, button { font: inherit; font-size: 13px; padding: 5px 8px; border-radius: 8px; border: 1px solid #bbb; background: #fff; }
+  button { background: #0b2350; color: #fff; border: 0; cursor: pointer; }
+  .empty { color: #888; font-size: 14px; }
+  .done { background: #e7f6ec; color: #1f7a4d; padding: 10px 12px; border-radius: 10px; margin: 10px 0; font-weight: 600; }
+  a.back { display: inline-block; margin-top: 14px; color: #0b2350; font-weight: 700; }
+</style>
+</head>
+<body>
+<main>
+  <h1>📖 Reading time on this device</h1>
+  <p class="note">Everyone who has used SchoolTilaawah on this device has their own reading log here. If some reading went to the wrong person (for example a parent and child sharing one computer), move that day to the right person. Only this device is changed. The person using the app now is marked <b>“using the app now”</b>; their reading syncs to their other devices the next time the app is opened.</p>
+  <div id="msg"></div>
+  <div id="list"></div>
+  <a class="back" href="./">← Back to SchoolTilaawah</a>
+</main>
+<script>
+(function () {
+  var LF = ['t', 'qd', 'br', 'qg', 'ar', 'is'];
+  function J(s, d) { try { var v = JSON.parse(s); return v == null ? d : v; } catch (e) { return d; } }
+  function nowKey() {
+    var k = J(localStorage.getItem('qs.me'), '');
+    if (k) return k;
+    var o = J(localStorage.getItem('qr.opt'), {}) || {}, f = J(localStorage.getItem('qr.fbS'), {}) || {}, c = J(localStorage.getItem('qr.cls'), {}) || {};
+    if (o.role === 'teacher' && f.tch && f.tch.email) return 'qs.sib.T.' + String(f.tch.email).toLowerCase();
+    if (c.cid && c.sid) return 'qs.sib.' + c.cid + '.' + c.sid;
+    return 'qs.sib.U';
+  }
+  function nameOf(key, get) {
+    var o = J(get('qr.opt'), {}) || {}, c = J(get('qr.cls'), {}) || {}, tn = J(get('qr.tchName'), '');
+    if (key.indexOf('qs.sib.T.') === 0) return { n: tn || key.slice(9), d: 'teacher · ' + key.slice(9) };
+    if (key === 'qs.sib.U') return { n: 'Signed out / ordinary user', d: '' };
+    return { n: c.name || o.student || 'A pupil', d: c.cname ? 'pupil · ' + c.cname : 'pupil' };
+  }
+  // every person: { key, now, get(k), log, save(log) }
+  function people() {
+    var me = nowKey(), out = [];
+    out.push({ key: me, now: true, get: function (k) { return localStorage.getItem(k); }, log: J(localStorage.getItem('qr.log'), {}) || {},
+      save: function (L) { localStorage.setItem('qr.log', JSON.stringify(L)); } });
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i); if (!k || k.indexOf('qs.sib.') !== 0 || k === me) continue;
+      (function (k) { var box = J(localStorage.getItem(k), {}) || {};
+        out.push({ key: k, now: false, get: function (x) { return box[x] == null ? null : box[x]; }, log: J(box['qr.log'], {}) || {},
+          save: function (L) { box['qr.log'] = JSON.stringify(L); localStorage.setItem(k, JSON.stringify(box)); } }); })(k);
+    }
+    return out;
+  }
+  function mins(e) { return Math.round(((e && e.t) || 0) / 60); }
+  function fmt(e) { var m = mins(e), h = Math.floor(m / 60); return (h ? h + ' h ' : '') + (m % 60) + ' min'; }
+  function dayName(d) { try { return new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); } catch (e) { return d; } }
+  function move(from, to, d) {
+    var a = from.log[d]; if (!a) return;
+    var b = to.log[d] || (to.log[d] = { t: 0, v: [] }), add = {};
+    LF.forEach(function (f) { if (a[f]) { add[f] = a[f]; b[f] = (b[f] || 0) + a[f]; } });
+    b.v = Array.from(new Set((b.v || []).concat(a.v || [])));
+    if (a.mn || b.mn) b.mn = Array.from(new Set((b.mn || []).concat(a.mn || []))).sort(function (x, y) { return x - y; });
+    delete b.ds;   // its shares are worked out again by sync
+    delete from.log[d];
+    // the person using the app now: their device's own reading goes up, so sync sends it to their other devices
+    if (to.now) { var M = J(localStorage.getItem('qrsync'), {}) || {}; M.own = M.own || {}; var o = M.own[d] || (M.own[d] = {});
+      LF.forEach(function (f) { if (add[f]) o[f] = (o[f] || 0) + add[f]; }); M.t = M.t || {}; M.t.log = Date.now(); localStorage.setItem('qrsync', JSON.stringify(M)); }
+    if (from.now) { var M2 = J(localStorage.getItem('qrsync'), {}) || {}; if (M2.own && M2.own[d]) delete M2.own[d]; localStorage.setItem('qrsync', JSON.stringify(M2)); }
+    from.save(from.log); to.save(to.log);
+    return mins(add);
+  }
+  function draw(msg) {
+    var P = people(), el = document.getElementById('list'), html = '';
+    var today = new Date(), days = [];
+    for (var i = 0; i < 21; i++) { var x = new Date(today); x.setDate(x.getDate() - i); days.push(x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0')); }
+    P.forEach(function (p, pi) {
+      var nm = nameOf(p.key, p.get), rows = '';
+      days.forEach(function (d) { var e = p.log[d]; if (!e || !e.t) return;
+        var opts = P.map(function (q, qi) { if (qi === pi) return ''; var n2 = nameOf(q.key, q.get); return '<option value="' + qi + '">' + n2.n.replace(/</g, '&lt;') + '</option>'; }).join('');
+        rows += '<tr><td>' + dayName(d) + '</td><td class="m">' + fmt(e) + '</td><td>' + (P.length > 1 ? 'move to <select data-p="' + pi + '" data-d="' + d + '">' + opts + '</select> <button data-go="' + pi + '" data-d="' + d + '">Move</button>' : '') + '</td></tr>'; });
+      html += '<div class="who' + (p.now ? ' now' : '') + '"><h2>' + nm.n.replace(/</g, '&lt;') + ' <small>' + nm.d.replace(/</g, '&lt;') + (p.now ? ' · using the app now' : '') + '</small></h2>' +
+        (rows ? '<table>' + rows + '</table>' : '<div class="empty">No reading in the last 3 weeks.</div>') + '</div>';
+    });
+    el.innerHTML = html;
+    document.getElementById('msg').innerHTML = msg ? '<div class="done">' + msg + '</div>' : '';
+    el.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () {
+      var pi = +b.dataset.go, d = b.dataset.d, s = el.querySelector('select[data-p="' + pi + '"][data-d="' + d + '"]'), qi = +s.value;
+      var from = P[pi], to = P[qi], nTo = nameOf(to.key, to.get).n;
+      if (!confirm('Move ' + fmt(from.log[d]) + ' of ' + dayName(d) + ' to ' + nTo + '?')) return;
+      var m = move(from, to, d); draw(m + ' min of ' + dayName(d) + ' moved to ' + nTo.replace(/</g, '&lt;') + '.');
+    }; });
+  }
+  draw('');
+})();
+</script>
+</body>
+</html>
