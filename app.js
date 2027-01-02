@@ -4411,7 +4411,7 @@ function devKind() { const u = navigator.userAgent, app = window.QRApp ? 'app' :
 function minsSent() {   // { 'YYYY-MM-DD': [minutes of the day read] } from the start of this month or of last week, whichever is earlier
   const from = [monKey() + '-01', wkKey(1)].sort()[0], o = {}; for (const k in log) if (k >= from && log[k].mn && log[k].mn.length) o[k] = log[k].mn; return o; }
 function days7() { const o = {}; for (let i = 0; i < 7; i++) { const d = new Date(Date.now() - i * 864e5), k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, t = (log[k] || {}).t || 0; if (t) o[k.slice(5)] = Math.round(t / 60); } return o; }
-function devBox(k) {
+function devBox(k, cid, after) {
   if (!k) return; let dv = {}; try { dv = JSON.parse(k.dv || '{}'); } catch (e) {}
   const all = String(k.devs || '').split(',').filter(Boolean), ids = [k.dev, ...(k.free ? all : all.slice(0, 1))].filter(Boolean), m = monKey(), w = wkKey();
   const days = [...Array(7)].map((_, i) => { const d = new Date(Date.now() - i * 864e5); return { k: `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, l: d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' }) }; });
@@ -4422,11 +4422,26 @@ function devBox(k) {
     <table class="tKids"><thead><tr><th></th>${col.map((c) => `<th>${c.n}<br><span class="note">${clsEsc(c.kd)}</span></th>`).join('')}</tr></thead><tbody>
     <tr><td>This week</td>${col.map((c) => `<td><b>${mins(c.wk)}</b></td>`).join('')}</tr><tr><td>This month</td>${col.map((c) => `<td><b>${mins(c.mo)}</b></td>`).join('')}</tr>
     <tr><td>Last used</td>${col.map((c) => `<td>${ago(c.up)}</td>`).join('')}</tr>
+    ${cid ? `<tr><td></td>${ids.map((id, i) => `<td><button class="btn alt sm" data-unone="${i}">Unlink this device</button></td>`).join('')}</tr>` : ''}
     ${days.map((d) => `<tr><td class="note">${d.l}</td>${col.map((c) => `<td>${c.dy ? (c.dy[d.k] ? mins(c.dy[d.k]) : '<span class="note">—</span>') : '<span class="note">?</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table>
     ${(() => { const both = sameTime(ids.map((id) => dv[id])), wkN = Object.entries(both).filter(([kk]) => { const a = new Date(w + 'T12:00:00'), b = new Date(kk + 'T12:00:00'); return b >= a && (b - a) / 864e5 < 7; }).reduce((x, [, n]) => x + n, 0), moN = Object.entries(both).filter(([kk]) => kk.startsWith(m)).reduce((x, [, n]) => x + n, 0);
       return moN ? `<p class="note"><b>Read on both devices at the same time:</b> ${mins(wkN)} this week, ${mins(moN)} this month. That time is counted once in their reading and the league.</p>` : ''; })()}
     <p class="note">Each device sends its reading when SchoolTilaawah is opened on it. "?" means that device has an older version of the app that does not send its day-by-day reading yet.</p>
-    <div class="row"><button class="btn" id="dvX">Close</button></div>`, (d) => { d.querySelector('#dvX').onclick = clsDlgClose; });
+    <div class="row"><button class="btn" id="dvX">Close</button></div>`, (d) => { d.querySelector('#dvX').onclick = clsDlgClose;
+    // unlink just one device: the pupil keeps the other. The unlinked device is taken out of the class the next time it sends its reading.
+    d.querySelectorAll('[data-unone]').forEach((b) => b.onclick = async () => {
+      const i = +b.dataset.unone, id = ids[i], name = col[i].n.toLowerCase();
+      if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `Tap again to unlink the ${name}`; return; }
+      b.disabled = true;
+      try {
+        const path = `/classes/${cid}/students/${k.id}`, now = fsO(await fsReq('tch', 'GET', path)); let D = {}; try { D = JSON.parse(now.dv || '{}'); } catch (e) {}
+        const rest = [now.dev, ...String(now.devs || '').split(',')].filter((x) => x && x !== id);
+        delete D[id];
+        await fsPatch('tch', path, { dev: rest[0] || '', devs: rest.slice(1).map((x) => ',' + x).join(''), dv: Object.keys(D).length ? JSON.stringify(D) : '' }, 1);
+        clsDlgClose(); toast(`${k.name}'s ${name} is unlinked. It leaves the class the next time it is opened; the other device carries on.`, 6000); if (after) after();
+      } catch (e) { b.disabled = false; b.textContent = 'Unlink this device'; toast(e.message, 5000); }
+    });
+  });
 }
 async function devTooMany(path, d, dv, uid, one) {
   try { if (dv[uid]) { delete dv[uid]; await fsPatch('kid', path, { dv: JSON.stringify(dv) }, 1); } } catch (e) {}
@@ -5697,7 +5712,7 @@ async function tchClass() {
       const m = monKey();
       $('#tKids').innerHTML = TC.kids.length ? `<table class="tKids"><thead><tr><th>Name</th><th>Joined</th><th>Memorised</th><th>Reading</th><th></th></tr></thead><tbody>${TC.kids.map((k) => `<tr><td>${k.fruit ? `<img class="frS" src="img/fruit/${clsEsc(k.fruit)}.png" alt="">` : ''}${clsEsc(k.name)}${k.teacher ? ' <span class="tBadge">teacher</span>' : ''}</td><td>${k.dev || k.devs ? '✓' + (String(k.devs || '').split(',').filter(Boolean).length ? ` <button class="btn alt sm" data-dv="${clsEsc(k.id)}" title="Reading on each device">📱 ${Math.min(2, String(k.devs).split(',').filter(Boolean).length + (k.dev ? 1 : 0))} devices</button>` : '') : '<span class="note">not yet</span>'}</td><td>${k.m === m ? k.mem || 0 : 0}</td><td>${fmtRd(k.m === m ? k.rd || 0 : 0)}</td>
         <td class="acts">${(k.dev || k.devs) && !k.teacher ? `<button class="btn alt sm" data-un="${clsEsc(k.id)}">Unlink</button>` : ''}${k.teacher ? '' : `<button class="btn alt sm" data-pin="${clsEsc(k.id)}">🔑</button>`}<button class="btn alt sm" data-rm="${clsEsc(k.id)}">Remove</button></td></tr>`).join('')}</tbody></table><p class="note">Memorised is this month's āyāt, Reading is this month's reading time. "Unlink" frees a name so the right child can join with it. 🔑 shows a pupil's secret number, which they type to use SchoolTilaawah on another device; tap it again to give them a new one.</p>` : '<p class="note">No names yet.</p>';
-      $('#tKids').querySelectorAll('[data-dv]').forEach((x) => x.onclick = () => { const k = TC.kids.find((kk) => kk.id === x.dataset.dv); devBox(k && { ...k, free: devFree(k, c.name) && !k.one }); });
+      $('#tKids').querySelectorAll('[data-dv]').forEach((x) => x.onclick = () => { const k = TC.kids.find((kk) => kk.id === x.dataset.dv); devBox(k && { ...k, free: devFree(k, c.name) && !k.one }, c.id, loadKids); });
       $('#tKids').querySelectorAll('[data-un]').forEach((x) => x.onclick = async () => { try { await fsPatch('tch', `/classes/${c.id}/students/${x.dataset.un}`, { dev: '', devs: '', dv: '' }, 1); loadKids(); } catch (e) { toast(e.message); } });
       // 🔑: shows the pupil's secret number (for another device); tap again for a new one
       $('#tKids').querySelectorAll('[data-pin]').forEach((x) => x.onclick = async () => {
