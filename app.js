@@ -4357,8 +4357,13 @@ function sameTime(E) {   // day → minutes in which two (or more) of the pupil'
     let n = 0; for (const c of seen.values()) if (c > 1) n += c - 1; if (n) out[k] = n; }
   return out;
 }
+// Reading a teacher added by hand (dv.tch.add = { 'YYYY-MM-DD': minutes }): worked out for this month and week like a device's share
+function tchShare(add) { const m = monKey(), w = wkKey(), pw = wkKey(1), inWk = (k, X) => { const a = new Date(X + 'T12:00:00'), b = new Date(k + 'T12:00:00'); return b >= a && (b - a) / 864e5 < 7; };
+  const o = { m, rd: 0, w, wrd: 0, pw, pwrd: 0, dy: {}, kd: 'added by the teacher' };
+  for (const [k, n] of Object.entries(add || {})) { const v = Math.max(0, +n || 0); if (k.startsWith(m)) o.rd += v; if (inWk(k, w)) o.wrd += v; if (inWk(k, pw)) o.pwrd += v; o.dy[k.slice(5)] = v; }
+  return o; }
 function dvSum(dv) {
-  const m = monKey(), w = wkKey(), pw = wkKey(1), E = Object.values(dv);
+  const m = monKey(), w = wkKey(), pw = wkKey(1), E = Object.entries(dv).map(([k, e]) => k === 'tch' ? tchShare((e || {}).add) : e);
   const S = { m, mem: 0, rd: 0, w, wrd: 0, wmem: 0, pw, pwrd: 0, pwmem: 0, up: Date.now() }, F = { fm: m, f30: 0, f60: 0, f120: 0 }, Q = { wqd: 0, wbr: 0, pwqd: 0, pwbr: 0 };
   const wk = (e, X, f, pf) => e.w === X ? (e[f] || 0) : e.pw === X ? (e[pf] || 0) : 0;
   const lq = { p: 0, ps: new Set(), bs: {}, s: { ar: { p: 0, n: 0, t: 0, b: 0 }, is: { p: 0, n: 0, t: 0, b: 0 } }, d: {}, g: { p: 0, m, b: {} }, f: { b: 0 }, r: { b: 0 }, z: { c: 0, a: 0 }, x: { b: 0 }, w: { b: 0 }, pl: {} }, tm = { m, mo: { q: 0, qd: 0, br: 0, ar: 0, is: 0 }, all: { q: 0, qd: 0, br: 0, ar: 0, is: 0 } }, bw = { ar: 0, is: 0 };
@@ -4387,7 +4392,7 @@ function dvSum(dv) {
 function devFree(k, cname) { return !!(k && k.teacher) || /^\s*ex[\s-]*(students?|pupils?)\b/i.test(cname || ''); }
 async function clsMerge() {   // reads the pupil's record; if other devices share it, adds this device's totals and works out the sum
   const path = `/classes/${CLS.cid}/students/${CLS.sid}`, d = fsO(await fsReq('kid', 'GET', path)), uid = FBS.kid && FBS.kid.uid;
-  const others = String(d.devs || '').split(',').filter(Boolean); CLS.multi = others.length > 0; if (d.fruit) CLS.fruit = String(d.fruit); store.set('cls', CLS);
+  const others = String(d.devs || '').split(',').filter(Boolean); CLS.multi = others.length > 0 || /"tch"/.test(d.dv || '');   // (reading the teacher added is added in too) if (d.fruit) CLS.fruit = String(d.fruit); store.set('cls', CLS);
   sibSeen(d);   // the fruit is kept so Fruity Flight can fly it
   if (!CLS.multi || !uid) { MERGED = null; return null; }
   let dv = {}; try { dv = JSON.parse(d.dv || '{}'); } catch (e) {}
@@ -4400,7 +4405,7 @@ async function clsMerge() {   // reads the pupil's record; if other devices shar
   const o = myStats(), F = fwStats(), own = learnOwn();
   dv[uid] = { m: o.m, mem: o.mem, rd: o.rd, w: o.w, wrd: o.wrd, wmem: o.wmem, pw: o.pw, pwrd: o.pwrd, pwmem: o.pwmem, fm: F.fm, f30: F.f30, f60: F.f60, f120: F.f120,
     wqd: rdWeekOf(o.w, 'qd'), wbr: rdWeekOf(o.w, 'br'), pwqd: rdWeekOf(o.pw, 'qd'), pwbr: rdWeekOf(o.pw, 'br'), lq: own.lq, tm: own.tm, up: Date.now(), kd: devKind(), dy: days7(), mn: minsSent() };
-  const keep = new Set((free ? [d.dev, ...others] : [d.dev, others[0]]).filter(Boolean)); for (const k in dv) if (!keep.has(k)) delete dv[k];   // devices that have left, and any beyond the first two (their reading is taken off)
+  const keep = new Set((free ? [d.dev, ...others] : [d.dev, others[0]]).filter(Boolean)); keep.add('tch'); for (const k in dv) if (!keep.has(k)) delete dv[k];   // devices that have left, and any beyond the first two (their reading is taken off)
   await fsPatch('kid', path, { dv: JSON.stringify(dv) }, 1);
   MERGED = dvSum(dv); return MERGED;
 }
@@ -4427,7 +4432,29 @@ function devBox(k, cid, after) {
     ${(() => { const both = sameTime(ids.map((id) => dv[id])), wkN = Object.entries(both).filter(([kk]) => { const a = new Date(w + 'T12:00:00'), b = new Date(kk + 'T12:00:00'); return b >= a && (b - a) / 864e5 < 7; }).reduce((x, [, n]) => x + n, 0), moN = Object.entries(both).filter(([kk]) => kk.startsWith(m)).reduce((x, [, n]) => x + n, 0);
       return moN ? `<p class="note"><b>Read on both devices at the same time:</b> ${mins(wkN)} this week, ${mins(moN)} this month. That time is counted once in their reading and the league.</p>` : ''; })()}
     <p class="note">Each device sends its reading when SchoolTilaawah is opened on it. "?" means that device has an older version of the app that does not send its day-by-day reading yet.</p>
+    ${cid ? (() => { const add = ((dv.tch || {}).add) || {}, ks = Object.keys(add).sort().reverse();
+      const opts = [...Array(31)].map((_, i) => { const x = new Date(Date.now() - i * 864e5), kk = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; return `<option value="${kk}">${i === 0 ? 'Today' : i === 1 ? 'Yesterday' : x.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</option>`; }).join('');
+      return `<h4 style="margin:14px 0 6px">➕ Add reading time</h4><p class="note">For reading that was not recorded (read with you, from a book, or on a device that lost it). It counts in their reading, the league and Fruitful Deeds like reading in the app.</p>
+        <div class="row"><select id="adD">${opts}</select><input id="adM" type="number" min="1" max="600" placeholder="minutes" style="width:110px"><button class="btn" id="adGo">Add</button></div><p class="note err" id="adErr"></p>
+        ${ks.length ? `<table class="tKids"><tbody>${ks.map((kk) => `<tr><td>${new Date(kk + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</td><td><b>${mins(+add[kk] || 0)}</b> added by the teacher</td><td><button class="btn alt sm" data-adrm="${kk}">Remove</button></td></tr>`).join('')}</tbody></table>` : ''}`; })() : ''}
     <div class="row"><button class="btn" id="dvX">Close</button></div>`, (d) => { d.querySelector('#dvX').onclick = clsDlgClose;
+    // the teacher adds (or takes back) reading time by hand: kept on the record as its own share, which the pupil's devices add in
+    const addSave = async (kk, n) => {
+      const path = `/classes/${cid}/students/${k.id}`, now = fsO(await fsReq('tch', 'GET', path)); let D = {}; try { D = JSON.parse(now.dv || '{}'); } catch (e) {}
+      if (now.dev && !D[now.dev] && (+now.rd || +now.wrd || +now.mem)) D[now.dev] = { m: now.m, mem: +now.mem || 0, rd: +now.rd || 0, w: now.w, wrd: +now.wrd || 0, wmem: +now.wmem || 0, pw: now.pw, pwrd: +now.pwrd || 0, pwmem: +now.pwmem || 0 };   // one device so far: its totals are on the record itself
+      const T = D.tch || (D.tch = { add: {} }); T.add = T.add || {};
+      if (n == null) delete T.add[kk]; else T.add[kk] = Math.min(1440, (+T.add[kk] || 0) + n);
+      if (!Object.keys(T.add).length) delete D.tch;
+      const S = dvSum(D).o;
+      await fsPatch('tch', path, { dv: JSON.stringify(D), m: S.m, rd: S.rd, w: S.w, wrd: S.wrd, pw: S.pw, pwrd: S.pwrd }, 1);
+      return { ...now, dv: JSON.stringify(D), rd: S.rd, wrd: S.wrd, pwrd: S.pwrd };
+    };
+    const redo = (nk) => { clsDlgClose(); if (after) after(); devBox({ ...k, ...nk, free: k.free }, cid, after); };
+    const go = d.querySelector('#adGo');
+    if (go) go.onclick = async () => { const n = Math.round(+d.querySelector('#adM').value || 0), e = d.querySelector('#adErr');
+      if (!(n > 0 && n <= 600)) { e.textContent = 'Type the minutes read (1 to 600).'; return; }
+      go.disabled = true; try { const nk = await addSave(d.querySelector('#adD').value, n); toast(`${n} min added to ${k.name}'s reading.`, 3500); redo(nk); } catch (er) { go.disabled = false; e.textContent = er.message; } };
+    d.querySelectorAll('[data-adrm]').forEach((b) => b.onclick = async () => { b.disabled = true; try { redo(await addSave(b.dataset.adrm, null)); } catch (er) { b.disabled = false; toast(er.message, 5000); } });
     // unlink just one device: the pupil keeps the other. The unlinked device is taken out of the class the next time it sends its reading.
     d.querySelectorAll('[data-unone]').forEach((b) => b.onclick = async () => {
       const i = +b.dataset.unone, id = ids[i], name = col[i].n.toLowerCase();
@@ -5717,7 +5744,7 @@ async function tchClass() {
       TC.kids = (await fsList('tch', `/classes/${c.id}/students`)).sort((a, b) => a.name.localeCompare(b.name));
       const m = monKey();
       $('#tKids').innerHTML = TC.kids.length ? `<table class="tKids"><thead><tr><th>Name</th><th>Joined</th><th>Memorised</th><th>Reading</th><th></th></tr></thead><tbody>${TC.kids.map((k) => `<tr><td>${k.fruit ? `<img class="frS" src="img/fruit/${clsEsc(k.fruit)}.png" alt="">` : ''}${clsEsc(k.name)}${k.teacher ? ' <span class="tBadge">teacher</span>' : ''}</td><td>${k.dev || k.devs ? '✓' + (String(k.devs || '').split(',').filter(Boolean).length ? ` <button class="btn alt sm" data-dv="${clsEsc(k.id)}" title="Reading on each device">📱 ${Math.min(2, String(k.devs).split(',').filter(Boolean).length + (k.dev ? 1 : 0))} devices</button>` : '') : '<span class="note">not yet</span>'}</td><td>${k.m === m ? k.mem || 0 : 0}</td><td>${fmtRd(k.m === m ? k.rd || 0 : 0)}</td>
-        <td class="acts">${(k.dev || k.devs) && !k.teacher ? `<button class="btn alt sm" data-un="${clsEsc(k.id)}">Unlink</button>` : ''}${k.teacher ? '' : `<button class="btn alt sm" data-pin="${clsEsc(k.id)}">🔑</button>`}<button class="btn alt sm" data-rm="${clsEsc(k.id)}">Remove</button></td></tr>`).join('')}</tbody></table><p class="note">Memorised is this month's āyāt, Reading is this month's reading time. "Unlink" frees a name so the right child can join with it. 🔑 shows a pupil's secret number, which they type to use SchoolTilaawah on another device; tap it again to give them a new one.</p>` : '<p class="note">No names yet.</p>';
+        <td class="acts">${(k.dev || k.devs) && !k.teacher ? `<button class="btn alt sm" data-un="${clsEsc(k.id)}">Unlink</button>` : ''}${k.teacher ? '' : `<button class="btn alt sm" data-dv="${clsEsc(k.id)}" title="Add reading time">➕ min</button><button class="btn alt sm" data-pin="${clsEsc(k.id)}">🔑</button>`}<button class="btn alt sm" data-rm="${clsEsc(k.id)}">Remove</button></td></tr>`).join('')}</tbody></table><p class="note">Memorised is this month's āyāt, Reading is this month's reading time. "Unlink" frees a name so the right child can join with it. 🔑 shows a pupil's secret number, which they type to use SchoolTilaawah on another device; tap it again to give them a new one.</p>` : '<p class="note">No names yet.</p>';
       $('#tKids').querySelectorAll('[data-dv]').forEach((x) => x.onclick = () => { const k = TC.kids.find((kk) => kk.id === x.dataset.dv); devBox(k && { ...k, free: devFree(k, c.name) && !k.one }, c.id, loadKids); });
       $('#tKids').querySelectorAll('[data-un]').forEach((x) => x.onclick = async () => { try { await fsPatch('tch', `/classes/${c.id}/students/${x.dataset.un}`, { dev: '', devs: '', dv: '' }, 1); loadKids(); } catch (e) { toast(e.message); } });
       // 🔑: shows the pupil's secret number (for another device); tap again for a new one
