@@ -89,11 +89,22 @@
       days.forEach(function (d) { var e = p.log[d]; if (!e || !e.t) return;
         var opts = P.map(function (q, qi) { if (qi === pi) return ''; var n2 = nameOf(q.key, q.get); return '<option value="' + qi + '">' + n2.n.replace(/</g, '&lt;') + '</option>'; }).join('');
         rows += '<tr><td>' + dayName(d) + '</td><td class="m">' + fmt(e) + '</td><td>' + (P.length > 1 ? 'move to <select data-p="' + pi + '" data-d="' + d + '">' + opts + '</select> <button data-go="' + pi + '" data-d="' + d + '">Move</button>' : '') + '</td></tr>'; });
-      html += '<div class="who' + (p.now ? ' now' : '') + '"><h2>' + nm.n.replace(/</g, '&lt;') + ' <small>' + nm.d.replace(/</g, '&lt;') + (p.now ? ' · using the app now' : '') + '</small></h2>' +
+      var any = Object.keys(p.log).some(function (d) { return p.log[d] && p.log[d].t; });
+      var allOpts = P.map(function (q, qi) { if (qi === pi) return ''; return '<option value="' + qi + '">' + nameOf(q.key, q.get).n.replace(/</g, '&lt;') + '</option>'; }).join('');
+      var allRow = any && P.length > 1 ? '<p style="margin:8px 0 4px;font-size:14px">All of this reading (every day): move to <select data-allp="' + pi + '">' + allOpts + '</select> <button data-all="' + pi + '">Move all</button></p>' : '';
+      html += '<div class="who' + (p.now ? ' now' : '') + '"><h2>' + nm.n.replace(/</g, '&lt;') + ' <small>' + nm.d.replace(/</g, '&lt;') + (p.now ? ' · using the app now' : '') + '</small></h2>' + allRow +
         (rows ? '<table>' + rows + '</table>' : '<div class="empty">No reading in the last 3 weeks.</div>') + '</div>';
     });
     el.innerHTML = html;
     document.getElementById('msg').innerHTML = msg ? '<div class="done">' + msg + '</div>' : '';
+    el.querySelectorAll('[data-all]').forEach(function (b) { b.onclick = function () {
+      var pi = +b.dataset.all, qi = +el.querySelector('select[data-allp="' + pi + '"]').value, from = P[pi], to = P[qi], nTo = nameOf(to.key, to.get).n;
+      var ds = Object.keys(from.log).filter(function (d) { return from.log[d] && from.log[d].t; }), tot = 0;
+      ds.forEach(function (d) { tot += (from.log[d].t || 0); });
+      if (!confirm('Move all ' + Math.round(tot / 60) + ' min of reading (' + ds.length + ' days) to ' + nTo + '?')) return;
+      var m = 0; ds.forEach(function (d) { m += move(from, to, d) || 0; });
+      draw(m + ' min of reading (' + ds.length + ' days) moved to ' + nTo.replace(/</g, '&lt;') + '.');
+    }; });
     el.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () {
       var pi = +b.dataset.go, d = b.dataset.d, s = el.querySelector('select[data-p="' + pi + '"][data-d="' + d + '"]'), qi = +s.value;
       var from = P[pi], to = P[qi], nTo = nameOf(to.key, to.get).n;

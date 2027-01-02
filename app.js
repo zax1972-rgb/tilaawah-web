@@ -4576,6 +4576,11 @@ function meNow() { let k = ''; try { k = JSON.parse(localStorage.getItem('qs.me'
 function meSet(k) { try { localStorage.setItem('qs.me', JSON.stringify(k)); } catch (e) {} }
 function personTo(to) {   // true when the device changed person (the page is then reloaded)
   const from = meNow(); if (!to || to === from) { meSet(to || from); return false; }
+  // nobody known was using the device (signed out, or a pupil whose device had left the class) and this person has nothing put away:
+  // what is on the device is theirs, so it stays
+  if (from === 'qs.sib.U' && localStorage.getItem(to) == null) {
+    meSet(to); return false;
+  }
   try { store.set('log', log); } catch (e) {}
   window.__qrSwap = true;
   try {
