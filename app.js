@@ -4495,7 +4495,8 @@ function clsRender() {
   }
   b.innerHTML = CLS.cid
     ? `<div class="clsIn"><div><b>${clsEsc(CLS.cname)}</b>${CLS.teacher ? ' · ' + clsEsc(CLS.teacher) : ''}<br><span class="note">In the league as <b>${clsEsc(CLS.name)}</b></span></div>
-       <div class="row"><button class="btn" id="clsLg">League</button><button class="btn alt" id="clsDev">📱 Use on another device</button><button class="btn alt" id="clsLeave">Leave class</button></div></div>`
+       <div class="row"><button class="btn" id="clsLg">League</button><button class="btn alt" id="clsDev">📱 Use on another device</button><button class="btn alt" id="clsLeave">Leave class</button></div>
+       <div class="row"><a class="btn alt" href="reading-fix.html" style="text-decoration:none">📖 Reading missing? Check whose reading is whose on this device</a></div></div>`
     : `<div class="row"><button class="btn" id="clsType">Join your class — type the class code</button></div>`;
   b.innerHTML += `<div class="row"><button class="btn alt" id="clsTch">${FBS.tch ? 'Teacher: my classes' : 'Teacher login'}</button></div>`;
   const on = (id, f) => { const e = $('#' + id); if (e) e.onclick = f; };
